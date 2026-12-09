@@ -1,0 +1,38 @@
+# Dependencias y compilados
+node_modules/
+dist/
+.angular/
+out-tsc/
+coverage/
+
+# Backend (Spring Boot, más adelante)
+target/
+build/
+.gradle/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+secrets.*
+credentials.json
+
+# Herramientas locales
+.claude/settings.local.json
+_skill-desactivada/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

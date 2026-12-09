@@ -20,7 +20,7 @@ import { InstrumentoId, TEMAS } from '../temas';
           [tabIndex]="t.id === valor() ? 0 : -1"
           (click)="cambio.emit(t.id)"
         >
-          <span class="mini" aria-hidden="true">
+          <span class="mini" aria-hidden="true" [style.background]="t.miniFondo">
             <picture>
               <source type="image/avif" [attr.srcset]="'fotos/' + t.foto.base + '-mini.avif'" />
               <img
@@ -76,7 +76,6 @@ import { InstrumentoId, TEMAS } from '../temas';
       display: grid;
       place-items: center;
       border-radius: 50%;
-      background: color-mix(in srgb, var(--hero-bg) 85%, transparent);
       overflow: hidden;
     }
     .mini img {

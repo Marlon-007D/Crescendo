@@ -35,6 +35,16 @@ export interface Tema {
   x: string;
   /** escala horizontal de la peana (1 = 44vw) */
   peana: number;
+  /** escala vertical de la peana: más profundidad para objetos con fondo (piano) */
+  peanaAlto: number;
+  /** cuánto baja la peana, en % de su alto */
+  peanaBajar: number;
+  /** cuánto se hunde el instrumento respecto al suelo común, para que apoye */
+  apoyo: string;
+  /** sombra de contacto: distancia al borde inferior y alto */
+  sombra: { bottom: string; alto: string };
+  /** fondo de la miniatura del selector: el que más contrasta con su madera */
+  miniFondo: string;
   giroEntrada: number;
   colores: {
     '--hero-bg': string;
@@ -102,6 +112,11 @@ export const TEMAS: readonly Tema[] = [
     sizes: '30vh',
     x: '0vw',
     peana: 0.5,
+    peanaAlto: 1,
+    peanaBajar: 0,
+    apoyo: '0vh',
+    sombra: { bottom: '11.2vh', alto: '2.2vh' },
+    miniFondo: C.tinta,
     giroEntrada: 5,
     colores: {
       '--hero-bg': C.bosque,
@@ -129,6 +144,11 @@ export const TEMAS: readonly Tema[] = [
     sizes: '42vw',
     x: '0vw',
     peana: 0.8,
+    peanaAlto: 1,
+    peanaBajar: 0,
+    apoyo: '0vh',
+    sombra: { bottom: '11.2vh', alto: '2.2vh' },
+    miniFondo: C.crema,
     giroEntrada: -6,
     colores: {
       '--hero-bg': C.crema,
@@ -155,6 +175,13 @@ export const TEMAS: readonly Tema[] = [
     sizes: '48vw',
     x: '0vw',
     peana: 0.82,
+    // el piano tiene fondo (la pata derecha queda ~61 px detrás de la rueda delantera):
+    // la cara de arriba de la peana se hace más profunda y la peana baja hasta el borde
+    peanaAlto: 2.3,
+    peanaBajar: 64,
+    apoyo: '0.84vh',
+    sombra: { bottom: '12.6vh', alto: '4.6vh' },
+    miniFondo: C.crema,
     giroEntrada: 3,
     colores: {
       '--hero-bg': C.cremaSuave,

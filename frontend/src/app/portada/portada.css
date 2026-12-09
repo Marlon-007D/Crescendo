@@ -66,7 +66,7 @@
   height: 8.5vh;
   z-index: 2;
   translate: -50% 0;
-  transform-origin: 50% 50%;
+  transform-origin: 50% 100%;
 }
 .peana svg {
   display: block;
@@ -107,7 +107,7 @@
 .instrumento {
   position: absolute;
   left: calc(50% + var(--x, 0vw));
-  bottom: var(--suelo);
+  bottom: calc(var(--suelo) - var(--apoyo, 0vh));
   translate: -50% 0;
   transform-origin: 50% 100%;
 }
@@ -121,8 +121,6 @@
 .sombra {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--suelo) - 1.1vh);
-  height: 2.2vh;
   translate: -50% 0;
   border-radius: 50%;
   background: rgb(20 40 29 / 0.38);

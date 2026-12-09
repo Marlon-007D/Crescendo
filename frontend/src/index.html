@@ -10,6 +10,13 @@
   <link rel="preload" as="image" type="image/avif"
         imagesrcset="fotos/guitarra-480.avif 480w, fotos/guitarra-800.avif 800w, fotos/guitarra-854.avif 854w"
         imagesizes="30vh" fetchpriority="high">
+  <!-- los otros dos instrumentos se piden ya, con prioridad baja, para que el cambio no muestre un hueco -->
+  <link rel="preload" as="image" type="image/avif"
+        imagesrcset="fotos/piano-640.avif 640w, fotos/piano-1000.avif 1000w, fotos/piano-1600.avif 1600w"
+        imagesizes="48vw" fetchpriority="low">
+  <link rel="preload" as="image" type="image/avif"
+        imagesrcset="fotos/violin-640.avif 640w, fotos/violin-1000.avif 1000w, fotos/violin-1600.avif 1600w"
+        imagesizes="42vw" fetchpriority="low">
 </head>
 <body>
   <app-root></app-root>

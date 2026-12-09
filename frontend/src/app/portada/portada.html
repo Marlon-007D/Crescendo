@@ -19,7 +19,7 @@
   </h1>
 
   <!-- 2. Peana: forma plana de la marca bajo el instrumento -->
-  <div class="peana" aria-hidden="true" [style.transform]="'scaleX(' + temaInicial.peana + ')'">
+  <div class="peana" aria-hidden="true" [style.transform]="'translateY(' + temaInicial.peanaBajar + '%) scale(' + temaInicial.peana + ', ' + temaInicial.peanaAlto + ')'">
     <svg viewBox="0 0 400 100" preserveAspectRatio="none">
       <ellipse cx="200" cy="80" rx="200" ry="20" class="forma" />
       <rect x="0" y="20" width="400" height="60" class="forma" />
@@ -54,18 +54,19 @@
   <div class="escenario">
     @for (t of temas; track t.id) {
       <span class="sombra" aria-hidden="true" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
-            [style.width]="'calc(' + t.alto + ' * ' + t.foto.ratio * 0.72 + ')'"></span>
+            [style.width]="'calc(' + t.alto + ' * ' + t.foto.ratio * 0.72 + ')'"
+            [style.bottom]="t.sombra.bottom" [style.height]="t.sombra.alto"></span>
       <div class="instrumento" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
-           [style.height]="t.alto" [style.aspect-ratio]="t.foto.ratio" [style.--x]="t.x">
-        @if (t.id === inicial || precargar()) {
-          <picture>
-            <source type="image/avif" [attr.srcset]="srcset(t.foto, 'avif')" [attr.sizes]="t.sizes" />
-            <img [attr.srcset]="srcset(t.foto, 'webp')" [attr.sizes]="t.sizes"
-                 [src]="'fotos/' + t.foto.base + '-' + t.foto.anchos[1] + '.webp'"
-                 [alt]="t.alt" [attr.fetchpriority]="t.id === inicial ? 'high' : 'low'"
-                 [attr.loading]="'eager'" decoding="async" />
-          </picture>
-        }
+           [style.height]="t.alto" [style.aspect-ratio]="t.foto.ratio" [style.--x]="t.x"
+           [style.--apoyo]="t.apoyo">
+        <!-- los tres instrumentos se piden al abrir; el inicial con prioridad alta -->
+        <picture>
+          <source type="image/avif" [attr.srcset]="srcset(t.foto, 'avif')" [attr.sizes]="t.sizes" />
+          <img [attr.srcset]="srcset(t.foto, 'webp')" [attr.sizes]="t.sizes"
+               [src]="'fotos/' + t.foto.base + '-' + t.foto.anchos[1] + '.webp'"
+               [alt]="t.alt" [attr.fetchpriority]="t.id === inicial ? 'high' : 'low'"
+               [attr.loading]="'eager'" decoding="async" />
+        </picture>
       </div>
     }
   </div>

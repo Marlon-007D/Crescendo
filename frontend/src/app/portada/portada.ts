@@ -53,7 +53,11 @@ export class Portada {
       this.ctx = gsap.context(() => {
         // El centrado lo pone el CSS (translate: -50%) para el primer pintado; GSAP lo
         // absorbería en píxeles fijos, así que lo pasa a porcentaje y sigue al redimensionar.
-        gsap.set(el.querySelectorAll('.instrumento, .sombra, .peana'), { x: 0, xPercent: -50 });
+        gsap.set(el.querySelectorAll('.instrumento, .sombra'), { x: 0, xPercent: -50 });
+        const t0 = this.temaInicial;
+        gsap.set(el.querySelector('.peana'), {
+          x: 0, xPercent: -50, yPercent: t0.peanaBajar, scaleX: t0.peana, scaleY: t0.peanaAlto,
+        });
       }, el);
 
       this.mm = gsap.matchMedia();
@@ -125,13 +129,13 @@ export class Portada {
         tl.to(root, { ...t.colores, ...d }, 0)
           .to([...salen, ...sombrasSalen, ...adornosSalen], { autoAlpha: 0, ...d }, 0)
           .to([nuevo, sombraNueva, ...adornosNuevos], { autoAlpha: 1, y: 0, rotation: 0, scale: 1, ...d }, 0)
-          .set(peana, { scaleX: t.peana }, 0);
+          .set(peana, { scaleX: t.peana, scaleY: t.peanaAlto, yPercent: t.peanaBajar }, 0);
         return;
       }
 
       // 1. Color de fondo, letras, formas, barra y punto del botón
       tl.to(root, { ...t.colores, duration: 0.6, ease: 'power2.inOut' }, 0);
-      tl.to(peana, { scaleX: t.peana, duration: 0.6, ease: 'power3.inOut' }, 0);
+      tl.to(peana, { scaleX: t.peana, scaleY: t.peanaAlto, yPercent: t.peanaBajar, duration: 0.6, ease: 'power3.inOut' }, 0);
 
       // 2. Sale lo anterior
       tl.to(salen, { y: 40, rotation: -6, scale: 0.92, autoAlpha: 0, duration: 0.3, ease: 'power2.in' }, 0);

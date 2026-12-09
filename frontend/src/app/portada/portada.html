@@ -1,0 +1,83 @@
+<section id="inicio" class="portada" aria-labelledby="titulo-portada">
+  <!-- 1. Letras gigantes (la cejilla va fija sobre la C, guiño a "capo") -->
+  <h1 id="titulo-portada" class="marca">
+    <span class="sr-only">DaCapo</span>
+    <span class="letras" aria-hidden="true">
+      @for (l of letras; track $index) {
+        <span class="letra">
+          {{ l }}
+          @if (l === 'C') {
+            <picture class="cejilla">
+              <source type="image/avif" [attr.srcset]="srcset(fotos.cejilla, 'avif')" sizes="9vw" />
+              <img [attr.srcset]="srcset(fotos.cejilla, 'webp')" sizes="9vw" src="fotos/cejilla-320.webp"
+                   alt="" width="320" height="215" decoding="async" />
+            </picture>
+          }
+        </span>
+      }
+    </span>
+  </h1>
+
+  <!-- 2. Peana: forma plana de la marca bajo el instrumento -->
+  <div class="peana" aria-hidden="true" [style.transform]="'scaleX(' + temaInicial.peana + ')'">
+    <svg viewBox="0 0 400 100" preserveAspectRatio="none">
+      <ellipse cx="200" cy="80" rx="200" ry="20" class="forma" />
+      <rect x="0" y="20" width="400" height="60" class="forma" />
+      <ellipse cx="200" cy="20" rx="200" ry="20" class="forma-claro" />
+    </svg>
+  </div>
+
+  <!-- 3. Adornos sueltos de cada tema (fotos reales) -->
+  <div class="adornos" aria-hidden="true">
+    @for (t of temas; track t.id) {
+      @for (a of t.adornos; track a.id) {
+        <div class="adorno" [attr.data-tema]="t.id" [class.oculto]="t.id !== inicial"
+             [style.top]="a.pos.top" [style.left]="a.pos.left" [style.right]="a.pos.right"
+             [style.bottom]="a.pos.bottom" [style.width]="a.ancho">
+          <div class="flota">
+            @if (t.id === inicial || precargar()) {
+              <picture>
+                <source type="image/avif" [attr.srcset]="srcset(a.foto, 'avif')" [attr.sizes]="a.sizes" />
+                <img [attr.srcset]="srcset(a.foto, 'webp')" [attr.sizes]="a.sizes"
+                     [src]="'fotos/' + a.foto.base + '-' + a.foto.anchos[0] + '.webp'" alt=""
+                     [style.rotate]="a.giro + 'deg'" [style.aspect-ratio]="a.foto.ratio"
+                     [attr.fetchpriority]="t.id === inicial ? 'auto' : 'low'" decoding="async" />
+              </picture>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- 4. Instrumentos, cada uno a su escala, con sombra de contacto aparte -->
+  <div class="escenario">
+    @for (t of temas; track t.id) {
+      <span class="sombra" aria-hidden="true" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
+            [style.width]="'calc(' + t.alto + ' * ' + t.foto.ratio * 0.72 + ')'"></span>
+      <div class="instrumento" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
+           [style.height]="t.alto" [style.aspect-ratio]="t.foto.ratio" [style.--x]="t.x">
+        @if (t.id === inicial || precargar()) {
+          <picture>
+            <source type="image/avif" [attr.srcset]="srcset(t.foto, 'avif')" [attr.sizes]="t.sizes" />
+            <img [attr.srcset]="srcset(t.foto, 'webp')" [attr.sizes]="t.sizes"
+                 [src]="'fotos/' + t.foto.base + '-' + t.foto.anchos[1] + '.webp'"
+                 [alt]="t.alt" [attr.fetchpriority]="t.id === inicial ? 'high' : 'low'"
+                 [attr.loading]="'eager'" decoding="async" />
+          </picture>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- 5. Frase, botón y selector -->
+  <div class="pie">
+    <div class="llamada">
+      <p class="frase">{{ frase }}</p>
+      <a class="boton" [href]="destino">{{ textoCta }}</a>
+    </div>
+    <app-selector-instrumento [valor]="tema.instrumento()" (cambio)="elegir($event)" />
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ anuncio() }}</p>
+</section>

@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Tokens de docs/marca.md */
+@theme {
+  --color-bosque: #284e3c;
+  --color-bosque-profundo: #1f3e2f;
+  --color-musgo: #416e5a;
+  --color-tinta: #14281d;
+  --color-crema: #f8f4e9;
+  --color-crema-suave: #c9d6cb;
+  --color-terracota: #c4763a;
+  --color-ambar: #d8843f;
+  --color-ambar-claro: #e29449;
+  --color-terracota-sombra: #8e4c22;
+
+  --font-sans: "Rubik Variable", "Rubik", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+}
+
+/*
+  Variables del tema de la portada. Los valores iniciales son los de la guitarra;
+  GSAP las anima en <html> al cambiar de instrumento.
+*/
+:root {
+  --dc-bosque: #284e3c;
+  --dc-bosque-profundo: #1f3e2f;
+  --dc-musgo: #416e5a;
+  --dc-tinta: #14281d;
+  --dc-crema: #f8f4e9;
+  --dc-crema-suave: #c9d6cb;
+  --dc-terracota: #c4763a;
+  --dc-ambar: #d8843f;
+  --dc-ambar-claro: #e29449;
+  --dc-terracota-sombra: #8e4c22;
+
+  --hero-bg: #284e3c;
+  --hero-letras: #f8f4e9;
+  --hero-texto: #f8f4e9;
+  --hero-forma: #c4763a;
+  --hero-forma-claro: #d8843f;
+
+  /* barra: variante clara */
+  --barra-bg: #f8f4e9;
+  --barra-texto: #14281d;
+  --boton-bg: #14281d;
+  --boton-texto: #f8f4e9;
+  --punto: #d8843f;
+
+  color-scheme: light;
+}
+
+html {
+  background: var(--hero-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--hero-texto);
+}
+
+:focus-visible {
+  outline: 3px solid var(--dc-ambar);
+  outline-offset: 3px;
+}

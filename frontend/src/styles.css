@@ -33,11 +33,15 @@
   --dc-ambar-claro: #e29449;
   --dc-terracota-sombra: #8e4c22;
 
-  --hero-bg: #284e3c;
-  --hero-letras: #f8f4e9;
-  --hero-texto: #f8f4e9;
-  --hero-forma: #c4763a;
-  --hero-forma-claro: #d8843f;
+  --tema-bg: #284e3c;
+  --tema-letras: #f8f4e9;
+  --tema-texto: #f8f4e9;
+  --tema-forma: #c4763a;
+  --tema-forma-claro: #d8843f;
+  --tema-superficie: #1f3e2f;
+  --tema-superficie-texto: #f8f4e9;
+  --tema-superficie-suave: #c9d6cb;
+  --tema-linea: #416e5a;
 
   /* barra: variante clara */
   --barra-bg: #f8f4e9;
@@ -50,7 +54,7 @@
 }
 
 html {
-  background: var(--hero-bg);
+  background: var(--tema-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -60,10 +64,113 @@ body {
   font-family: var(--font-sans);
   font-size: 18px;
   line-height: 1.6;
-  color: var(--hero-texto);
+  color: var(--tema-texto);
 }
 
 :focus-visible {
   outline: 3px solid var(--dc-ambar);
   outline-offset: 3px;
+}
+
+/* --- Pantallas de la SPA: piezas comunes ---------------------------------- */
+.pagina {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 136px 40px 112px;
+  color: var(--tema-texto);
+}
+.titulo-gigante {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(72px, 10.5vw, 160px);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  color: var(--tema-letras);
+}
+.titulo-seccion {
+  margin: 0;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--tema-letras);
+}
+.etiqueta {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.superficie {
+  background: var(--tema-superficie);
+  color: var(--tema-superficie-texto);
+  border-radius: 32px;
+}
+.texto-suave {
+  color: var(--tema-superficie-suave);
+}
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.insignia-prueba {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1.5px dashed currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.boton-principal {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+.boton-principal:hover {
+  transform: translateY(-2px);
+}
+.migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.migas li + li::before {
+  content: "/";
+  margin-right: 8px;
+  opacity: 0.7;
+}
+.migas a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.aviso-estado {
+  margin: 48px 0;
+  font-size: 20px;
 }

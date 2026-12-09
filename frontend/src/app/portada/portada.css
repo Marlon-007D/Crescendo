@@ -8,8 +8,8 @@
   height: 100vh;
   min-height: 640px;
   overflow: hidden;
-  background: var(--hero-bg);
-  color: var(--hero-texto);
+  background: var(--tema-bg);
+  color: var(--tema-texto);
   isolation: isolate;
 }
 
@@ -34,7 +34,7 @@
   font-size: min(25.5vw, 50vh);
   line-height: 0.8;
   letter-spacing: -0.045em;
-  color: var(--hero-letras);
+  color: var(--tema-letras);
   transform: translateY(-12vh);
   user-select: none;
 }
@@ -74,10 +74,10 @@
   height: 100%;
 }
 .forma {
-  fill: var(--hero-forma);
+  fill: var(--tema-forma);
 }
 .forma-claro {
-  fill: var(--hero-forma-claro);
+  fill: var(--tema-forma-claro);
 }
 
 /* 3. Adornos --------------------------------------------------------------- */
@@ -156,7 +156,7 @@
   font-style: italic;
   font-size: 24px;
   line-height: 1.3;
-  color: var(--hero-texto);
+  color: var(--tema-texto);
   opacity: 0.8;
 }
 .boton {

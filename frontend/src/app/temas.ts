@@ -47,16 +47,20 @@ export interface Tema {
   miniFondo: string;
   giroEntrada: number;
   colores: {
-    '--hero-bg': string;
-    '--hero-letras': string;
-    '--hero-texto': string;
-    '--hero-forma': string;
-    '--hero-forma-claro': string;
+    '--tema-bg': string;
+    '--tema-letras': string;
+    '--tema-texto': string;
+    '--tema-forma': string;
+    '--tema-forma-claro': string;
     '--barra-bg': string;
     '--barra-texto': string;
     '--boton-bg': string;
     '--boton-texto': string;
     '--punto': string;
+    '--tema-superficie': string;
+    '--tema-superficie-texto': string;
+    '--tema-superficie-suave': string;
+    '--tema-linea': string;
   };
   adornos: readonly Adorno[];
 }
@@ -70,6 +74,7 @@ const C = {
   terracota: '#C4763A',
   ambar: '#D8843F',
   terracotaSombra: '#8E4C22',
+  musgo: '#416E5A',
 } as const;
 
 const BARRA_CLARA = {
@@ -119,13 +124,17 @@ export const TEMAS: readonly Tema[] = [
     miniFondo: C.tinta,
     giroEntrada: 5,
     colores: {
-      '--hero-bg': C.bosque,
-      '--hero-letras': C.crema,
-      '--hero-texto': C.crema,
-      '--hero-forma': C.terracota,
-      '--hero-forma-claro': C.ambar,
+      '--tema-bg': C.bosque,
+      '--tema-letras': C.crema,
+      '--tema-texto': C.crema,
+      '--tema-forma': C.terracota,
+      '--tema-forma-claro': C.ambar,
       ...BARRA_CLARA,
       '--punto': C.ambar,
+      '--tema-superficie': C.bosqueProfundo,
+      '--tema-superficie-texto': C.crema,
+      '--tema-superficie-suave': C.cremaSuave,
+      '--tema-linea': C.musgo,
     },
     // sobre bosque: púa terracota y crema (la verde se perdería), diapasón de acero
     adornos: [
@@ -151,13 +160,17 @@ export const TEMAS: readonly Tema[] = [
     miniFondo: C.crema,
     giroEntrada: -6,
     colores: {
-      '--hero-bg': C.crema,
-      '--hero-letras': C.bosque,
-      '--hero-texto': C.tinta,
-      '--hero-forma': C.terracota,
-      '--hero-forma-claro': C.ambar,
+      '--tema-bg': C.crema,
+      '--tema-letras': C.bosque,
+      '--tema-texto': C.tinta,
+      '--tema-forma': C.terracota,
+      '--tema-forma-claro': C.ambar,
       ...BARRA_OSCURA,
       '--punto': C.terracota,
+      '--tema-superficie': C.bosque,
+      '--tema-superficie-texto': C.crema,
+      '--tema-superficie-suave': C.cremaSuave,
+      '--tema-linea': C.musgo,
     },
     // sobre crema: arco y colofonia. Las púas son de guitarra: la verde no se usa en la portada
     adornos: [
@@ -184,13 +197,17 @@ export const TEMAS: readonly Tema[] = [
     miniFondo: C.crema,
     giroEntrada: 3,
     colores: {
-      '--hero-bg': C.cremaSuave,
-      '--hero-letras': C.tinta,
-      '--hero-texto': C.tinta,
-      '--hero-forma': C.terracotaSombra,
-      '--hero-forma-claro': C.terracota,
+      '--tema-bg': C.cremaSuave,
+      '--tema-letras': C.tinta,
+      '--tema-texto': C.tinta,
+      '--tema-forma': C.terracotaSombra,
+      '--tema-forma-claro': C.terracota,
       ...BARRA_OSCURA,
       '--punto': C.terracotaSombra,
+      '--tema-superficie': C.crema,
+      '--tema-superficie-texto': C.tinta,
+      '--tema-superficie-suave': C.musgo,
+      '--tema-linea': C.cremaSuave,
     },
     // metrónomo y diapasón: los dos sirven para afinar y llevar el tiempo al piano
     adornos: [
@@ -201,6 +218,14 @@ export const TEMAS: readonly Tema[] = [
 ];
 
 export const TEMA_INICIAL: InstrumentoId = 'guitarra';
+
+export function esInstrumento(v: unknown): v is InstrumentoId {
+  return v === 'guitarra' || v === 'violin' || v === 'piano';
+}
+
+export function temaDe(id: InstrumentoId): Tema {
+  return TEMAS.find((t) => t.id === id)!;
+}
 
 export function srcset(foto: Foto, ext: 'avif' | 'webp'): string {
   return foto.anchos.map((w) => `fotos/${foto.base}-${w}.${ext} ${w}w`).join(', ');

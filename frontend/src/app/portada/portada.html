@@ -75,7 +75,7 @@
   <div class="pie">
     <div class="llamada">
       <p class="frase">{{ frase }}</p>
-      <a class="boton" [href]="destino">{{ textoCta }}</a>
+      <a class="boton" [routerLink]="destino">{{ textoCta }}</a>
     </div>
     <app-selector-instrumento [valor]="tema.instrumento()" (cambio)="elegir($event)" />
   </div>

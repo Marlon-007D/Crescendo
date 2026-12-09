@@ -2,14 +2,22 @@
 
 /** Texto del botón principal. Vive solo aquí: más adelante pasará a "Empezar". */
 export const TEXTO_CTA = 'Únete a la lista de espera';
-export const DESTINO_CTA = '#lista-de-espera';
+/** Provisional: con registro propio el botón lleva a /registro (plan, sección 7, pregunta 7). */
+export const DESTINO_CTA = '/registro';
 
-export const ENLACES_BARRA = [
-  { texto: 'Instrumentos', href: '#instrumentos' },
-  { texto: 'Cómo funciona', href: '#como-funciona' },
-  { texto: 'Para quién es', href: '#para-quien-es' },
-  { texto: 'Quiénes somos', href: '#quienes-somos' },
-  { texto: 'Contacto', href: '#contacto' },
-] as const;
+export interface EnlaceBarra {
+  texto: string;
+  ruta: string;
+  fragmento?: string;
+}
+
+/** Los 5 enlaces confirmados. Los 4 últimos van a secciones de inicio aún sin construir. */
+export const ENLACES_BARRA: readonly EnlaceBarra[] = [
+  { texto: 'Instrumentos', ruta: '/instrumentos' },
+  { texto: 'Cómo funciona', ruta: '/', fragmento: 'como-funciona' },
+  { texto: 'Para quién es', ruta: '/', fragmento: 'para-quien-es' },
+  { texto: 'Quiénes somos', ruta: '/', fragmento: 'quienes-somos' },
+  { texto: 'Contacto', ruta: '/', fragmento: 'contacto' },
+];
 
 export const PENDIENTE_FRASE_PORTADA = '[Frase pendiente]';

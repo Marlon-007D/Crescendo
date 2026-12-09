@@ -1,8 +1,38 @@
 # Plan de construcción — Da Capo (fase 4)
 
-> Estado: borrador para aprobación. **No se programa nada hasta tu OK.**
+> Estado: aprobado; actualizado el 2026-12-09 con el cambio de alcance a SPA (sección 0).
 > Base: `docs/marca.md` (paleta, Rubik, reglas) y `docs/referencias.md` (mapa por sección, ★ Ramo).
 > Regla general: sin precios, profesores, cifras ni testimonios inventados. Donde falte un texto real, el plan lo marca como **[texto pendiente]**; en la web se verá como un hueco evidente, nunca relleno falso.
+
+---
+
+## 0. Alcance (cambio del 2026-12-09): SPA con clases dentro
+
+Da Capo **no es una landing page**: es una aplicación de una sola página (SPA) en la que las clases se ven dentro de la misma web. La portada con el selector pasa a ser la **ruta de inicio** y se añaden pantallas propias.
+
+| Ruta | Pantalla | Estado |
+|---|---|---|
+| `/` | Inicio: portada con selector (fase 6.1, aprobada). Debajo irán las secciones de la sección 3 | Hecha la portada |
+| `/instrumentos` | Catálogo de instrumentos | Fase 6.3 |
+| `/instrumentos/:slug` | Instrumento: sus cursos y las clases de cada curso | Fase 6.3 |
+| `/clases/:id` | Clase: video, material y paso a la siguiente | Fase 6.3 |
+| `/ingresar` | Ingreso | Esqueleto, sin lógica hasta el backend |
+| `/registro` | Registro | Esqueleto, sin lógica hasta el backend |
+| `/mi-aprendizaje` | Progreso del alumno | Esqueleto, sin lógica hasta el backend |
+
+**Decisiones de arquitectura**
+- **Router de Angular** con rutas *lazy*: cada pantalla se descarga al entrar en ella. La barra y el pie son persistentes.
+- **Tema global:** el instrumento elegido vive en un servicio con *signal* y se aplica a toda la app con la misma animación de color (GSAP, ~0.6 s; con movimiento reducido, fundido de 0.15 s). Se guarda en `localStorage`, así que se mantiene al cambiar de ruta y al recargar. Entrar en `/instrumentos/violin` también elige el violín.
+- **Datos tras una interfaz:** las pantallas solo conocen `CatalogoRepositorio`. Hoy lo implementa `CatalogoJsonRepositorio`, que lee `public/datos/catalogo.json`; cuando exista Spring Boot se cambia por un repositorio HTTP en un solo sitio (`app.config.ts`), sin tocar las pantallas.
+- **Datos de prueba:** 3 instrumentos, 2 cursos por instrumento y 4 clases por curso, con título, duración, nivel y un video embebido de prueba. Se muestran marcados como **"Datos de prueba"** y no son contenido real: no hay profesores, precios ni cifras de alumnos.
+- **Video:** reproductor de YouTube en modo sin cookies (`youtube-nocookie.com`). El identificador del video se valida antes de construir la URL.
+
+**Qué cambia en las fases**
+- **Fase 6** se reordena (abajo): tras la portada viene la base de la SPA y las pantallas de clases. Las secciones de la página de inicio siguen, pero después.
+- **Fase 7 (celular)** cubre ahora todas las rutas, no solo una página.
+- **Fase 8 (revisión)** suma título y descripción por ruta, enlaces internos sin recargar, cabeceras para el video embebido (CSP con `frame-src`) y la seguridad del ingreso cuando exista.
+- **Fase 9 (nueva): backend** con Spring Boot + PostgreSQL: API del catálogo, ingreso y registro, y progreso del alumno. Sustituye al JSON de prueba.
+- La **lista de espera** queda en duda: con registro propio, el botón principal podría llevar a `/registro` (ver pregunta 1 de la sección 7).
 
 ---
 
@@ -115,18 +145,20 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 - **Antes de enseñártela:** capturas a 1440 × 900 de los tres temas. Las comparo con Ramo (tu descripción), portada-1 y navbar-1, corrijo lo que no esté a la altura, y solo entonces te la muestro.
 - Commit en `develop` cuando la apruebes.
 
-**6.2 Cinta de texto** y sistema de cambio de color entre secciones.
+**6.2 Base de la SPA:** router con rutas *lazy*, barra y pie persistentes, tema global persistente y capa de datos con JSON de prueba.
 
-**6.3 Instrumentos.**
+**6.3 Pantallas de clases:** catálogo, instrumento (cursos y clases) y clase (video, material y siguiente). Ingreso, registro y mi-aprendizaje como esqueletos.
 
-**6.4 Cómo funciona, Para quién es y Quiénes somos.**
+**6.4 Inicio, debajo de la portada:** cinta de texto y cambio de color entre secciones.
 
-**6.5 Lista de espera, y pie con contacto.**
+**6.5 Cómo funciona, Para quién es y Quiénes somos** (en la ruta de inicio).
+
+**6.6 Lista de espera o registro, y pie con contacto.**
 
 Cada bloque pasa por la verificación de la sección 6 de este plan y se aprueba por separado, con su commit en `develop`.
 
 ### Fase 7 — Celular
-Te aviso cuando la versión de escritorio esté aprobada y se hace en **una sesión aparte**. Mientras tanto, la de escritorio se construye con unidades y estructura que no lo impidan.
+Cubre **todas las rutas** de la SPA. Te aviso cuando la versión de escritorio esté aprobada y se hace en **una sesión aparte**. Mientras tanto, la de escritorio se construye con unidades y estructura que no lo impidan.
 
 ### Fase 8 — Revisión final
 - **Seguridad:**
@@ -153,7 +185,14 @@ Te aviso cuando la versión de escritorio esté aprobada y se hace en **una sesi
   - un solo `h1`;
   - `robots.txt` y `sitemap.xml`;
   - URL canónica [dominio pendiente].
+- **SPA:** título y descripción propios en cada ruta; enlaces internos sin recargar la página; ruta inexistente con su pantalla; CSP con `frame-src` limitado al reproductor de video.
 - **Imagen para compartir:** 1200 × 630 con "DaCapo" sobre `bosque` y un instrumento recortado, hecha con los mismos elementos y no generada aparte.
+
+### Fase 9 — Backend (nueva)
+- Spring Boot + PostgreSQL en `/backend`.
+- API del catálogo (instrumentos, cursos, clases): sustituye a `catalogo.json` cambiando solo el proveedor de `CatalogoRepositorio`.
+- Ingreso y registro con contraseñas cifradas y sesión segura; da lógica a `/ingresar`, `/registro` y `/mi-aprendizaje`.
+- Progreso del alumno por clase.
 
 ---
 
@@ -240,5 +279,8 @@ Están en la sección 3.
    - "Quiénes somos";
    - frase de la lista de espera.
 3. ¿Hay fotos o nombres reales del grupo para "Quiénes somos", o va solo texto?
-4. ¿El cambio de tema afecta solo a la portada (propuesta) o a toda la página?
+4. ~~¿El cambio de tema afecta solo a la portada o a toda la página?~~ **Respondida (2026-12-09):** a toda la app, y persiste al recargar.
 5. Dominio, redes sociales y datos de contacto para el pie y el SEO.
+6. **Barra en la SPA:** hoy mantiene los 5 enlaces confirmados (Instrumentos va a `/instrumentos`; los otros 4 a secciones de la página de inicio aún sin construir) y añade "Ingresar". ¿Se queda así o cambia?
+7. **Botón principal:** ¿"Únete a la lista de espera" sigue llevando a una lista de espera, o pasa a `/registro`? Hoy lleva a `/registro` de forma provisional.
+8. **Contenido real de los cursos:** títulos, duraciones, niveles, videos y material sustituirán a los datos de prueba.

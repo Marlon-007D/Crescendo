@@ -1,0 +1,45 @@
+import { Routes } from '@angular/router';
+
+/** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Da Capo',
+    loadComponent: () => import('./portada/portada').then((m) => m.Portada),
+  },
+  {
+    path: 'instrumentos',
+    title: 'Instrumentos · Da Capo',
+    loadComponent: () => import('./paginas/catalogo/catalogo').then((m) => m.Catalogo),
+  },
+  {
+    // el título lo pone la propia pantalla con el nombre del instrumento
+    path: 'instrumentos/:slug',
+    loadComponent: () => import('./paginas/instrumento/instrumento').then((m) => m.InstrumentoPagina),
+  },
+  {
+    path: 'clases/:id',
+    loadComponent: () => import('./paginas/clase/clase').then((m) => m.ClasePagina),
+  },
+  {
+    path: 'ingresar',
+    title: 'Ingresar · Da Capo',
+    loadComponent: () => import('./paginas/cuenta/ingresar').then((m) => m.Ingresar),
+  },
+  {
+    path: 'registro',
+    title: 'Registro · Da Capo',
+    loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
+  },
+  {
+    path: 'mi-aprendizaje',
+    title: 'Mi aprendizaje · Da Capo',
+    loadComponent: () => import('./paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
+  },
+  {
+    path: '**',
+    title: 'Página no encontrada · Da Capo',
+    loadComponent: () => import('./paginas/no-encontrada').then((m) => m.NoEncontrada),
+  },
+];

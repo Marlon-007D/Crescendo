@@ -1,23 +1,30 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
 
 /**
- * Barra flotante en píldora. Sus colores son variables CSS (--barra-*, --boton-*, --punto)
- * que la portada anima junto con el cambio de instrumento (variante clara u oscura).
+ * Barra flotante en píldora, persistente en todas las rutas. Sus colores son variables CSS
+ * (--barra-*, --boton-*, --punto) que TemaService anima al cambiar de instrumento.
  */
 @Component({
   selector: 'app-barra',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, RouterLinkActive],
   template: `
     <header class="barra">
       <nav class="pildora" aria-label="Principal">
-        <a class="logo" href="#inicio" aria-label="DaCapo, ir al inicio">DaCapo</a>
+        <a class="logo" routerLink="/" aria-label="DaCapo, ir al inicio">DaCapo</a>
         <ul class="enlaces">
-          @for (e of enlaces; track e.href) {
-            <li><a [href]="e.href">{{ e.texto }}</a></li>
+          @for (e of enlaces; track e.texto) {
+            <li>
+              <a [routerLink]="e.ruta" [fragment]="e.fragmento"
+                 routerLinkActive="activo" [routerLinkActiveOptions]="e.fragmento ? conFragmento : subruta"
+                 ariaCurrentWhenActive="page">{{ e.texto }}</a>
+            </li>
           }
         </ul>
-        <a class="cta" [href]="destino">
+        <a class="ingresar" routerLink="/ingresar" routerLinkActive="activo" ariaCurrentWhenActive="page">Ingresar</a>
+        <a class="cta" [routerLink]="destino">
           <span class="punto" aria-hidden="true"></span>
           {{ textoCta }}
         </a>
@@ -39,7 +46,7 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       max-width: 1360px;
       display: flex;
       align-items: center;
-      gap: 32px;
+      gap: 16px;
       padding: 8px 8px 8px 28px;
       border-radius: 999px;
       background: var(--barra-bg);
@@ -74,6 +81,21 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       white-space: nowrap;
       transition: background-color 0.2s;
     }
+    .enlaces a.activo,
+    .ingresar.activo {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .ingresar {
+      flex: none;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: inherit;
+      text-decoration: none;
+    }
+    .ingresar:hover,
     .enlaces a:hover {
       background: color-mix(in srgb, currentColor 10%, transparent);
     }
@@ -109,4 +131,12 @@ export class Barra {
   protected readonly enlaces = ENLACES_BARRA;
   protected readonly textoCta = TEXTO_CTA;
   protected readonly destino = DESTINO_CTA;
+  /** /instrumentos queda activo también en /instrumentos/:slug */
+  protected readonly subruta: IsActiveMatchOptions = {
+    paths: 'subset', fragment: 'ignored', queryParams: 'ignored', matrixParams: 'ignored',
+  };
+  /** los enlaces a secciones de inicio solo se marcan con su fragmento */
+  protected readonly conFragmento: IsActiveMatchOptions = {
+    paths: 'exact', fragment: 'exact', queryParams: 'ignored', matrixParams: 'ignored',
+  };
 }

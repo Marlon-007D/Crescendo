@@ -4,23 +4,27 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { DESTINO_CTA, PENDIENTE_FRASE_PORTADA, TEXTO_CTA } from '../contenido';
 import { TemaService } from '../tema.service';
-import { FOTOS, InstrumentoId, TEMAS, TEMA_INICIAL, Tema, srcset } from '../temas';
+import { FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../temas';
 import { SelectorInstrumento } from './selector-instrumento';
 
 /**
  * ★ Portada con selector de instrumento (docs/referencias.md, Ramo).
- * El instrumento elegido vive en un signal; los colores son variables CSS en <html>
- * que GSAP anima en ~0.9 s. Un clic a mitad de animación corta la actual y va al último.
+ * El instrumento elegido vive en TemaService (tema de toda la app, colores incluidos).
+ * Aquí solo va la coreografía de la portada (~0.9 s): sale el instrumento, entra el nuevo,
+ * ola en las letras y adornos. Un clic a mitad corta la animación y va al último.
  */
 @Component({
   selector: 'app-portada',
-  imports: [SelectorInstrumento],
+  imports: [SelectorInstrumento, RouterLink],
   templateUrl: './portada.html',
   styleUrl: './portada.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,8 +33,10 @@ export class Portada {
   protected readonly tema = inject(TemaService);
   protected readonly temas = TEMAS;
   protected readonly fotos = FOTOS;
-  protected readonly inicial = TEMA_INICIAL;
-  protected readonly temaInicial = TEMAS.find((t) => t.id === TEMA_INICIAL)!;
+  /** tema al crear la portada (el guardado, o el que se eligió en otra ruta) */
+  protected readonly inicial: InstrumentoId = this.tema.instrumento();
+  protected readonly temaInicial = temaDe(this.inicial);
+  private mostrado: InstrumentoId = this.inicial;
   protected readonly letras = [...'DaCapo'];
   protected readonly srcset = srcset;
   protected readonly textoCta = TEXTO_CTA;
@@ -85,6 +91,19 @@ export class Portada {
       idle(() => this.precargar.set(true));
     });
 
+    // Cualquier cambio de instrumento (selector u otra ruta) dispara la coreografía.
+    effect(() => {
+      const id = this.tema.instrumento();
+      untracked(() => {
+        if (id === this.mostrado || !this.ctx) return;
+        this.mostrado = id;
+        this.precargar.set(true);
+        const t = temaDe(id);
+        this.anuncio.set(`Mostrando ${t.nombre.toLowerCase()}`);
+        this.animar(t);
+      });
+    });
+
     inject(DestroyRef).onDestroy(() => {
       this.tl?.kill();
       this.ctx?.revert();
@@ -93,17 +112,11 @@ export class Portada {
   }
 
   protected elegir(id: InstrumentoId): void {
-    if (id === this.tema.instrumento()) return;
-    this.tema.instrumento.set(id);
-    this.precargar.set(true);
-    const t = TEMAS.find((x) => x.id === id)!;
-    this.anuncio.set(`Mostrando ${t.nombre.toLowerCase()}`);
-    this.animar(t);
+    this.tema.elegir(id);
   }
 
   private animar(t: Tema): void {
     const el = this.host.nativeElement;
-    const root = document.documentElement;
     const q = (s: string) => Array.from(el.querySelectorAll<HTMLElement>(s));
     const visible = (n: Element) => Number(gsap.getProperty(n, 'opacity')) > 0.01;
 
@@ -126,15 +139,13 @@ export class Portada {
       if (this.reducido) {
         // Movimiento reducido: solo un fundido de color.
         const d = { duration: 0.15, ease: 'none' };
-        tl.to(root, { ...t.colores, ...d }, 0)
-          .to([...salen, ...sombrasSalen, ...adornosSalen], { autoAlpha: 0, ...d }, 0)
+        tl.to([...salen, ...sombrasSalen, ...adornosSalen], { autoAlpha: 0, ...d }, 0)
           .to([nuevo, sombraNueva, ...adornosNuevos], { autoAlpha: 1, y: 0, rotation: 0, scale: 1, ...d }, 0)
           .set(peana, { scaleX: t.peana, scaleY: t.peanaAlto, yPercent: t.peanaBajar }, 0);
         return;
       }
 
-      // 1. Color de fondo, letras, formas, barra y punto del botón
-      tl.to(root, { ...t.colores, duration: 0.6, ease: 'power2.inOut' }, 0);
+      // 1. Los colores los anima TemaService; aquí, la peana
       tl.to(peana, { scaleX: t.peana, scaleY: t.peanaAlto, yPercent: t.peanaBajar, duration: 0.6, ease: 'power3.inOut' }, 0);
 
       // 2. Sale lo anterior

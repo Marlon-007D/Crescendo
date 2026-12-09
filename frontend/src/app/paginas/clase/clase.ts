@@ -1,0 +1,330 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { cargaPorParametro } from '../../datos/carga';
+import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
+import { Video } from '../../datos/modelos';
+import { TemaService } from '../../tema.service';
+import { esInstrumento } from '../../temas';
+
+/** Solo se incrusta YouTube (sin cookies) y solo con un identificador válido. */
+const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
+
+/** /clases/:id — video, material y paso a la clase siguiente. */
+@Component({
+  selector: 'app-clase',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
+  template: `
+    <section class="pagina">
+      @switch (carga().estado) {
+        @case ('cargando') {
+          <p class="aviso-estado" role="status">Cargando la clase…</p>
+        }
+        @case ('no-existe') {
+          <h1 class="titulo-seccion espacio">No encontramos esa clase</h1>
+          <p><a class="boton-principal" routerLink="/instrumentos">Ver instrumentos</a></p>
+        }
+        @case ('error') {
+          <p class="aviso-estado" role="alert">No se pudo cargar la clase. Prueba a recargar la página.</p>
+        }
+      }
+
+      @if (datos(); as d) {
+        <nav class="migas" aria-label="Ruta">
+          <ol>
+            <li><a routerLink="/instrumentos">Instrumentos</a></li>
+            <li><a [routerLink]="['/instrumentos', d.instrumento.slug]">{{ d.instrumento.nombre }}</a></li>
+            <li><span>{{ d.curso.titulo }}</span></li>
+          </ol>
+        </nav>
+
+        <header class="cabecera">
+          <p class="etiqueta">Clase {{ d.numero }} de {{ d.curso.clases.length }}</p>
+          <h1 class="titulo">{{ d.clase.titulo }}</h1>
+          <div class="meta">
+            <span class="insignia">{{ d.clase.nivel }}</span>
+            <span class="insignia">{{ d.clase.duracionMin }} min</span>
+            <span class="insignia-prueba">Datos de prueba</span>
+          </div>
+        </header>
+
+        <div class="rejilla">
+          <div class="principal">
+            <div class="video superficie">
+              @if (urlVideo(); as url) {
+                <iframe
+                  [src]="url"
+                  [title]="'Video de la clase: ' + d.clase.titulo"
+                  loading="lazy"
+                  allow="encrypted-media; picture-in-picture; fullscreen"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen
+                ></iframe>
+              } @else {
+                <p class="sin-video">Video no disponible.</p>
+              }
+            </div>
+
+            <section class="material" aria-labelledby="titulo-material">
+              <h2 id="titulo-material" class="titulo-seccion">Material</h2>
+              <ul>
+                @for (m of d.clase.material; track m.titulo) {
+                  <li class="pieza superficie">
+                    <span class="insignia">{{ m.tipo }}</span>
+                    <div>
+                      <h3>{{ m.titulo }}</h3>
+                      <p class="texto-suave">{{ m.descripcion }}</p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+
+            <nav class="pasos" aria-label="Clases anterior y siguiente">
+              @if (d.anterior; as a) {
+                <a class="anterior" [routerLink]="['/clases', a.id]">
+                  <span class="etiqueta">← Anterior</span>
+                  <span class="paso-titulo">{{ a.titulo }}</span>
+                </a>
+              } @else {
+                <span></span>
+              }
+              @if (d.siguiente; as s) {
+                <a class="boton-principal siguiente" [routerLink]="['/clases', s.id]">
+                  <span>
+                    <span class="etiqueta">{{ d.siguienteEsOtroCurso ? 'Siguiente curso' : 'Siguiente clase' }}</span>
+                    <span class="paso-titulo">{{ s.titulo }}</span>
+                  </span>
+                  <span class="flecha" aria-hidden="true">→</span>
+                </a>
+              } @else {
+                <a class="boton-principal siguiente" [routerLink]="['/instrumentos', d.instrumento.slug]">
+                  <span>
+                    <span class="etiqueta">Has llegado al final</span>
+                    <span class="paso-titulo">Volver a {{ d.instrumento.nombre }}</span>
+                  </span>
+                </a>
+              }
+            </nav>
+          </div>
+
+          <aside class="temario superficie" aria-labelledby="titulo-temario">
+            <p class="etiqueta texto-suave">Curso</p>
+            <h2 id="titulo-temario" class="temario-titulo">{{ d.curso.titulo }}</h2>
+            <ol>
+              @for (k of d.curso.clases; track k.id; let i = $index) {
+                <li>
+                  <a [routerLink]="['/clases', k.id]" [attr.aria-current]="k.id === d.clase.id ? 'page' : null"
+                     [class.actual]="k.id === d.clase.id">
+                    <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+                    <span>{{ k.titulo }}</span>
+                    <span class="texto-suave dur">{{ k.duracionMin }} min</span>
+                  </a>
+                </li>
+              }
+            </ol>
+          </aside>
+        </div>
+      }
+    </section>
+  `,
+  styles: `
+    .espacio {
+      margin: 48px 0 24px;
+    }
+    .cabecera {
+      display: grid;
+      gap: 14px;
+      margin: 32px 0 40px;
+    }
+    .titulo {
+      margin: 0;
+      max-width: 18ch;
+      font-weight: 900;
+      font-size: 72px;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--tema-letras);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .rejilla {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .principal {
+      display: grid;
+      gap: 48px;
+    }
+    .video {
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border-radius: 28px;
+    }
+    .video iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .sin-video {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      margin: 0;
+    }
+    .material ul {
+      display: grid;
+      gap: 16px;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pieza {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 24px 28px;
+      border-radius: 24px;
+    }
+    .pieza h3 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .pieza p {
+      margin: 0;
+    }
+    .pasos {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    .anterior {
+      display: grid;
+      gap: 4px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .anterior:hover .paso-titulo {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .siguiente {
+      min-height: 76px;
+      padding: 12px 28px;
+      gap: 20px;
+    }
+    .siguiente > span:first-child,
+    .anterior {
+      display: grid;
+      gap: 2px;
+    }
+    .paso-titulo {
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .flecha {
+      font-size: 24px;
+    }
+    .temario {
+      position: sticky;
+      top: 112px;
+      padding: 32px;
+    }
+    .temario-titulo {
+      margin: 6px 0 16px;
+      font-weight: 800;
+      font-size: 26px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .temario ol {
+      display: grid;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .temario a {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 16px;
+      color: inherit;
+      text-decoration: none;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .temario a:hover {
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+    .temario a.actual {
+      background: var(--dc-ambar);
+      color: var(--dc-tinta);
+      font-weight: 700;
+    }
+    .temario a.actual .dur {
+      color: var(--dc-tinta);
+    }
+    .num {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .dur {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+  `,
+})
+export class ClasePagina {
+  readonly id = input.required<string>();
+
+  private readonly repo = inject(CatalogoRepositorio);
+  private readonly tema = inject(TemaService);
+  private readonly titulo = inject(Title);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  protected readonly carga = cargaPorParametro(this.id, (id) => this.repo.clase(id));
+  protected readonly datos = computed(() => {
+    const c = this.carga();
+    return c.estado === 'listo' ? c.datos : null;
+  });
+  protected readonly urlVideo = computed(() => {
+    const v = this.datos()?.clase.video;
+    return v ? urlSegura(v, this.sanitizer) : null;
+  });
+
+  constructor() {
+    effect(() => {
+      const c = this.carga();
+      if (c.estado === 'listo') {
+        this.titulo.setTitle(`${c.datos.clase.titulo} · ${c.datos.instrumento.nombre} · Da Capo`);
+        if (esInstrumento(c.datos.instrumento.slug)) this.tema.elegir(c.datos.instrumento.slug);
+      } else if (c.estado === 'no-existe') {
+        this.titulo.setTitle('Clase no encontrada · Da Capo');
+      }
+    });
+  }
+}
+
+function urlSegura(v: Video, s: DomSanitizer): SafeResourceUrl | null {
+  if (v.proveedor !== 'youtube' || !ID_YOUTUBE.test(v.id)) return null;
+  // Confianza solo tras validar el identificador: el dominio y la ruta son fijos.
+  return s.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${v.id}?rel=0`);
+}

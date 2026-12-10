@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { precargarFotoPortada } from './portada/precarga';
+import { conSesion, sinSesion } from './sesion/guardas';
 
 /** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
 export const routes: Routes = [
@@ -30,16 +31,21 @@ export const routes: Routes = [
   {
     path: 'ingresar',
     title: 'Ingresar · Da Capo',
+    canActivate: [sinSesion],
     loadComponent: () => import('./paginas/cuenta/ingresar').then((m) => m.Ingresar),
   },
   {
     path: 'registro',
-    title: 'Registro · Da Capo',
+    title: 'Crea tu cuenta · Da Capo',
+    canActivate: [sinSesion],
     loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
   },
   {
+    // con sesión: sin ella lleva a /ingresar y vuelve aquí después
     path: 'mi-aprendizaje',
     title: 'Mi aprendizaje · Da Capo',
+    canActivate: [conSesion],
+    data: { protegida: true },
     loadComponent: () => import('./paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
   },
   {

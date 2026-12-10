@@ -51,3 +51,6 @@ export const PARA_QUIEN: readonly { titulo: string; texto: string }[] = [
   { titulo: 'Jóvenes y adultos', texto: 'Para quien empieza a cualquier edad.' },
   { titulo: 'En español', texto: 'Clases y materiales en tu idioma.' },
 ];
+
+/** Quiénes somos: solo texto por ahora; sin nombres ni fotos hasta que los den. */
+export const QUIENES_SOMOS = '[Somos un grupo de músicos que...]';

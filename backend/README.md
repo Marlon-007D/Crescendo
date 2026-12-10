@@ -30,6 +30,8 @@ En producción hay que arrancar con `SPRING_PROFILES_ACTIVE=prod`. En ese perfil
 | `POST /api/auth/salir` | cookie | Cierra la sesión (revoca la familia) y borra la cookie |
 | `GET /api/auth/yo` | sesión | La cuenta de quien llama |
 | `POST /api/admin/usuarios` | ADMIN | Crea cuentas de PROFESOR o ADMIN |
+| `GET /oauth2/authorization/google` | público | Ingreso con Google: lleva a Google (navegación completa, no `fetch`) |
+| `GET /login/oauth2/code/google` | Google | Vuelta de Google: pone la cookie y lleva a la web |
 
 Los errores se devuelven en `application/problem+json` y en castellano (`title`, `detail`, `status`,
 `instance`). Los de validación añaden `errores` con un mensaje por campo.
@@ -47,6 +49,37 @@ Los errores se devuelven en `application/problem+json` y en castellano (`title`,
   el correo.
 - **Salir o cambiar de rol:** el token de acceso sigue valiendo hasta que caduca (como mucho 15 minutos). Es lo
   normal en JWT.
+
+## Ingreso con Google
+
+Está desactivado mientras falten `DACAPO_GOOGLE_CLIENT_ID` o `DACAPO_GOOGLE_CLIENT_SECRET`: el botón de la web
+vuelve a `/ingresar?error=google-no-disponible` y lo demás funciona igual.
+
+**Cómo funciona.** OpenID Connect con los alcances `openid email profile`, PKCE (S256), `state` y `nonce`. Solo
+las dos rutas de arriba pueden crear sesión de servidor: guarda esos valores entre la ida y la vuelta, su cookie
+(`DACAPO_OAUTH`) solo viaja a `/login/oauth2`, caduca a los 10 minutos y se invalida al terminar. La API sigue sin
+sesión. Los datos salen del `id_token` (no se llama a userinfo) y los tokens de Google no se guardan.
+
+Al volver con éxito, el backend pone **nuestra** cookie `dacapo_renovacion` (las mismas reglas y familia nueva) y
+redirige a `DACAPO_FRONTEND_URL` + `/auth/google/listo`, sin tokens en la URL; la web llama a `/api/auth/renovar`.
+Si algo falla (cancelado, correo sin verificar, error de Google), redirige a `/ingresar?error=google`. Los
+registros solo anotan un código de error o el id de la cuenta, nunca el correo ni tokens.
+
+**Reglas de cuenta.**
+- Ya enlazada (mismo `sub` de Google): entra en esa cuenta.
+- Si no, el correo debe venir con `email_verified=true`; si no, se rechaza.
+- Correo verificado de una cuenta existente: se enlaza a ella (conserva su nombre, su rol y su contraseña).
+- Correo nuevo: cuenta de ESTUDIANTE, siempre, sin contraseña. Cuenta para el límite de registros por IP.
+- Una cuenta solo-Google no puede ingresar con contraseña: mismo error y mismo tiempo que un correo inexistente.
+- Cada rechazo cuenta como ingreso fallido de esa IP (el mismo límite de 20 en 15 minutos).
+
+**Qué hace falta para probarlo de verdad** (Google Cloud Console, proyecto propio):
+1. *Pantalla de consentimiento de OAuth*: tipo Externo, en modo de prueba, con tu cuenta en *Usuarios de prueba*.
+2. *Credenciales > Crear credenciales > ID de cliente de OAuth*, tipo *Aplicación web*, con el URI de
+   redireccionamiento autorizado `http://localhost:8080/login/oauth2/code/google` (en producción, el del dominio
+   real con https). No hace falta *Orígenes de JavaScript autorizados*.
+3. Copiar el ID y el secreto en `backend/.env` (`DACAPO_GOOGLE_CLIENT_ID`, `DACAPO_GOOGLE_CLIENT_SECRET`) y
+   reiniciar el backend.
 
 ### El frontend debe renovar de una en una
 

@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
-import { DESTINO_CTA, PENDIENTE_FRASE_PORTADA, TEXTO_CTA } from '../contenido';
+import { DESTINO_CTA, FRASE_PORTADA, TEXTO_CTA } from '../contenido';
 import { TemaService } from '../tema.service';
 import { FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../temas';
 import { SelectorInstrumento } from './selector-instrumento';
@@ -41,7 +41,7 @@ export class Portada {
   protected readonly srcset = srcset;
   protected readonly textoCta = TEXTO_CTA;
   protected readonly destino = DESTINO_CTA;
-  protected readonly frase = PENDIENTE_FRASE_PORTADA;
+  protected readonly frase = FRASE_PORTADA;
 
   /** Las fotos de los otros temas se cargan cuando el navegador queda libre. */
   protected readonly precargar = signal(false);
@@ -62,7 +62,7 @@ export class Portada {
         gsap.set(el.querySelectorAll('.instrumento, .sombra'), { x: 0, xPercent: -50 });
         const t0 = this.temaInicial;
         gsap.set(el.querySelector('.peana'), {
-          x: 0, xPercent: -50, yPercent: t0.peanaBajar, scaleX: t0.peana, scaleY: t0.peanaAlto,
+          x: 0, y: 0, xPercent: -50, yPercent: t0.peanaBajar, scaleX: t0.peana, scaleY: t0.peanaAlto,
         });
       }, el);
 

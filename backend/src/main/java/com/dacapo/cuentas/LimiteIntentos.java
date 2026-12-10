@@ -37,6 +37,14 @@ class LimiteIntentos {
         comprobar(intentos.porIp(Tipo.INGRESO_FALLIDO, ip, desde), ingreso.maxPorIp(), ingreso.ventana(), ahora);
     }
 
+    /** Solo el límite por IP: el ingreso con Google no tiene correo que comprobar hasta que Google responde. */
+    void comprobarIngresoPorIp(String ip) {
+        Instant ahora = reloj.instant();
+        comprobar(intentos.porIp(Tipo.INGRESO_FALLIDO, ip, ahora.minus(ingreso.ventana())), ingreso.maxPorIp(),
+                ingreso.ventana(), ahora);
+    }
+
+    /** correo puede ser null (ingreso con Google rechazado): entonces solo cuenta para la IP. */
     void ingresoFallido(String correo, String ip) {
         Instant ahora = reloj.instant();
         intentos.anotar(Tipo.INGRESO_FALLIDO, correo, ip, ahora);

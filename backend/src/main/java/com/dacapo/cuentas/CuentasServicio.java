@@ -38,6 +38,7 @@ public class CuentasServicio {
     record Sesion(SesionRespuesta respuesta, String renovacion) {}
 
     private final Usuarios usuarios;
+    private final Identidades identidades;
     private final Sesiones sesiones;
     private final LimiteIntentos limite;
     private final ValidadorClave validador;
@@ -50,10 +51,11 @@ public class CuentasServicio {
     /** Para comparar aunque el correo no exista: el ingreso tarda lo mismo y no revela nada. */
     private final String hashFicticio;
 
-    CuentasServicio(Usuarios usuarios, Sesiones sesiones, LimiteIntentos limite, ValidadorClave validador, Tokens tokens,
+    CuentasServicio(Usuarios usuarios, Identidades identidades, Sesiones sesiones, LimiteIntentos limite, ValidadorClave validador, Tokens tokens,
             PasswordEncoder claves, Clock reloj, SeguridadPropiedades p, PlatformTransactionManager tm,
             CookieRenovacion cookie) {
         this.usuarios = usuarios;
+        this.identidades = identidades;
         this.sesiones = sesiones;
         this.limite = limite;
         this.validador = validador;
@@ -114,8 +116,9 @@ public class CuentasServicio {
         limite.comprobarIngreso(correo, ip);
         var usuario = usuarios.porCorreo(correo);
         boolean valida;
-        if (usuario.isEmpty() || ValidadorClave.demasiadoLarga(p.clave())) {
-            // BCrypt ignora sin avisar lo que pasa de 72 bytes al comparar: se rechaza siempre
+        if (usuario.isEmpty() || usuario.get().claveHash() == null || ValidadorClave.demasiadoLarga(p.clave())) {
+            // Sin cuenta, cuenta solo con Google (sin contraseña) o más de 72 bytes (BCrypt ignoraría el
+            // resto sin avisar): se rechaza con el mismo trabajo, el mismo error y el mismo tiempo
             claves.matches("x", hashFicticio);
             valida = false;
         } else {
@@ -127,6 +130,60 @@ public class CuentasServicio {
         }
         limite.ingresoCorrecto(correo);
         return tx.execute(s -> abrirSesion(usuario.get(), UUID.randomUUID()));
+    }
+
+    // --- Google --------------------------------------------------------------------------------
+
+    /**
+     * Ingreso con Google ya validado por Spring Security. Por orden: la identidad ya enlazada (por "sub");
+     * si no, el correo, que debe venir verificado: enlaza con la cuenta de ese correo o crea una de
+     * ESTUDIANTE (siempre; sin contraseña, con el límite de registros por IP). Abre sesión con familia nueva.
+     * Límite: el de ingresos fallidos por IP; cada rechazo cuenta como uno (sin correo).
+     */
+    Sesion entrarConGoogle(PerfilGoogle p, String ip) {
+        limite.comprobarIngresoPorIp(ip);
+        try {
+            if (p.sujeto() == null || p.sujeto().isBlank()) throw new RechazoGoogle("sin_sujeto");
+            return tx.execute(s -> {
+                Instant ahora = reloj.instant();
+                String evento;
+                Usuario u = identidades.usuarioDe(Identidades.GOOGLE, p.sujeto()).flatMap(usuarios::porId).orElse(null);
+                if (u != null) {
+                    evento = "cuenta ya enlazada";
+                } else {
+                    if (!p.correoVerificado() || p.correo() == null || p.correo().isBlank()) {
+                        throw new RechazoGoogle("correo_no_verificado");
+                    }
+                    String correo = normalizar(p.correo());
+                    u = usuarios.porCorreo(correo).orElse(null);
+                    if (u != null) {
+                        if (identidades.tieneProveedor(u.id(), Identidades.GOOGLE)) throw new RechazoGoogle("otra_identidad");
+                        evento = "enlazada a una cuenta existente";
+                    } else {
+                        limite.comprobarRegistro(ip);
+                        u = usuarios.crear(correo, null, nombreDe(p, correo), Rol.ESTUDIANTE, ahora);
+                        limite.registro(ip);
+                        evento = "cuenta nueva";
+                    }
+                    identidades.enlazar(u.id(), Identidades.GOOGLE, p.sujeto(), ahora);
+                }
+                if (!u.activo()) throw new RechazoGoogle("cuenta_desactivada");
+                log.info("Ingreso con Google ({}): cuenta {}", evento, u.id());
+                return abrirSesion(u, UUID.randomUUID());
+            });
+        } catch (DuplicateKeyException e) {
+            throw new RechazoGoogle("conflicto"); // dos vueltas a la vez con la misma cuenta
+        } catch (RechazoGoogle e) {
+            limite.ingresoFallido(null, ip); // fuera de la transacción, que ya se deshizo: queda anotado
+            throw e;
+        }
+    }
+
+    /** El nombre de Google (hasta 80 caracteres); si no hay, la parte del correo antes de la @. */
+    private static String nombreDe(PerfilGoogle p, String correo) {
+        String n = p.nombre() == null ? "" : p.nombre().strip();
+        if (n.isEmpty()) n = correo.substring(0, correo.indexOf('@'));
+        return n.codePointCount(0, n.length()) <= 80 ? n : n.substring(0, n.offsetByCodePoints(0, 80)).strip();
     }
 
     // --- renovación y salida -------------------------------------------------------------------

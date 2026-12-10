@@ -54,6 +54,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
     </dependency>
+    <!-- Ingreso con Google (oauth2Login). En Boot 4 es el nombre actual de spring-boot-starter-oauth2-client -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+    </dependency>
 
     <!-- PostgreSQL: controlador JDBC y el módulo de Flyway para esta base -->
     <dependency>

@@ -49,6 +49,8 @@ class SeguridadConfig {
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/registro", "/api/auth/ingresar", "/api/auth/renovar", "/api/auth/salir").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
+                // sin credenciales de Google: GoogleNoDisponible devuelve a /ingresar con un aviso
+                .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/auth/yo").hasRole("ESTUDIANTE") // todos los roles lo incluyen (jerarquía)
                 .anyRequest().authenticated())

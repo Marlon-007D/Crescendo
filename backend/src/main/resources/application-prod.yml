@@ -12,6 +12,8 @@ dacapo:
   seguridad:
     cookie:
       same-site: Strict   # web y API en el mismo dominio (ver README); None no se admite
+  google:
+    frontend-url: ${DACAPO_FRONTEND_URL:}   # vacío: la web está en el mismo dominio que la API
   cors:
     # Orígenes separados por comas (p. ej. https://dacapo.example). Vacío: sin CORS.
     origenes: ${DACAPO_CORS_ORIGENES:}

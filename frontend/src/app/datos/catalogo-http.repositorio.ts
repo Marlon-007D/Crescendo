@@ -1,12 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay, throwError, timeout } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { API_URL } from './api';
 import { CatalogoRepositorio, resumir } from './catalogo.repositorio';
 import { ClaseEnContexto, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
-
-/** URL base de la API (src/environments): http://localhost:8080 en desarrollo. */
-export const API_URL = new InjectionToken<string>('API_URL', { factory: () => environment.apiUrl });
 
 /** Sin respuesta en este tiempo se da por caída y se muestra el error con "Reintentar". */
 const ESPERA_MAX = 10_000;

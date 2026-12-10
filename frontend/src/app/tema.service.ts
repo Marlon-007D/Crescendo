@@ -13,7 +13,7 @@ const CLAVE = 'dacapo.instrumento';
  */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
-  readonly instrumento = signal<InstrumentoId>(leerGuardado());
+  readonly instrumento = signal<InstrumentoId>(instrumentoGuardado());
   readonly tema = computed<Tema>(() => temaDe(this.instrumento()));
 
   private tween?: gsap.core.Tween;
@@ -41,7 +41,8 @@ export class TemaService {
   }
 }
 
-function leerGuardado(): InstrumentoId {
+/** Instrumento guardado en este navegador, o guitarra si no hay ninguno. */
+export function instrumentoGuardado(): InstrumentoId {
   try {
     const v = localStorage.getItem(CLAVE);
     return esInstrumento(v) ? v : TEMA_INICIAL;

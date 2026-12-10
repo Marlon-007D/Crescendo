@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { precargarFotoPortada } from './portada/precarga';
 
 /** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
 export const routes: Routes = [
@@ -6,7 +7,11 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Da Capo',
-    loadComponent: () => import('./portada/portada').then((m) => m.Portada),
+    // la foto del tema guardado empieza a bajar a la vez que el código de la portada
+    loadComponent: () => {
+      precargarFotoPortada();
+      return import('./portada/portada').then((m) => m.Portada);
+    },
   },
   {
     path: 'instrumentos',

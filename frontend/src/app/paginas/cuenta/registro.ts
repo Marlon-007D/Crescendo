@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Sesion, destinoSeguro } from '../../sesion/sesion';
+import { BotonGoogle } from './boton-google';
 import {
   MAX_BYTES, MIN_CARACTERES, bytes, caracteres, errorClaveNueva, errorCorreo, leerProblema, mensajeEspera, valor,
 } from './formulario';
@@ -14,7 +15,7 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
 @Component({
   selector: 'app-registro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, BotonGoogle],
   styleUrl: './cuenta.css',
   template: `
     <section class="pagina">
@@ -35,6 +36,7 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
               }
             </span>
           </p>
+          <app-boton-google [volver]="volver()" />
 
           <div class="campo" [class.invalido]="err().nombre">
             <label for="nombre">Nombre</label>

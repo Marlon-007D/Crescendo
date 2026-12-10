@@ -1,7 +1,14 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Sesion, destinoSeguro } from '../../sesion/sesion';
+import { BotonGoogle, tomarVolverGoogle } from './boton-google';
 import { errorCorreo, leerProblema, mensajeEspera, valor } from './formulario';
+
+/** ?error= que deja el ingreso con Google. Genéricos: nunca el motivo interno. */
+const ERRORES_GOOGLE: Record<string, string> = {
+  google: 'No se pudo continuar con Google. Vuelve a intentarlo o ingresa con tu correo.',
+  'google-no-disponible': 'El ingreso con Google todavía no está disponible. Ingresa con tu correo y tu contraseña.',
+};
 
 /**
  * /ingresar. El error de credenciales es siempre el mismo ("Correo o contraseña incorrectos."), exista o
@@ -10,7 +17,7 @@ import { errorCorreo, leerProblema, mensajeEspera, valor } from './formulario';
 @Component({
   selector: 'app-ingresar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, BotonGoogle],
   styleUrl: './cuenta.css',
   template: `
     <section class="pagina">
@@ -21,13 +28,14 @@ import { errorCorreo, leerProblema, mensajeEspera, valor } from './formulario';
         </div>
 
         <form class="formulario superficie" novalidate (submit)="enviar($event)" aria-labelledby="titulo-form">
-          <h2 id="titulo-form" class="sr-only">Ingresa con tu correo y tu contraseña</h2>
+          <h2 id="titulo-form" class="sr-only">Ingresa con Google o con tu correo y tu contraseña</h2>
           @if (motivo() === 'caducada') {
             <p class="aviso info" role="status">Tu sesión ha caducado. Vuelve a ingresar para seguir.</p>
           }
           <p #aviso class="aviso" role="alert" tabindex="-1" [hidden]="!problema()">
             <span class="marca" aria-hidden="true">!</span><span>{{ problema() }}</span>
           </p>
+          <app-boton-google [volver]="volver()" />
 
           <div class="campo" [class.invalido]="errCorreo()">
             <label for="correo">Correo electrónico</label>
@@ -67,10 +75,11 @@ import { errorCorreo, leerProblema, mensajeEspera, valor } from './formulario';
     </section>
   `,
 })
-export class Ingresar {
-  /** ?volver=/ruta (desde la guarda) y ?motivo=caducada (desde el interceptor) */
+export class Ingresar implements OnInit {
+  /** ?volver=/ruta (desde la guarda), ?motivo=caducada (desde el interceptor) y ?error=google (desde Google) */
   readonly volver = input<string>();
   readonly motivo = input<string>();
+  readonly error = input<string>();
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -97,6 +106,19 @@ export class Ingresar {
     this.mostrar('clave') && !this.clave() ? 'Escribe tu contraseña.' : null,
   );
   protected readonly volverParam = computed(() => (this.volver() ? { volver: this.volver() } : {}));
+
+  ngOnInit(): void {
+    const mensaje = ERRORES_GOOGLE[this.error() ?? ''];
+    if (!mensaje) return;
+    this.avisar(mensaje);
+    // se quita ?error de la dirección (al recargar no vuelve a salir) y se recupera la ruta a la que volver
+    const volver = this.volver() ?? tomarVolverGoogle();
+    void this.router.navigate([], {
+      queryParams: { error: null, volver: volver === '/mi-aprendizaje' ? null : volver },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   protected tocar(): void {
     this.revision.update((n) => n + 1);

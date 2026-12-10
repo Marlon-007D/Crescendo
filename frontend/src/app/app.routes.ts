@@ -41,6 +41,12 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
   },
   {
+    // vuelta del ingreso con Google (el backend redirige aquí tras poner la cookie)
+    path: 'auth/google/listo',
+    title: 'Entrando · Da Capo',
+    loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
+  },
+  {
     // con sesión: sin ella lleva a /ingresar y vuelve aquí después
     path: 'mi-aprendizaje',
     title: 'Mi aprendizaje · Da Capo',

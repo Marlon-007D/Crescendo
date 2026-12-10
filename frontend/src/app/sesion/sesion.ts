@@ -88,6 +88,20 @@ export class Sesion {
     this.abrir(await this.enviar<SesionApi>('/api/auth/ingresar', datos));
   }
 
+  /**
+   * Tras volver de Google, el backend ya puso la cookie de renovación: se renueva para abrir la sesión.
+   * Mientras, el estado es "comprobando" (la barra no parpadea). true si hay sesión.
+   */
+  async entrarTrasGoogle(): Promise<boolean> {
+    await this.comprobacion; // si al cargar ya se renovó con esa cookie, no hace falta otra vez
+    if (this._estado() !== 'con-sesion') {
+      this._estado.set('comprobando');
+      this.comprobacion = this.renovar();
+      if ((await this.comprobacion) !== 'ok' && this._estado() === 'comprobando') this._estado.set('sin-sesion');
+    }
+    return this._estado() === 'con-sesion';
+  }
+
   /** Avisa al backend (revoca la sesión y borra la cookie) y limpia el estado aunque el aviso falle. */
   async salir(): Promise<void> {
     try {

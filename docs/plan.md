@@ -104,17 +104,18 @@ El resto de los textos sigue marcado como **[texto pendiente]**.
 
 Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la barra.
 
+**Sin sección "Instrumentos" en inicio (decisión del 2026-12-09):** el enlace de la barra ya lleva a `/instrumentos`, así que no se repite el catálogo en la portada.
+
 | # | Sección | Ancla | Referencia | Fondo | Barra | Contenido |
 |---|---|---|---|---|---|---|
 | 0 | **Barra** | — | navbar-1, Ramo | — | clara u oscura | Logo, los 5 enlaces y el botón "Únete a la lista de espera" con punto de color |
 | 1 | **★ Portada con selector** | `#inicio` | Ramo, portada-1, portada-2 | Según el tema | Según el tema | "DaCapo" gigante, instrumento, formas, adornos, selector (guitarra, violín y piano), [frase pendiente] y botón "Únete a la lista de espera" |
 | 2 | **Cinta de texto** | — | movimiento-1 | `bosque-profundo` | clara | Hecha (6.4). Fila 1: "Guitarra · Violín · Piano · Desde cero · En español"; fila 2: "Da capo · Volver al principio · Practicar · Repetir". Separadores: fotos reales de púas, cejilla, metrónomo, diapasón y colofonia |
-| 3 | **Instrumentos** | `#instrumentos` | instrumentos-1, instrumentos-2, portada-3 | `crema` | oscura | Tres tarjetas (guitarra, violín y piano), cada una con la foto saliéndose de su borde [descripciones pendientes] |
-| 4 | **Cómo funciona** | `#como-funciona` | movimiento-2/3 | `ambar` | clara | Abre con la idea de *da capo*: volver al principio, practicar y repetir. Titular en Rubik con una palabra en Newsreader Italic. [Explicación del método pendiente] |
-| 5 | **Para quién es** | `#para-quien-es` | movimiento-2/3 | `crema-suave` | oscura | Personas que empiezan **desde cero**, **jóvenes y adultos**, **en español** (dato confirmado). [Redacción pendiente] |
-| 6 | **Quiénes somos** | `#quienes-somos` | movimiento-2/3 | `bosque` | clara | [Texto pendiente] sobre el grupo de amigos músicos. Fotos o nombres solo si ustedes los dan; si no, la sección es solo texto |
-| 7 | **Lista de espera** | `#lista-de-espera` | portada-1 (botones) | `crema` | oscura | [Frase pendiente] y formulario o botón "Únete a la lista de espera" (ver pregunta 1 de la sección 7) |
-| 8 | **Pie y contacto** | `#contacto` | footer-1 | `bosque-profundo` | clara | [Datos de contacto pendientes], enlaces de la barra repetidos y "DaCapo" gigante recortado por el borde inferior |
+| 3 | **Cómo funciona** | `#como-funciona` | movimiento-2/3 | `ambar` | clara | Abre con la idea de *da capo*: volver al principio, practicar y repetir. Titular en Rubik con una palabra en Newsreader Italic. [Explicación del método pendiente] |
+| 4 | **Para quién es** | `#para-quien-es` | movimiento-2/3 | `crema-suave` | oscura | Personas que empiezan **desde cero**, **jóvenes y adultos**, **en español** (dato confirmado). [Redacción pendiente] |
+| 5 | **Quiénes somos** | `#quienes-somos` | movimiento-2/3 | `bosque` | clara | [Texto pendiente] sobre el grupo de amigos músicos. Fotos o nombres solo si ustedes los dan; si no, la sección es solo texto |
+| 6 | **Lista de espera** | `#lista-de-espera` | portada-1 (botones) | `crema` | oscura | [Frase pendiente] y formulario o botón "Únete a la lista de espera" (ver pregunta 1 de la sección 7) |
+| 7 | **Pie y contacto** | `#contacto` | footer-1 | `bosque-profundo` | clara | [Datos de contacto pendientes], enlaces de la barra repetidos y "DaCapo" gigante recortado por el borde inferior |
 
 - **Botones "Únete a la lista de espera":** el de la barra y el de la portada llevan a `#lista-de-espera`. El texto del botón vive en un solo sitio del código, para poder cambiarlo a "Empezar" sin tocar nada más.
 - **Colores:** no hay dos secciones seguidas con el mismo fondo, y `crema` y `crema-suave` nunca van juntas, porque se parecen demasiado. El botón principal en `ambar` nunca va sobre un fondo `ambar`.
@@ -156,7 +157,7 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 
 **6.4 Inicio, debajo de la portada:** cinta de texto y cambio de color entre secciones.
 
-**6.5 Cómo funciona, Para quién es y Quiénes somos** (en la ruta de inicio). Plan del 2026-12-09:
+**6.5 Cómo funciona, Para quién es y Quiénes somos** (en la ruta de inicio). **Hecha el 2026-12-09 con textos provisionales** (marcados en pantalla con "[texto provisional]" y guardados en `contenido.ts`), junto con la lista de espera de la 6.6. Plan de partida:
 
 - **Orden y color de inicio:** portada (según el tema) → cinta (`bosque-profundo`) → Cómo funciona (`ambar`) → Para quién es (`crema-suave`) → Quiénes somos (`bosque`) → lista de espera (`crema`, 6.6) → pie (`bosque-profundo`). Cumple la regla de colores: ningún fondo se repite seguido, `crema` y `crema-suave` no se tocan y el botón ámbar nunca va sobre `ambar` (en "Cómo funciona" el botón, si lo hay, va en `tinta`). Hasta que exista la 6.5, la cinta toca el pie y los dos son `bosque-profundo`: es provisional.
 - **Barra:** cada sección pide su variante con `appBarra` (ya existe desde la 6.4): clara sobre `ambar` y `bosque`, oscura sobre `crema-suave`.
@@ -167,7 +168,7 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 - **Quiénes somos** (`bosque`, texto `crema`): [Texto pendiente] sobre el grupo de amigos músicos. Con fotos y nombres reales solo si se dan (pregunta 3); si no, solo texto grande, sin dibujos ni siluetas.
 - **Revisión antes de enseñarla:** 375, 768 y 1440 px en los tres temas; sin scroll horizontal; objetivos de 44 px; contraste AA (tinta sobre ámbar 5,4; tinta sobre crema-suave 10,3; crema sobre bosque 8,5); las anclas llevan a su sitio con la barra encima; el peso que sube.
 
-**6.6 Lista de espera o registro, y pie con contacto.**
+**6.6 Lista de espera o registro, y pie con contacto.** Lista de espera hecha (bloque `crema`, botón a `/registro`, "[Frase de la lista de espera pendiente]"); el pie ya existía. Falta decidir la pregunta 1 (qué pasa al enviar sin backend) y los datos de contacto.
 
 Cada bloque pasa por la verificación de la sección 6 de este plan y se aprueba por separado, con su commit en `develop`.
 
@@ -294,9 +295,9 @@ Están en la sección 3.
    - ~~frase de la portada~~ (hecha);
    - ~~palabras de la cinta~~ (hechas);
    - descripciones de los instrumentos;
-   - explicación de "Cómo funciona";
-   - redacción de "Para quién es";
-   - "Quiénes somos";
+   - explicación de "Cómo funciona" (hay texto provisional);
+   - redacción de "Para quién es" (hay texto provisional);
+   - "Quiénes somos" (solo el hueco "[Somos un grupo de músicos que...]");
    - frase de la lista de espera.
 3. ¿Hay fotos o nombres reales del grupo para "Quiénes somos", o va solo texto?
 4. ~~¿El cambio de tema afecta solo a la portada o a toda la página?~~ **Respondida (2026-12-09):** a toda la app, y persiste al recargar.

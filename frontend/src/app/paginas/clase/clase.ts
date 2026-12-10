@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { cargaPorParametro } from '../../datos/carga';
+import { cargaPorParametro, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { Video } from '../../datos/modelos';
 import { TemaService } from '../../tema.service';
 import { esInstrumento } from '../../temas';
+import { EstadoCarga } from '../estado-carga';
 
 /** Solo se incrusta YouTube (sin cookies) y solo con un identificador válido. */
 const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
@@ -14,20 +15,14 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
 @Component({
   selector: 'app-clase',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, EstadoCarga],
   template: `
     <section class="pagina">
-      @switch (carga().estado) {
-        @case ('cargando') {
-          <p class="aviso-estado" role="status">Cargando la clase…</p>
-        }
-        @case ('no-existe') {
-          <h1 class="titulo-seccion espacio">No encontramos esa clase</h1>
-          <p><a class="boton-principal" routerLink="/instrumentos">Ver instrumentos</a></p>
-        }
-        @case ('error') {
-          <p class="aviso-estado" role="alert">No se pudo cargar la clase. Prueba a recargar la página.</p>
-        }
+      @if (pendiente(); as e) {
+        <app-estado-carga [estado]="e" que="esta clase" forma="clase" [esTitulo]="true" (reintentar)="carga.reintentar()" />
+      } @else if (carga().estado === 'no-existe') {
+        <h1 class="titulo-seccion espacio">No encontramos esa clase</h1>
+        <p><a class="boton-principal" routerLink="/instrumentos">Ver instrumentos</a></p>
       }
 
       @if (datos(); as d) {
@@ -360,6 +355,7 @@ export class ClasePagina {
   private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly carga = cargaPorParametro(this.id, (id) => this.repo.clase(id));
+  protected readonly pendiente = computed(() => pendiente(this.carga()));
   protected readonly datos = computed(() => {
     const c = this.carga();
     return c.estado === 'listo' ? c.datos : null;

@@ -176,11 +176,6 @@ body {
   color: inherit;
   text-underline-offset: 4px;
 }
-.aviso-estado {
-  margin: 48px 0;
-  font-size: 20px;
-}
-
 /* Responsive de las piezas comunes */
 @media (max-width: 1023px) {
   .pagina {

@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { cargaPorParametro, duracion } from '../../datos/carga';
+import { cargaPorParametro, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { Curso } from '../../datos/modelos';
 import { TemaService } from '../../tema.service';
 import { esInstrumento } from '../../temas';
+import { EstadoCarga } from '../estado-carga';
 import { FotoInstrumento } from '../foto-instrumento';
 
 /** /instrumentos/:slug — cursos del instrumento con sus clases. Entrar aquí elige ese tema. */
 @Component({
   selector: 'app-instrumento',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FotoInstrumento],
+  imports: [RouterLink, FotoInstrumento, EstadoCarga],
   template: `
     <section class="pagina">
       <nav class="migas" aria-label="Ruta">
@@ -24,17 +25,11 @@ import { FotoInstrumento } from '../foto-instrumento';
         </ol>
       </nav>
 
-      @switch (carga().estado) {
-        @case ('cargando') {
-          <p class="aviso-estado" role="status">Cargando…</p>
-        }
-        @case ('no-existe') {
-          <h1 class="titulo-seccion espacio">No encontramos ese instrumento</h1>
-          <p><a class="boton-principal" routerLink="/instrumentos">Ver todos los instrumentos</a></p>
-        }
-        @case ('error') {
-          <p class="aviso-estado" role="alert">No se pudo cargar. Prueba a recargar la página.</p>
-        }
+      @if (pendiente(); as e) {
+        <app-estado-carga [estado]="e" que="este instrumento" forma="instrumento" [esTitulo]="true" (reintentar)="carga.reintentar()" />
+      } @else if (carga().estado === 'no-existe') {
+        <h1 class="titulo-seccion espacio">No encontramos ese instrumento</h1>
+        <p><a class="boton-principal" routerLink="/instrumentos">Ver todos los instrumentos</a></p>
       }
 
       @if (datos(); as d) {
@@ -247,6 +242,7 @@ export class InstrumentoPagina {
   protected readonly duracion = duracion;
 
   protected readonly carga = cargaPorParametro(this.slug, (s) => this.repo.instrumento(s));
+  protected readonly pendiente = computed(() => pendiente(this.carga()));
   protected readonly datos = computed(() => {
     const c = this.carga();
     return c.estado === 'listo' ? c.datos : null;

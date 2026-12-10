@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { aCarga, duracion } from '../../datos/carga';
+import { cargaUnica, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
-import { Carga, InstrumentoResumen } from '../../datos/modelos';
+import { InstrumentoResumen } from '../../datos/modelos';
 import { TemaService } from '../../tema.service';
+import { EstadoCarga } from '../estado-carga';
 import { FotoInstrumento } from '../foto-instrumento';
 
 /** /instrumentos — catálogo: una tarjeta por instrumento con la foto saliéndose del borde. */
 @Component({
   selector: 'app-catalogo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FotoInstrumento],
+  imports: [RouterLink, FotoInstrumento, EstadoCarga],
   template: `
     <section class="pagina" aria-labelledby="titulo-catalogo">
       <header class="cabecera">
@@ -22,31 +22,25 @@ import { FotoInstrumento } from '../foto-instrumento';
         <h1 id="titulo-catalogo" class="titulo-gigante">Instrumentos</h1>
       </header>
 
-      @switch (carga().estado) {
-        @case ('cargando') {
-          <p class="aviso-estado" role="status">Cargando instrumentos…</p>
-        }
-        @case ('listo') {
-          <ul class="tarjetas">
-            @for (i of lista(); track i.slug; let primera = $first) {
-              <li>
-                <a class="tarjeta superficie" [routerLink]="['/instrumentos', i.slug]"
-                   [class.elegido]="i.slug === tema.instrumento()">
-                  <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
-                                        [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
-                                        sizes="(max-width: 1023px) 60vw, 22vw" />
-                  <h2 class="nombre">{{ i.nombre }}</h2>
-                  <p class="resumen texto-suave">{{ i.resumen }}</p>
-                  <p class="datos">{{ i.cursos }} cursos · {{ i.clases }} clases · {{ duracion(i.minutos) }}</p>
-                  <span class="ir" aria-hidden="true">Ver cursos <span class="flecha">→</span></span>
-                </a>
-              </li>
-            }
-          </ul>
-        }
-        @default {
-          <p class="aviso-estado" role="alert">No se pudo cargar el catálogo. Prueba a recargar la página.</p>
-        }
+      @if (pendiente(); as e) {
+        <app-estado-carga [estado]="e" que="el catálogo" forma="tarjetas" (reintentar)="carga.reintentar()" />
+      } @else {
+        <ul class="tarjetas">
+          @for (i of lista(); track i.slug; let primera = $first) {
+            <li>
+              <a class="tarjeta superficie" [routerLink]="['/instrumentos', i.slug]"
+                 [class.elegido]="i.slug === tema.instrumento()">
+                <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
+                                      [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
+                                      sizes="(max-width: 1023px) 60vw, 22vw" />
+                <h2 class="nombre">{{ i.nombre }}</h2>
+                <p class="resumen texto-suave">{{ i.resumen }}</p>
+                <p class="datos">{{ i.cursos }} cursos · {{ i.clases }} clases · {{ duracion(i.minutos) }}</p>
+                <span class="ir" aria-hidden="true">Ver cursos <span class="flecha">→</span></span>
+              </a>
+            </li>
+          }
+        </ul>
       }
     </section>
   `,
@@ -197,9 +191,9 @@ import { FotoInstrumento } from '../foto-instrumento';
 export class Catalogo {
   protected readonly tema = inject(TemaService);
   protected readonly duracion = duracion;
-  protected readonly carga = toSignal(aCarga(inject(CatalogoRepositorio).instrumentos()), {
-    initialValue: { estado: 'cargando' } as Carga<InstrumentoResumen[]>,
-  });
+  private readonly repo = inject(CatalogoRepositorio);
+  protected readonly carga = cargaUnica(() => this.repo.instrumentos());
+  protected readonly pendiente = computed(() => pendiente(this.carga()));
 
   protected lista(): InstrumentoResumen[] {
     const c = this.carga();

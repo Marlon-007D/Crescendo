@@ -134,10 +134,11 @@ class CatalogoApiTest {
 
     // --- Rutas, métodos y CORS --------------------------------------------------------------
 
+    /** Lo no previsto exige sesión (se deniega por defecto); con sesión, 404 (ver CuentasApiTest). */
     @Test
-    void rutaDesconocidaDa404EnJson() throws Exception {
-        JsonNode p = problema("/api/nada", HttpStatus.NOT_FOUND);
-        assertThat(p.get("detail").asString()).isEqualTo("No existe la ruta /api/nada.");
+    void rutaDesconocidaSinSesionDa401() throws Exception {
+        JsonNode p = problema("/api/nada", HttpStatus.UNAUTHORIZED);
+        assertThat(p.get("detail").asString()).isEqualTo("Necesitas ingresar para acceder.");
     }
 
     @Test
@@ -156,7 +157,8 @@ class CatalogoApiTest {
 
         assertThat(mvc.get().uri("/api/catalogo").header("Origin", "http://localhost:4200").exchange())
                 .hasStatusOk()
-                .headers().hasValue("Access-Control-Allow-Origin", "http://localhost:4200");
+                .headers().hasValue("Access-Control-Allow-Origin", "http://localhost:4200")
+                .hasValue("Access-Control-Allow-Credentials", "true");
 
         assertThat(mvc.options().uri("/api/catalogo")
                 .header("Origin", "http://localhost:3000")

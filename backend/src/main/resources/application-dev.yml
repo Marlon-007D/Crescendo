@@ -1,4 +1,9 @@
 # Desarrollo (perfil por defecto): base local, frontend en http://localhost:4200.
+dacapo:
+  seguridad:
+    cookie:
+      same-site: Strict   # localhost:4200 y localhost:8080 son el mismo sitio: Strict funciona
+
 management:
   endpoint:
     health:

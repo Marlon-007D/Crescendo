@@ -6,3 +6,14 @@ spring:
       schema: pruebas
   flyway:
     schemas: pruebas
+    clean-disabled: false   # las pruebas vacían su esquema al empezar (ver BaseDePruebas)
+
+# Secretos de prueba aleatorios en cada ejecución: ninguno queda escrito en git.
+# random.value son 32 caracteres hexadecimales (válidos en base64): dos seguidos dan 48 bytes.
+dacapo:
+  seguridad:
+    jwt:
+      secreto: ${random.value}${random.value}
+    admin:
+      correo: admin@pruebas.test
+      clave: ${random.uuid}   # las pruebas la leen del bean SeguridadPropiedades, no de aquí

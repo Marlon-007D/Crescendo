@@ -34,3 +34,24 @@ dacapo:
   aviso: "DATOS DE PRUEBA. No es contenido real: sustituir por la API de Spring Boot (fase 9)."
   cors:
     origenes: http://localhost:4200
+  seguridad:
+    jwt:
+      secreto: ${DACAPO_JWT_SECRETO:}           # obligatorio: sin él no arranca
+      acceso: ${DACAPO_JWT_ACCESO:15m}
+      renovacion: ${DACAPO_JWT_RENOVACION:14d}
+      emisor: dacapo
+    cookie:
+      nombre: dacapo_renovacion
+      ruta: /api/auth                            # la cookie solo viaja a /api/auth/…
+      same-site: Strict
+      secure: true
+    ingreso:                                     # ingresos fallidos permitidos en la ventana
+      max-por-correo: 5
+      max-por-ip: 20
+      ventana: 15m
+    registro:
+      max-por-ip: 10
+      ventana: 1h
+    admin:                                       # primer ADMIN (solo si no hay ninguno)
+      correo: ${DACAPO_ADMIN_CORREO:}
+      clave: ${DACAPO_ADMIN_CLAVE:}

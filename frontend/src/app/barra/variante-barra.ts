@@ -8,28 +8,42 @@ const LINEA = 44;
 
 /**
  * Sabe qué sección pasa por debajo de la barra y qué variante pide (plan, sección 3: columna "Barra").
- * Un solo IntersectionObserver vigila una franja fina a la altura de la barra; solo cuando una
- * sección entra o sale de esa franja se recalcula (sin escuchar el scroll).
+ * Se recalcula al hacer scroll (pasivo, como mucho una vez por fotograma) y cuando cambia el alto
+ * de la página (contenido que llega, imágenes, cambio de ruta). Solo lee unos pocos rectángulos.
  */
 @Injectable({ providedIn: 'root' })
 export class VarianteBarra {
   readonly actual = signal<Variante>('tema');
   private readonly secciones = new Map<Element, Variante>();
-  private io?: IntersectionObserver;
+  private pendiente = false;
+  private escuchando = false;
 
   registrar(el: Element, v: Variante): void {
-    this.io ??= new IntersectionObserver(() => this.recalcular(), {
-      rootMargin: `-${LINEA - 14}px 0px -90% 0px`,
-    });
     this.secciones.set(el, v);
-    this.io.observe(el);
-    this.recalcular();
+    this.escuchar();
+    this.pedir();
   }
 
   quitar(el: Element): void {
     this.secciones.delete(el);
-    this.io?.unobserve(el);
-    this.recalcular();
+    this.pedir();
+  }
+
+  private escuchar(): void {
+    if (this.escuchando) return;
+    this.escuchando = true;
+    addEventListener('scroll', () => this.pedir(), { passive: true });
+    addEventListener('resize', () => this.pedir(), { passive: true });
+    new ResizeObserver(() => this.pedir()).observe(document.body);
+  }
+
+  private pedir(): void {
+    if (this.pendiente) return;
+    this.pendiente = true;
+    requestAnimationFrame(() => {
+      this.pendiente = false;
+      this.recalcular();
+    });
   }
 
   private recalcular(): void {

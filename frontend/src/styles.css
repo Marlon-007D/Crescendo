@@ -201,3 +201,58 @@ body {
     border-radius: 24px;
   }
 }
+
+/* --- Secciones de inicio (6.5): bloques de una sola tinta a todo el ancho ---- */
+.seccion-inicio {
+  position: relative;
+  padding: clamp(96px, 10vw, 168px) 40px;
+  scroll-margin-top: 0;
+}
+.seccion-inicio > .contenedor {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+.cabeza-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+}
+.titular-inicio {
+  margin: 0;
+  max-width: 15ch;
+  font-weight: 900;
+  font-size: clamp(44px, 7.2vw, 116px);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.titular-inicio em,
+.cursiva {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+/* Entrada al aparecer en pantalla (solo transform y opacity; ver inicio/aparece.ts) */
+.aparece {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.aparece.visto {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--retraso, 0s);
+}
+@media (max-width: 1023px) {
+  .seccion-inicio {
+    padding-inline: 32px;
+  }
+}
+@media (max-width: 767px) {
+  .seccion-inicio {
+    padding: 88px 20px;
+  }
+}

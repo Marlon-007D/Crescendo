@@ -31,3 +31,17 @@ export const CINTA: readonly (readonly string[])[] = [
   ['Guitarra', 'Violín', 'Piano', 'Desde cero', 'En español'],
   ['Da capo', 'Volver al principio', 'Practicar', 'Repetir'],
 ];
+
+/*
+ * Secciones de inicio (6.5). Textos provisionales dados el 2026-12-09: se muestran con la marca
+ * "[texto provisional]" hasta que se reemplacen.
+ */
+export const COMO_FUNCIONA = {
+  titular: ['Empezar de nuevo también es ', 'avanzar'] as const, // la segunda parte, en Newsreader cursiva
+  pasos: [
+    { titulo: 'Elige tu instrumento', texto: 'Guitarra, violín o piano.' },
+    { titulo: 'Empieza por la primera clase', texto: 'Sin saber nada.' },
+    { titulo: 'Practica a tu ritmo', texto: 'Repite cada clase las veces que quieras.' },
+    { titulo: 'Vuelve al principio', texto: 'Da capo: cada vuelta te suena mejor.' },
+  ],
+} as const;

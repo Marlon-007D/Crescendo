@@ -13,7 +13,10 @@ import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { DESTINO_CTA, FRASE_PORTADA, TEXTO_CTA } from '../contenido';
 import { TemaService } from '../tema.service';
-import { FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../temas';
+import { Adorno, FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../temas';
+
+/** Por debajo de este ancho la portada se compone en columna (celular y tableta). */
+const COLUMNA = '(max-width: 1279px)';
 import { SelectorInstrumento } from './selector-instrumento';
 
 /**
@@ -46,6 +49,8 @@ export class Portada {
   /** Las fotos de los otros temas se cargan cuando el navegador queda libre. */
   protected readonly precargar = signal(false);
   protected readonly anuncio = signal('');
+  /** composición en columna (celular y tableta): cambia la posición de los adornos */
+  protected readonly movil = signal(matchMedia(COLUMNA).matches);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private ctx?: gsap.Context;
@@ -104,11 +109,20 @@ export class Portada {
       });
     });
 
+    const consulta = matchMedia(COLUMNA);
+    const alCambiar = (e: MediaQueryListEvent) => this.movil.set(e.matches);
+    consulta.addEventListener('change', alCambiar);
+
     inject(DestroyRef).onDestroy(() => {
+      consulta.removeEventListener('change', alCambiar);
       this.tl?.kill();
       this.ctx?.revert();
       this.mm?.revert();
     });
+  }
+
+  protected lugar(a: Adorno): { pos: Adorno['pos']; ancho: string } {
+    return this.movil() && a.movil ? a.movil : a;
   }
 
   protected elegir(id: InstrumentoId): void {

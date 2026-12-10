@@ -38,6 +38,9 @@ import { InstrumentoId, TEMAS } from '../temas';
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .grupo {
       display: flex;
       gap: 6px;
@@ -63,8 +66,10 @@ import { InstrumentoId, TEMAS } from '../temas';
       cursor: pointer;
       transition: background-color 0.25s, color 0.25s;
     }
-    .opcion:hover {
-      background: color-mix(in srgb, currentColor 10%, transparent);
+    @media (hover: hover) {
+      .opcion:hover {
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
     }
     .opcion[aria-checked='true'] {
       background: var(--boton-bg);
@@ -84,6 +89,51 @@ import { InstrumentoId, TEMAS } from '../temas';
       max-height: 34px;
       width: auto;
       height: auto;
+    }
+
+    /* Escritorio estrecho: selector más compacto para no tocar la peana */
+    @media (min-width: 1280px) and (max-width: 1439px) {
+      .opcion {
+        gap: 8px;
+        padding: 0 14px 0 6px;
+      }
+    }
+    /* Celular y tableta: ancho completo, tres opciones iguales para el pulgar */
+    @media (max-width: 1279px) {
+      :host {
+        width: 100%;
+        max-width: 460px;
+      }
+      .opcion {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        padding: 0 12px 0 6px;
+        -webkit-tap-highlight-color: transparent;
+      }
+    }
+    /* Celular estrecho: miniatura sobre el nombre (cada opción mide ~105 x 64 px) */
+    @media (max-width: 479px) {
+      .grupo {
+        border-radius: 30px;
+      }
+      .opcion {
+        flex-direction: column;
+        gap: 2px;
+        height: auto;
+        min-height: 64px;
+        padding: 6px 4px;
+        border-radius: 24px;
+        font-size: 14px;
+      }
+      .mini {
+        width: 34px;
+        height: 34px;
+      }
+      .mini img {
+        max-width: 28px;
+        max-height: 28px;
+      }
     }
   `,
 })

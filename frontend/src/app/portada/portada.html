@@ -32,8 +32,9 @@
     @for (t of temas; track t.id) {
       @for (a of t.adornos; track a.id) {
         <div class="adorno" [attr.data-tema]="t.id" [class.oculto]="t.id !== inicial"
-             [style.top]="a.pos.top" [style.left]="a.pos.left" [style.right]="a.pos.right"
-             [style.bottom]="a.pos.bottom" [style.width]="a.ancho">
+             [class.solo-escritorio]="!a.movil"
+             [style.top]="lugar(a).pos.top" [style.left]="lugar(a).pos.left" [style.right]="lugar(a).pos.right"
+             [style.bottom]="lugar(a).pos.bottom" [style.width]="lugar(a).ancho">
           <div class="flota">
             @if (t.id === inicial || precargar()) {
               <picture>
@@ -53,12 +54,14 @@
   <!-- 4. Instrumentos, cada uno a su escala, con sombra de contacto aparte -->
   <div class="escenario">
     @for (t of temas; track t.id) {
+      <!-- medidas como variables CSS: el CSS elige las de escritorio o las de celular y tableta -->
       <span class="sombra" aria-hidden="true" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
-            [style.width]="'calc(' + t.alto + ' * ' + t.foto.ratio * 0.72 + ')'"
-            [style.bottom]="t.sombra.bottom" [style.height]="t.sombra.alto"></span>
+            [style.--alto]="t.alto" [style.--ratio]="t.foto.ratio" [style.--ancho-m]="t.movil.ancho"
+            [style.--sombra-bottom]="t.sombra.bottom" [style.--sombra-alto]="t.sombra.alto"
+            [style.--sombra-centro-m]="t.movil.sombraCentro" [style.--sombra-alto-m]="t.movil.sombraAlto"></span>
       <div class="instrumento" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
-           [style.height]="t.alto" [style.aspect-ratio]="t.foto.ratio" [style.--x]="t.x"
-           [style.--apoyo]="t.apoyo">
+           [style.--alto]="t.alto" [style.--ratio]="t.foto.ratio" [style.--ancho-m]="t.movil.ancho"
+           [style.--x]="t.x" [style.--apoyo]="t.apoyo" [style.--apoyo-m]="t.movil.apoyo">
         <!-- los tres instrumentos se piden al abrir; el inicial con prioridad alta -->
         <picture>
           <source type="image/avif" [attr.srcset]="srcset(t.foto, 'avif')" [attr.sizes]="t.sizes" />

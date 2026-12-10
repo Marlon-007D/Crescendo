@@ -20,6 +20,21 @@ export interface Adorno {
   giro: number;
   /** atributo sizes de la imagen */
   sizes: string;
+  /** posición (en % de la escena, entre letras y pie) y ancho en celular y tableta (< 1280 px); sin esto, no se muestra ahí */
+  movil?: { pos: Partial<Record<'top' | 'left' | 'right' | 'bottom', string>>; ancho: string };
+}
+
+/**
+ * Escena en celular y tableta (< 1280 px): el instrumento ocupa el alto libre entre las letras
+ * y el pie, sin pasar de `ancho`. Las medidas de sombra y apoyo son fracciones del alto de la peana.
+ */
+export interface EscenaMovil {
+  /** ancho máximo del instrumento (CSS) */
+  ancho: string;
+  /** centro de la sombra sobre el suelo y alto de la sombra */
+  sombraCentro: number;
+  sombraAlto: number;
+  apoyo: number;
 }
 
 export interface Tema {
@@ -46,6 +61,7 @@ export interface Tema {
   /** fondo de la miniatura del selector: el que más contrasta con su madera */
   miniFondo: string;
   giroEntrada: number;
+  movil: EscenaMovil;
   colores: {
     '--tema-bg': string;
     '--tema-letras': string;
@@ -114,7 +130,7 @@ export const TEMAS: readonly Tema[] = [
     foto: FOTOS.guitarra,
     mini: { ancho: 44, alto: 112 },
     alto: '74vh',
-    sizes: '30vh',
+    sizes: '(max-width: 1279px) 36vw, 30vh',
     x: '0vw',
     peana: 0.5,
     peanaAlto: 1,
@@ -123,6 +139,7 @@ export const TEMAS: readonly Tema[] = [
     sombra: { bottom: '11.2vh', alto: '2.2vh' },
     miniFondo: C.tinta,
     giroEntrada: 5,
+    movil: { ancho: '60vw', sombraCentro: 0, sombraAlto: 0.26, apoyo: 0 },
     colores: {
       '--tema-bg': C.bosque,
       '--tema-letras': C.crema,
@@ -138,9 +155,9 @@ export const TEMAS: readonly Tema[] = [
     },
     // sobre bosque: púa terracota y crema (la verde se perdería), diapasón de acero
     adornos: [
-      { id: 'g-pua-t', foto: FOTOS.puaTerracota, pos: { top: '17vh', left: '13vw' }, ancho: '5.6vw', giro: -22, sizes: '6vw' },
-      { id: 'g-pua-c', foto: FOTOS.puaCrema, pos: { top: '66vh', right: '17vw' }, ancho: '4.6vw', giro: 28, sizes: '5vw' },
-      { id: 'g-diap', foto: FOTOS.diapason, pos: { top: '13vh', right: '11vw' }, ancho: '4.2vw', giro: 16, sizes: '5vw' },
+      { id: 'g-pua-t', foto: FOTOS.puaTerracota, pos: { top: '17vh', left: '13vw' }, ancho: '5.6vw', giro: -22, sizes: '(max-width: 1279px) 12vw, 6vw', movil: { pos: { top: '46%', left: '9%' }, ancho: '11vw' } },
+      { id: 'g-pua-c', foto: FOTOS.puaCrema, pos: { top: '66vh', right: '17vw' }, ancho: '4.6vw', giro: 28, sizes: '(max-width: 1279px) 10vw, 5vw', movil: { pos: { top: '74%', right: '12%' }, ancho: '9vw' } },
+      { id: 'g-diap', foto: FOTOS.diapason, pos: { top: '13vh', right: '11vw' }, ancho: '4.2vw', giro: 16, sizes: '(max-width: 1279px) 8vw, 5vw', movil: { pos: { top: '16%', right: '14%' }, ancho: '6vw' } },
     ],
   },
   {
@@ -150,7 +167,7 @@ export const TEMAS: readonly Tema[] = [
     foto: FOTOS.violin,
     mini: { ancho: 163, alto: 112 },
     alto: '40vh',
-    sizes: '42vw',
+    sizes: '(max-width: 1279px) 84vw, 42vw',
     x: '0vw',
     peana: 0.8,
     peanaAlto: 1,
@@ -159,6 +176,7 @@ export const TEMAS: readonly Tema[] = [
     sombra: { bottom: '11.2vh', alto: '2.2vh' },
     miniFondo: C.crema,
     giroEntrada: -6,
+    movil: { ancho: 'min(84vw, 520px)', sombraCentro: 0, sombraAlto: 0.26, apoyo: 0 },
     colores: {
       '--tema-bg': C.crema,
       '--tema-letras': C.bosque,
@@ -174,8 +192,8 @@ export const TEMAS: readonly Tema[] = [
     },
     // sobre crema: arco y colofonia. Las púas son de guitarra: la verde no se usa en la portada
     adornos: [
-      { id: 'v-arco', foto: FOTOS.arco, pos: { top: '11vh', right: '5vw' }, ancho: '27vw', giro: 0, sizes: '28vw' },
-      { id: 'v-colo', foto: FOTOS.colofonia, pos: { top: '15vh', left: '9vw' }, ancho: '11vw', giro: -8, sizes: '12vw' },
+      { id: 'v-arco', foto: FOTOS.arco, pos: { top: '11vh', right: '5vw' }, ancho: '27vw', giro: 0, sizes: '(max-width: 1279px) 46vw, 28vw', movil: { pos: { top: '4%', right: '6%' }, ancho: '44vw' } },
+      { id: 'v-colo', foto: FOTOS.colofonia, pos: { top: '15vh', left: '9vw' }, ancho: '11vw', giro: -8, sizes: '(max-width: 1279px) 22vw, 12vw', movil: { pos: { top: '12%', left: '7%' }, ancho: '20vw' } },
     ],
   },
   {
@@ -185,7 +203,7 @@ export const TEMAS: readonly Tema[] = [
     foto: FOTOS.piano,
     mini: { ancho: 120, alto: 112 },
     alto: '47vh',
-    sizes: '48vw',
+    sizes: '(max-width: 1279px) 68vw, 48vw',
     x: '0vw',
     peana: 0.82,
     // el piano tiene fondo (la pata derecha queda ~61 px detrás de la rueda delantera):
@@ -196,6 +214,7 @@ export const TEMAS: readonly Tema[] = [
     sombra: { bottom: '12.6vh', alto: '4.6vh' },
     miniFondo: C.crema,
     giroEntrada: 3,
+    movil: { ancho: 'min(68vw, 470px)', sombraCentro: 0.3, sombraAlto: 0.54, apoyo: 0.1 },
     colores: {
       '--tema-bg': C.cremaSuave,
       '--tema-letras': C.tinta,
@@ -211,8 +230,8 @@ export const TEMAS: readonly Tema[] = [
     },
     // metrónomo y diapasón: los dos sirven para afinar y llevar el tiempo al piano
     adornos: [
-      { id: 'p-metro', foto: FOTOS.metronomo, pos: { top: '13vh', left: '10vw' }, ancho: '7.5vw', giro: -6, sizes: '8vw' },
-      { id: 'p-diap', foto: FOTOS.diapason, pos: { top: '58vh', right: '12vw' }, ancho: '3.8vw', giro: -18, sizes: '4vw' },
+      { id: 'p-metro', foto: FOTOS.metronomo, pos: { top: '13vh', left: '10vw' }, ancho: '7.5vw', giro: -6, sizes: '(max-width: 1279px) 14vw, 8vw', movil: { pos: { top: '4%', left: '4%' }, ancho: '11vw' } },
+      { id: 'p-diap', foto: FOTOS.diapason, pos: { top: '58vh', right: '12vw' }, ancho: '3.8vw', giro: -18, sizes: '(max-width: 1279px) 8vw, 4vw', movil: { pos: { top: '8%', right: '6%' }, ancho: '5vw' } },
     ],
   },
 ];

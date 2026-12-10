@@ -303,6 +303,16 @@ class CuentasApiTest {
         assertThat(get("/api/nada", tokenAdmin)).as("ruta desconocida con sesión").hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    // --- Google sin credenciales -----------------------------------------------------------------
+
+    /** Sin DACAPO_GOOGLE_*: el botón vuelve a /ingresar con un aviso y la vuelta de Google no existe. */
+    @Test
+    void sinCredencialesDeGoogleElBotonVuelveConAviso() {
+        assertThat(mvc.get().uri("/oauth2/authorization/google").exchange()).hasStatus(HttpStatus.FOUND)
+                .hasHeader("Location", "http://localhost:4200/ingresar?error=google-no-disponible");
+        assertThat(mvc.get().uri("/login/oauth2/code/google?code=x&state=y").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
     // --- ayudas -------------------------------------------------------------------------------
 
     private static String ip() {

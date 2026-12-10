@@ -17,6 +17,20 @@
   opacity: 0;
   visibility: hidden;
 }
+/*
+  Instrumentos ocultos al cargar: se pintan desde el principio, casi transparentes y recortados a
+  una franja mínima, para que el navegador los registre ya al cargar como elementos diminutos.
+  Si no, al aparecer con el cambio automático (a los ~9 s) uno más grande pasaría a ser el LCP.
+  Al mostrarse, GSAP quita el recorte (clip-path: none), devuelve los eventos de ratón y sube
+  la opacidad. Mientras tanto no reciben clics ni ratón (pointer-events: none), no tienen foco
+  (no hay nada enfocable dentro) y el lector de pantalla no los lee (aria-hidden en portada.html).
+*/
+.instrumento.oculto {
+  visibility: visible;
+  opacity: 0.001;
+  clip-path: inset(0 0 99.5% 0);
+  pointer-events: none;
+}
 
 /* 1. Letras ---------------------------------------------------------------- */
 .marca {

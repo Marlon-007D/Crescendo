@@ -59,7 +59,10 @@
             [style.--alto]="t.alto" [style.--ratio]="t.foto.ratio" [style.--ancho-m]="t.movil.ancho"
             [style.--sombra-bottom]="t.sombra.bottom" [style.--sombra-alto]="t.sombra.alto"
             [style.--sombra-centro-m]="t.movil.sombraCentro" [style.--sombra-alto-m]="t.movil.sombraAlto"></span>
+      <!-- Los instrumentos que no se ven siguen pintados casi transparentes (ver .instrumento.oculto en
+           portada.css, por el LCP): aria-hidden para que el lector de pantalla solo lea el que se muestra. -->
       <div class="instrumento" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
+           [attr.aria-hidden]="t.id === tema.instrumento() ? null : 'true'"
            (pointerenter)="pausaRaton($event, 'raton-instrumento', true)"
            (pointerleave)="pausaRaton($event, 'raton-instrumento', false)"
            [style.--alto]="t.alto" [style.--ratio]="t.foto.ratio" [style.--ancho-m]="t.movil.ancho"

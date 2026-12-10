@@ -229,6 +229,8 @@ export class Portada {
     this.ctx!.add(() => {
       const tl = gsap.timeline();
       this.tl = tl;
+      // sin el recorte con el que se pintan los instrumentos ocultos al cargar (ver .instrumento.oculto)
+      tl.set(nuevo, { clipPath: 'none', pointerEvents: 'auto' }, 0);
 
       if (this.reducido) {
         // Movimiento reducido: solo un fundido de color.

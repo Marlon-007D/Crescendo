@@ -1,33 +1,46 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
 
 /**
  * Barra flotante en píldora, persistente en todas las rutas. Sus colores son variables CSS
  * (--barra-*, --boton-*, --punto) que TemaService anima al cambiar de instrumento.
+ * Por debajo de 1280 px los enlaces, "Ingresar" y el botón van en un menú desplegable
+ * (patrón de divulgación): aria-expanded, Escape cierra y devuelve el foco al botón,
+ * se cierra al navegar, al tocar fuera o al salir el foco de la barra.
  */
 @Component({
   selector: 'app-barra',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="barra">
+    <header class="barra" #cabecera (focusout)="alSalirFoco($event)">
       <nav class="pildora" aria-label="Principal">
         <a class="logo" routerLink="/" aria-label="DaCapo, ir al inicio">DaCapo</a>
-        <ul class="enlaces">
-          @for (e of enlaces; track e.texto) {
-            <li>
-              <a [routerLink]="e.ruta" [fragment]="e.fragmento"
-                 routerLinkActive="activo" [routerLinkActiveOptions]="e.fragmento ? conFragmento : subruta"
-                 ariaCurrentWhenActive="page">{{ e.texto }}</a>
-            </li>
-          }
-        </ul>
-        <a class="ingresar" routerLink="/ingresar" routerLinkActive="activo" ariaCurrentWhenActive="page">Ingresar</a>
-        <a class="cta" [routerLink]="destino">
-          <span class="punto" aria-hidden="true"></span>
-          {{ textoCta }}
-        </a>
+        <button #botonMenu type="button" class="hamburguesa" aria-controls="menu-principal"
+                [attr.aria-expanded]="abierto()" (click)="alternar()">
+          <span class="sr-only">{{ abierto() ? 'Cerrar el menú' : 'Abrir el menú' }}</span>
+          <span class="rayas" aria-hidden="true" [class.cruz]="abierto()"><span></span><span></span><span></span></span>
+        </button>
+        <!-- En escritorio el menú se integra en la píldora (display: contents); en celular y tableta es un panel. -->
+        <div id="menu-principal" class="menu" [class.abierto]="abierto()">
+          <ul class="enlaces">
+            @for (e of enlaces; track e.texto) {
+              <li>
+                <a [routerLink]="e.ruta" [fragment]="e.fragmento"
+                   routerLinkActive="activo" [routerLinkActiveOptions]="e.fragmento ? conFragmento : subruta"
+                   ariaCurrentWhenActive="page">{{ e.texto }}</a>
+              </li>
+            }
+          </ul>
+          <a class="ingresar" routerLink="/ingresar" routerLinkActive="activo" ariaCurrentWhenActive="page">Ingresar</a>
+          <a class="cta" [routerLink]="destino">
+            <span class="punto" aria-hidden="true"></span>
+            {{ textoCta }}
+          </a>
+        </div>
       </nav>
     </header>
   `,
@@ -95,9 +108,11 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       color: inherit;
       text-decoration: none;
     }
-    .ingresar:hover,
-    .enlaces a:hover {
-      background: color-mix(in srgb, currentColor 10%, transparent);
+    @media (hover: hover) {
+      .ingresar:hover,
+      .enlaces a:hover {
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
     }
     .cta {
       flex: none;
@@ -115,9 +130,6 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       white-space: nowrap;
       transition: transform 0.2s;
     }
-    .cta:hover {
-      transform: translateY(-1px);
-    }
     .punto {
       width: 10px;
       height: 10px;
@@ -125,9 +137,154 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       background: var(--punto);
       flex: none;
     }
+    .menu {
+      display: contents;
+    }
+    .hamburguesa {
+      display: none;
+    }
+
+    /* Celular y tableta: logo + botón de menú; el menú es un panel bajo la píldora */
+    @media (max-width: 1279px) {
+      .barra {
+        inset: 12px 12px auto 12px;
+      }
+      .pildora {
+        position: relative;
+        justify-content: space-between;
+        padding: 6px 6px 6px 22px;
+      }
+      .logo {
+        font-size: 24px;
+      }
+      .hamburguesa {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--boton-bg);
+        color: var(--boton-texto);
+        cursor: pointer;
+      }
+      .rayas {
+        position: relative;
+        width: 20px;
+        height: 14px;
+      }
+      .rayas span {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform 0.25s, opacity 0.2s;
+      }
+      .rayas span:nth-child(1) { top: 0; }
+      .rayas span:nth-child(2) { top: 6px; }
+      .rayas span:nth-child(3) { top: 12px; }
+      .cruz span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+      .cruz span:nth-child(2) { opacity: 0; }
+      .cruz span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+      .menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        max-height: calc(100svh - 96px);
+        overflow-y: auto;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        border-radius: 28px;
+        background: var(--barra-bg);
+        color: var(--barra-texto);
+        box-shadow: 0 18px 40px -20px rgb(20 40 29 / 0.55);
+      }
+      .menu.abierto {
+        display: flex;
+        animation: aparecer 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .enlaces {
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+      }
+      .enlaces a,
+      .ingresar {
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 16px;
+        border-radius: 16px;
+        font-size: 18px;
+      }
+      .ingresar {
+        border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        border-radius: 0 0 16px 16px;
+        padding-top: 4px;
+      }
+      .cta {
+        justify-content: center;
+        min-height: 56px;
+        margin-top: 6px;
+        white-space: normal;
+        text-align: center;
+      }
+    }
+    @media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
+      .menu.abierto { animation: none; }
+      .rayas span { transition: none; }
+    }
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(-8px); }
+    }
+    @media (hover: hover) {
+      .cta:hover {
+        transform: translateY(-1px);
+      }
+    }
   `,
 })
 export class Barra {
+  protected readonly abierto = signal(false);
+  private readonly cabecera = viewChild.required<ElementRef<HTMLElement>>('cabecera');
+  private readonly botonMenu = viewChild.required<ElementRef<HTMLButtonElement>>('botonMenu');
+
+  constructor() {
+    inject(Router).events
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.abierto.set(false));
+
+    const escape = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape' || !this.abierto()) return;
+      this.abierto.set(false);
+      this.botonMenu().nativeElement.focus();
+    };
+    const fuera = (ev: PointerEvent) => {
+      if (this.abierto() && !this.cabecera().nativeElement.contains(ev.target as Node)) this.abierto.set(false);
+    };
+    document.addEventListener('keydown', escape);
+    document.addEventListener('pointerdown', fuera);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('pointerdown', fuera);
+    });
+  }
+
+  protected alternar(): void {
+    this.abierto.update((v) => !v);
+  }
+
+  /** Si el foco sale de la barra (Tab más allá del último enlace), el menú se cierra. */
+  protected alSalirFoco(ev: FocusEvent): void {
+    const destino = ev.relatedTarget as Node | null;
+    if (destino && !this.cabecera().nativeElement.contains(destino)) this.abierto.set(false);
+  }
+
   protected readonly enlaces = ENLACES_BARRA;
   protected readonly textoCta = TEXTO_CTA;
   protected readonly destino = DESTINO_CTA;

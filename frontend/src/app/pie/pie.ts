@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BarraSobre } from '../barra/variante-barra';
+import { Sesion } from '../sesion/sesion';
 
 /** Pie persistente: bosque-profundo fijo (no cambia con el tema), como pide el plan. */
 @Component({
@@ -20,8 +21,12 @@ import { BarraSobre } from '../barra/variante-barra';
         <nav aria-label="Cuenta">
           <p class="etiqueta">Cuenta</p>
           <ul>
-            <li><a routerLink="/ingresar">Ingresar</a></li>
-            <li><a routerLink="/registro">Registro</a></li>
+            @if (conSesion()) {
+              <li><a routerLink="/mi-aprendizaje">Mi aprendizaje</a></li>
+            } @else {
+              <li><a routerLink="/ingresar">Ingresar</a></li>
+              <li><a routerLink="/registro">Registro</a></li>
+            }
           </ul>
         </nav>
         <div>
@@ -105,4 +110,7 @@ import { BarraSobre } from '../barra/variante-barra';
     }
   `,
 })
-export class Pie {}
+export class Pie {
+  private readonly sesion = inject(Sesion);
+  protected readonly conSesion = () => this.sesion.estado() === 'con-sesion';
+}

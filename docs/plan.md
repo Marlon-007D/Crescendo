@@ -281,6 +281,6 @@ Están en la sección 3.
 3. ¿Hay fotos o nombres reales del grupo para "Quiénes somos", o va solo texto?
 4. ~~¿El cambio de tema afecta solo a la portada o a toda la página?~~ **Respondida (2026-12-09):** a toda la app, y persiste al recargar.
 5. Dominio, redes sociales y datos de contacto para el pie y el SEO.
-6. **Barra en la SPA:** hoy mantiene los 5 enlaces confirmados (Instrumentos va a `/instrumentos`; los otros 4 a secciones de la página de inicio aún sin construir) y añade "Ingresar". ¿Se queda así o cambia?
-7. **Botón principal:** ¿"Únete a la lista de espera" sigue llevando a una lista de espera, o pasa a `/registro`? Hoy lleva a `/registro` de forma provisional.
-8. **Contenido real de los cursos:** títulos, duraciones, niveles, videos y material sustituirán a los datos de prueba.
+6. ~~Barra en la SPA~~ **Respondida (2026-12-09):** "Instrumentos" va a `/instrumentos`. "Cómo funciona", "Para quién es" y "Quiénes somos" irán a sus secciones de la portada cuando existan (fase 6.5). "Contacto" e "Ingresar" no entraron en la respuesta y siguen como están: "Contacto" lleva a `/#contacto` (el pie, al final de la portada) e "Ingresar" a `/ingresar`.
+7. ~~Botón principal~~ **Respondida (2026-12-09):** por ahora sigue llevando a `/registro`. El texto "Únete a la lista de espera" no cambia (vive solo en `contenido.ts`).
+8. ~~Contenido real de los cursos~~ **Respondida (2026-12-09):** pendiente; lo define Marlon (títulos, duraciones, niveles, videos y material). Hasta entonces se usan los datos de prueba marcados como tales.

@@ -108,7 +108,7 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 |---|---|---|---|---|---|---|
 | 0 | **Barra** | — | navbar-1, Ramo | — | clara u oscura | Logo, los 5 enlaces y el botón "Únete a la lista de espera" con punto de color |
 | 1 | **★ Portada con selector** | `#inicio` | Ramo, portada-1, portada-2 | Según el tema | Según el tema | "DaCapo" gigante, instrumento, formas, adornos, selector (guitarra, violín y piano), [frase pendiente] y botón "Únete a la lista de espera" |
-| 2 | **Cinta de texto** | — | movimiento-1 | `bosque-profundo` | clara | Dos filas de palabras grandes en movimiento [palabras pendientes], con formas de la marca como separadores |
+| 2 | **Cinta de texto** | — | movimiento-1 | `bosque-profundo` | clara | Hecha (6.4). Fila 1: "Guitarra · Violín · Piano · Desde cero · En español"; fila 2: "Da capo · Volver al principio · Practicar · Repetir". Separadores: fotos reales de púas, cejilla, metrónomo, diapasón y colofonia |
 | 3 | **Instrumentos** | `#instrumentos` | instrumentos-1, instrumentos-2, portada-3 | `crema` | oscura | Tres tarjetas (guitarra, violín y piano), cada una con la foto saliéndose de su borde [descripciones pendientes] |
 | 4 | **Cómo funciona** | `#como-funciona` | movimiento-2/3 | `ambar` | clara | Abre con la idea de *da capo*: volver al principio, practicar y repetir. Titular en Rubik con una palabra en Newsreader Italic. [Explicación del método pendiente] |
 | 5 | **Para quién es** | `#para-quien-es` | movimiento-2/3 | `crema-suave` | oscura | Personas que empiezan **desde cero**, **jóvenes y adultos**, **en español** (dato confirmado). [Redacción pendiente] |
@@ -156,7 +156,16 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 
 **6.4 Inicio, debajo de la portada:** cinta de texto y cambio de color entre secciones.
 
-**6.5 Cómo funciona, Para quién es y Quiénes somos** (en la ruta de inicio).
+**6.5 Cómo funciona, Para quién es y Quiénes somos** (en la ruta de inicio). Plan del 2026-12-09:
+
+- **Orden y color de inicio:** portada (según el tema) → cinta (`bosque-profundo`) → Cómo funciona (`ambar`) → Para quién es (`crema-suave`) → Quiénes somos (`bosque`) → lista de espera (`crema`, 6.6) → pie (`bosque-profundo`). Cumple la regla de colores: ningún fondo se repite seguido, `crema` y `crema-suave` no se tocan y el botón ámbar nunca va sobre `ambar` (en "Cómo funciona" el botón, si lo hay, va en `tinta`). Hasta que exista la 6.5, la cinta toca el pie y los dos son `bosque-profundo`: es provisional.
+- **Barra:** cada sección pide su variante con `appBarra` (ya existe desde la 6.4): clara sobre `ambar` y `bosque`, oscura sobre `crema-suave`.
+- **Cambio de color entre secciones (movimiento-2/3):** cada sección es un bloque de una sola tinta a todo el ancho; al cruzar, la barra cambia en 0,35 s y el contenido entra con desplazamientos cortos (solo `transform` y `opacity`, una vez, con IntersectionObserver). Con movimiento reducido no hay entrada animada. Sin librerías nuevas.
+- **Anclas:** `#como-funciona`, `#para-quien-es` y `#quienes-somos`; los enlaces de la barra ya apuntan ahí. Se compensa la altura de la barra (`scroll-margin-top`).
+- **Cómo funciona** (`ambar`, texto `tinta`): titular Rubik con una palabra en Newsreader Italic (la idea *da capo*: volver al principio, practicar y repetir) y los pasos del método en fila (en columna en celular), cada uno con una foto real de accesorio como marca (metrónomo, diapasón, cejilla). Textos: [Titular pendiente] y [Pasos del método pendientes].
+- **Para quién es** (`crema-suave`, texto `tinta`): tres bloques con los datos confirmados, **desde cero**, **jóvenes y adultos** y **en español**, cada uno con [Redacción pendiente]. Sin fotos de personas inventadas ni de banco.
+- **Quiénes somos** (`bosque`, texto `crema`): [Texto pendiente] sobre el grupo de amigos músicos. Con fotos y nombres reales solo si se dan (pregunta 3); si no, solo texto grande, sin dibujos ni siluetas.
+- **Revisión antes de enseñarla:** 375, 768 y 1440 px en los tres temas; sin scroll horizontal; objetivos de 44 px; contraste AA (tinta sobre ámbar 5,4; tinta sobre crema-suave 10,3; crema sobre bosque 8,5); las anclas llevan a su sitio con la barra encima; el peso que sube.
 
 **6.6 Lista de espera o registro, y pie con contacto.**
 
@@ -282,8 +291,8 @@ Están en la sección 3.
 
    No se guardará ningún correo en ningún sitio sin tu decisión.
 2. **Textos:**
-   - frase de la portada;
-   - palabras de la cinta;
+   - ~~frase de la portada~~ (hecha);
+   - ~~palabras de la cinta~~ (hechas);
    - descripciones de los instrumentos;
    - explicación de "Cómo funciona";
    - redacción de "Para quién es";

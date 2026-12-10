@@ -25,3 +25,9 @@ export const FRASE_PORTADA: readonly string[] = [
   'Aprender música cambia a las personas.',
   'Y las personas cambian el mundo.',
 ];
+
+/** Cinta de texto bajo la portada (aprobada 2026-12-09). Dos filas que se mueven en sentidos opuestos. */
+export const CINTA: readonly (readonly string[])[] = [
+  ['Guitarra', 'Violín', 'Piano', 'Desde cero', 'En español'],
+  ['Da capo', 'Volver al principio', 'Practicar', 'Repetir'],
+];

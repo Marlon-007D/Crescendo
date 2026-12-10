@@ -7,10 +7,10 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Da Capo',
-    // la foto del tema guardado empieza a bajar a la vez que el código de la portada
+    // la foto del tema guardado empieza a bajar a la vez que el código de inicio
     loadComponent: () => {
       precargarFotoPortada();
-      return import('./portada/portada').then((m) => m.Portada);
+      return import('./inicio/inicio').then((m) => m.Inicio);
     },
   },
   {

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
+import { VarianteBarra } from './variante-barra';
 
 /**
  * Barra flotante en píldora, persistente en todas las rutas. Sus colores son variables CSS
@@ -21,7 +22,8 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
     @if (abierto()) {
       <div class="velo" aria-hidden="true" (click)="cerrar()"></div>
     }
-    <header class="barra" #cabecera (focusout)="alSalirFoco($event)">
+    <header class="barra" #cabecera (focusout)="alSalirFoco($event)"
+            [class.clara]="variante() === 'clara'" [class.oscura]="variante() === 'oscura'">
       <nav class="pildora" aria-label="Principal">
         <a class="logo" routerLink="/" aria-label="DaCapo, ir al inicio">DaCapo</a>
         <button #botonMenu type="button" class="hamburguesa" aria-controls="menu-principal"
@@ -57,6 +59,24 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       display: flex;
       justify-content: center;
       pointer-events: none;
+    }
+    /* Variante impuesta por la sección de debajo (si no, la del tema) */
+    .barra.clara {
+      --barra-bg: var(--dc-crema);
+      --barra-texto: var(--dc-tinta);
+      --boton-bg: var(--dc-tinta);
+      --boton-texto: var(--dc-crema);
+    }
+    .barra.oscura {
+      --barra-bg: var(--dc-bosque-profundo);
+      --barra-texto: var(--dc-crema);
+      --boton-bg: var(--dc-crema);
+      --boton-texto: var(--dc-tinta);
+    }
+    .pildora,
+    .cta,
+    .hamburguesa {
+      transition: background-color 0.35s ease, color 0.35s ease;
     }
     .pildora {
       pointer-events: auto;
@@ -272,6 +292,7 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
 })
 export class Barra {
   protected readonly abierto = signal(false);
+  protected readonly variante = inject(VarianteBarra).actual;
   private readonly cabecera = viewChild.required<ElementRef<HTMLElement>>('cabecera');
   private readonly botonMenu = viewChild.required<ElementRef<HTMLButtonElement>>('botonMenu');
 

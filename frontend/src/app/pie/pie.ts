@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BarraSobre } from '../barra/variante-barra';
 
 /** Pie persistente: bosque-profundo fijo (no cambia con el tema), como pide el plan. */
 @Component({
   selector: 'app-pie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, BarraSobre],
   template: `
-    <footer id="contacto" class="pie">
+    <footer id="contacto" class="pie" appBarra="clara">
       <div class="columnas">
         <nav aria-label="Aprender">
           <p class="etiqueta">Aprender</p>

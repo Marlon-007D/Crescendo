@@ -1,0 +1,89 @@
+package com.dacapo.web;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Todos los errores salen como application/problem+json (RFC 9457) con el texto en castellano:
+ * {"type","title","status","detail","instance"}.
+ */
+@RestControllerAdvice
+class ManejoErrores extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ManejoErrores.class);
+
+    @ExceptionHandler(NoEncontrado.class)
+    ProblemDetail noEncontrado(NoEncontrado e, HttpServletRequest request) {
+        return conRuta(problema(HttpStatus.NOT_FOUND, "No encontrado", e.getMessage()), request);
+    }
+
+    /** Cualquier fallo no previsto: 500 sin detalles internos (quedan en el registro). */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail inesperado(Exception e, HttpServletRequest request) {
+        log.error("Error no previsto", e);
+        return conRuta(problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ha fallado algo en el servidor."),
+                request);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleNoHandlerFoundException(
+            NoHandlerFoundException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return respuesta(problema(HttpStatus.NOT_FOUND, "No encontrado",
+                "No existe la ruta %s.".formatted(ruta(request))), headers, status, request, e);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+            HttpRequestMethodNotSupportedException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return respuesta(problema(HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido",
+                "La API es de solo lectura: %s no está permitido en %s.".formatted(e.getMethod(), ruta(request))),
+                headers, status, request, e);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detalle = e.getParameterValidationResults().stream()
+                .flatMap(r -> r.getResolvableErrors().stream()
+                        .map(err -> "«%s» %s.".formatted(r.getArgument(), err.getDefaultMessage())))
+                .findFirst().orElse("Petición no válida.");
+        return respuesta(problema(HttpStatus.BAD_REQUEST, "Petición no válida", detalle), headers, status, request, e);
+    }
+
+    private ResponseEntity<Object> respuesta(ProblemDetail cuerpo, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request, Exception e) {
+        cuerpo.setInstance(URI.create(ruta(request)));
+        return handleExceptionInternal(e, cuerpo, headers, status, request);
+    }
+
+    private static ProblemDetail conRuta(ProblemDetail p, HttpServletRequest request) {
+        p.setInstance(URI.create(request.getRequestURI()));
+        return p;
+    }
+
+    private static ProblemDetail problema(HttpStatus estado, String titulo, String detalle) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(estado, detalle);
+        p.setTitle(titulo);
+        return p;
+    }
+
+    private static String ruta(WebRequest request) {
+        return request instanceof ServletWebRequest s ? s.getRequest().getRequestURI() : "";
+    }
+}

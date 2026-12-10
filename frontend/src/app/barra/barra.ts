@@ -9,13 +9,18 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
  * (--barra-*, --boton-*, --punto) que TemaService anima al cambiar de instrumento.
  * Por debajo de 1280 px los enlaces, "Ingresar" y el botón van en un menú desplegable
  * (patrón de divulgación): aria-expanded, Escape cierra y devuelve el foco al botón,
- * se cierra al navegar, al tocar fuera o al salir el foco de la barra.
+ * se cierra al navegar, al salir el foco de la barra o al tocar fuera. El toque fuera cae en
+ * un velo que solo cierra: no llega a la tarjeta, enlace o botón que hay debajo.
  */
 @Component({
   selector: 'app-barra',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive],
   template: `
+    <!-- Velo bajo el menú abierto: un toque fuera solo cierra el menú y no activa lo de debajo. -->
+    @if (abierto()) {
+      <div class="velo" aria-hidden="true" (click)="cerrar()"></div>
+    }
     <header class="barra" #cabecera (focusout)="alSalirFoco($event)">
       <nav class="pildora" aria-label="Principal">
         <a class="logo" routerLink="/" aria-label="DaCapo, ir al inicio">DaCapo</a>
@@ -25,7 +30,7 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
           <span class="rayas" aria-hidden="true" [class.cruz]="abierto()"><span></span><span></span><span></span></span>
         </button>
         <!-- En escritorio el menú se integra en la píldora (display: contents); en celular y tableta es un panel. -->
-        <div id="menu-principal" class="menu" [class.abierto]="abierto()">
+        <div id="menu-principal" class="menu" [class.abierto]="abierto()" (click)="alElegir($event)">
           <ul class="enlaces">
             @for (e of enlaces; track e.texto) {
               <li>
@@ -140,12 +145,24 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
     .menu {
       display: contents;
     }
+    .velo {
+      display: none;
+    }
     .hamburguesa {
       display: none;
     }
 
     /* Celular y tableta: logo + botón de menú; el menú es un panel bajo la píldora */
     @media (max-width: 1279px) {
+      .velo {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 49;
+        background: rgb(20 40 29 / 0.28);
+        animation: velar 0.22s ease-out;
+        -webkit-tap-highlight-color: transparent;
+      }
       .barra {
         inset: 12px 12px auto 12px;
       }
@@ -236,8 +253,12 @@ import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
       }
     }
     @media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
-      .menu.abierto { animation: none; }
+      .menu.abierto,
+      .velo { animation: none; }
       .rayas span { transition: none; }
+    }
+    @keyframes velar {
+      from { opacity: 0; }
     }
     @keyframes aparecer {
       from { opacity: 0; transform: translateY(-8px); }
@@ -264,15 +285,17 @@ export class Barra {
       this.abierto.set(false);
       this.botonMenu().nativeElement.focus();
     };
-    const fuera = (ev: PointerEvent) => {
-      if (this.abierto() && !this.cabecera().nativeElement.contains(ev.target as Node)) this.abierto.set(false);
-    };
     document.addEventListener('keydown', escape);
-    document.addEventListener('pointerdown', fuera);
-    inject(DestroyRef).onDestroy(() => {
-      document.removeEventListener('keydown', escape);
-      document.removeEventListener('pointerdown', fuera);
-    });
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', escape));
+  }
+
+  protected cerrar(): void {
+    this.abierto.set(false);
+  }
+
+  /** Cualquier enlace del menú lo cierra, también el de la página en la que ya se está. */
+  protected alElegir(ev: Event): void {
+    if ((ev.target as Element).closest('a')) this.abierto.set(false);
   }
 
   protected alternar(): void {

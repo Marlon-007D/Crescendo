@@ -1,0 +1,8 @@
+# Pruebas de integración: la misma base PostgreSQL local, pero en su propio esquema ("pruebas"),
+# que Flyway crea y rellena con las mismas migraciones. No tocan los datos del esquema public.
+spring:
+  datasource:
+    hikari:
+      schema: pruebas
+  flyway:
+    schemas: pruebas

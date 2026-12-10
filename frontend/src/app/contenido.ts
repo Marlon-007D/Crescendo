@@ -45,3 +45,9 @@ export const COMO_FUNCIONA = {
     { titulo: 'Vuelve al principio', texto: 'Da capo: cada vuelta te suena mejor.' },
   ],
 } as const;
+
+export const PARA_QUIEN: readonly { titulo: string; texto: string }[] = [
+  { titulo: 'Desde cero', texto: 'No necesitas haber tocado antes.' },
+  { titulo: 'Jóvenes y adultos', texto: 'Para quien empieza a cualquier edad.' },
+  { titulo: 'En español', texto: 'Clases y materiales en tu idioma.' },
+];

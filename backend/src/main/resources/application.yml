@@ -1,0 +1,36 @@
+# Configuración común. Encima van application-dev.yml (por defecto) o application-prod.yml.
+spring:
+  application:
+    name: dacapo
+  profiles:
+    default: dev
+  # Credenciales: variables de entorno o backend/.env (fuera de git; plantilla en .env.example).
+  # Las variables de entorno tienen prioridad sobre el archivo.
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DACAPO_DB_URL:jdbc:postgresql://127.0.0.1:5432/dacapo}
+    username: ${DACAPO_DB_USUARIO}
+    password: ${DACAPO_DB_CLAVE}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # el esquema lo crea Flyway (db/migration); Hibernate solo comprueba
+    properties:
+      hibernate:
+        default_batch_fetch_size: 64   # el catálogo entero en pocas consultas
+  web:
+    resources:
+      add-mappings: false   # solo API: una ruta desconocida da 404 en JSON
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+dacapo:
+  # Mientras el catálogo sea de prueba; vacío para quitar "_aviso" de /api/catalogo.
+  aviso: "DATOS DE PRUEBA. No es contenido real: sustituir por la API de Spring Boot (fase 9)."
+  cors:
+    origenes: http://localhost:4200

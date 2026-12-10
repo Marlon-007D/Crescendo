@@ -1,0 +1,5 @@
+# Desarrollo (perfil por defecto): base local, frontend en http://localhost:4200.
+management:
+  endpoint:
+    health:
+      show-details: always

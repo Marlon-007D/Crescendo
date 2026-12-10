@@ -54,3 +54,6 @@ export const PARA_QUIEN: readonly { titulo: string; texto: string }[] = [
 
 /** Quiénes somos: solo texto por ahora; sin nombres ni fotos hasta que los den. */
 export const QUIENES_SOMOS = '[Somos un grupo de músicos que...]';
+
+/** Lista de espera (6.6): la frase sigue pendiente. El botón usa TEXTO_CTA y DESTINO_CTA. */
+export const FRASE_LISTA = '[Frase de la lista de espera pendiente]';

@@ -12,3 +12,13 @@ export abstract class CatalogoRepositorio {
   abstract instrumento(slug: string): Observable<InstrumentoConCursos | null>;
   abstract clase(id: string): Observable<ClaseEnContexto | null>;
 }
+
+/** Cifras de la tarjeta de cada instrumento (común a los dos repositorios). */
+export function resumir({ cursos, ...i }: InstrumentoConCursos): InstrumentoResumen {
+  return {
+    ...i,
+    cursos: cursos.length,
+    clases: cursos.reduce((n, c) => n + c.clases.length, 0),
+    minutos: cursos.reduce((n, c) => n + c.clases.reduce((m, k) => m + k.duracionMin, 0), 0),
+  };
+}

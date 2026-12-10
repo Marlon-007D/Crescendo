@@ -8,7 +8,7 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
 import { CatalogoRepositorio } from './datos/catalogo.repositorio';
-import { CatalogoJsonRepositorio } from './datos/catalogo-json.repositorio';
+import { CatalogoHttpRepositorio } from './datos/catalogo-http.repositorio';
 import { TemaService } from './tema.service';
 
 export const appConfig: ApplicationConfig = {
@@ -20,8 +20,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
     provideHttpClient(withFetch()),
-    // Datos: hoy el JSON de prueba. Con Spring Boot se cambia solo esta línea por el repositorio HTTP.
-    { provide: CatalogoRepositorio, useClass: CatalogoJsonRepositorio },
+    // Datos: la API de Spring Boot. Para volver al JSON de prueba: useClass: CatalogoJsonRepositorio.
+    { provide: CatalogoRepositorio, useClass: CatalogoHttpRepositorio },
     // Aplica el tema guardado antes del primer pintado.
     provideAppInitializer(() => {
       inject(TemaService);

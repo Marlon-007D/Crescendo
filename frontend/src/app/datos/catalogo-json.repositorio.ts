@@ -1,14 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, shareReplay } from 'rxjs';
-import { CatalogoRepositorio } from './catalogo.repositorio';
+import { CatalogoRepositorio, resumir } from './catalogo.repositorio';
 import { ClaseEnContexto, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
 
 interface CatalogoJson {
   instrumentos: (Instrumento & { cursos: Curso[] })[];
 }
 
-/** Datos de prueba: un solo JSON estático, pedido una vez y compartido. */
+/**
+ * Datos de prueba: un solo JSON estático (public/datos/catalogo.json), pedido una vez y compartido.
+ * Ya no se usa (app.config.ts registra el repositorio HTTP); se conserva por si hace falta volver a él.
+ */
 @Injectable()
 export class CatalogoJsonRepositorio extends CatalogoRepositorio {
   private readonly http = inject(HttpClient);
@@ -18,14 +21,7 @@ export class CatalogoJsonRepositorio extends CatalogoRepositorio {
 
   instrumentos(): Observable<InstrumentoResumen[]> {
     return this.datos$.pipe(
-      map((d) =>
-        d.instrumentos.map(({ cursos, ...i }) => ({
-          ...i,
-          cursos: cursos.length,
-          clases: cursos.reduce((n, c) => n + c.clases.length, 0),
-          minutos: cursos.reduce((n, c) => n + c.clases.reduce((m, k) => m + k.duracionMin, 0), 0),
-        })),
-      ),
+      map((d) => d.instrumentos.map(resumir)),
     );
   }
 

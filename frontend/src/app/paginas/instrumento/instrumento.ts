@@ -46,7 +46,7 @@ import { FotoInstrumento } from '../foto-instrumento';
             <p class="cifras">{{ d.cursos.length }} cursos · {{ totalClases() }} clases · {{ duracion(totalMin()) }}</p>
           </div>
           <app-foto-instrumento class="foto" [class]="'foto foto-' + d.slug" [instrumento]="d.slug"
-                                [alt]="''" sizes="34vw" [prioridad]="true" />
+                                [alt]="''" sizes="(max-width: 1023px) 70vw, 34vw" [prioridad]="true" />
         </header>
 
         <h2 class="titulo-seccion">Cursos</h2>
@@ -157,8 +157,13 @@ import { FotoInstrumento } from '../foto-instrumento';
       border-radius: 12px;
       transition: background-color 0.2s;
     }
-    .clase:hover {
-      background: color-mix(in srgb, currentColor 8%, transparent);
+    @media (hover: hover) {
+      .clase:hover {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+      }
+    }
+    .clase:active {
+      background: color-mix(in srgb, currentColor 12%, transparent);
     }
     .num {
       display: grid;
@@ -176,6 +181,60 @@ import { FotoInstrumento } from '../foto-instrumento';
     .clase-meta {
       font-size: 15px;
       white-space: nowrap;
+    }
+
+    @media (max-width: 1023px) {
+      .cabecera {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        gap: 24px;
+        margin: 28px 0 56px;
+      }
+      .foto {
+        order: -1;
+        justify-self: center;
+        height: 320px;
+      }
+      .foto-violin {
+        height: 240px;
+      }
+      .cursos {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+    }
+    @media (max-width: 767px) {
+      .foto {
+        height: 240px;
+      }
+      .foto-violin {
+        height: 170px;
+      }
+      .resumen,
+      .cifras {
+        font-size: 18px;
+      }
+      .curso {
+        padding: 24px 20px;
+      }
+      .curso-titulo {
+        font-size: 26px;
+      }
+      /* número a la izquierda; título y datos uno debajo del otro */
+      .clase {
+        grid-template-columns: 40px 1fr;
+        gap: 4px 14px;
+        padding: 14px 4px;
+      }
+      .num {
+        grid-row: span 2;
+        width: 36px;
+        height: 36px;
+      }
+      .clase-meta {
+        grid-column: 2;
+        font-size: 14px;
+      }
     }
   `,
 })

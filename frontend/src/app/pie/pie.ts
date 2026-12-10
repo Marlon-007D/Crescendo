@@ -74,6 +74,23 @@ import { RouterLink } from '@angular/router';
       margin: 0;
       color: var(--dc-crema-suave);
     }
+    @media (max-width: 767px) {
+      .pie {
+        padding: 56px 20px 0;
+      }
+      .columnas {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+      ul a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      ul {
+        gap: 0;
+      }
+    }
     .marca {
       margin: 48px 0 0;
       font-weight: 900;

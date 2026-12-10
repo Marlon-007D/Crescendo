@@ -82,8 +82,9 @@ body {
 .titulo-gigante {
   margin: 0;
   font-weight: 900;
-  font-size: clamp(72px, 10.5vw, 160px);
+  font-size: clamp(44px, 12.5vw, 160px);
   line-height: 0.86;
+  overflow-wrap: anywhere;
   letter-spacing: -0.045em;
   color: var(--tema-letras);
 }
@@ -148,8 +149,13 @@ body {
   text-decoration: none;
   transition: transform 0.2s;
 }
-.boton-principal:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .boton-principal:hover {
+    transform: translateY(-2px);
+  }
+}
+.boton-principal:active {
+  transform: scale(0.98);
 }
 .migas ol {
   display: flex;
@@ -173,4 +179,25 @@ body {
 .aviso-estado {
   margin: 48px 0;
   font-size: 20px;
+}
+
+/* Responsive de las piezas comunes */
+@media (max-width: 1023px) {
+  .pagina {
+    padding: 112px 32px 88px;
+  }
+  .titulo-seccion {
+    font-size: 34px;
+  }
+}
+@media (max-width: 767px) {
+  .pagina {
+    padding: 100px 20px 72px;
+  }
+  .titulo-seccion {
+    font-size: 30px;
+  }
+  .superficie {
+    border-radius: 24px;
+  }
 }

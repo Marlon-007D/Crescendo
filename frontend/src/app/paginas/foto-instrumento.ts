@@ -15,7 +15,7 @@ import { FOTOS, InstrumentoId, srcset } from '../temas';
         [alt]="alt()"
         [style.aspect-ratio]="foto().ratio"
         [attr.fetchpriority]="prioridad() ? 'high' : 'auto'"
-        [attr.loading]="prioridad() ? 'eager' : 'lazy'"
+        [attr.loading]="prioridad() || !diferir() ? 'eager' : 'lazy'"
         decoding="async"
       />
     </picture>
@@ -40,6 +40,8 @@ export class FotoInstrumento {
   readonly alt = input('');
   readonly sizes = input('30vw');
   readonly prioridad = input(false);
+  /** carga diferida (lazy); se desactiva para fotos que se ven al abrir la pantalla */
+  readonly diferir = input(true);
 
   protected readonly foto = computed(() => FOTOS[this.instrumento()]);
   protected readonly srcAvif = computed(() => srcset(this.foto(), 'avif'));

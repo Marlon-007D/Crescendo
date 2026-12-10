@@ -28,12 +28,13 @@ import { FotoInstrumento } from '../foto-instrumento';
         }
         @case ('listo') {
           <ul class="tarjetas">
-            @for (i of lista(); track i.slug) {
+            @for (i of lista(); track i.slug; let primera = $first) {
               <li>
                 <a class="tarjeta superficie" [routerLink]="['/instrumentos', i.slug]"
                    [class.elegido]="i.slug === tema.instrumento()">
                   <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
-                                        [instrumento]="i.slug" sizes="22vw" />
+                                        [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
+                                        sizes="(max-width: 1023px) 60vw, 22vw" />
                   <h2 class="nombre">{{ i.nombre }}</h2>
                   <p class="resumen texto-suave">{{ i.resumen }}</p>
                   <p class="datos">{{ i.cursos }} cursos · {{ i.clases }} clases · {{ duracion(i.minutos) }}</p>
@@ -78,8 +79,19 @@ import { FotoInstrumento } from '../foto-instrumento';
       text-decoration: none;
       transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .tarjeta:hover {
-      transform: translateY(-6px);
+    @media (hover: hover) {
+      .tarjeta:hover {
+        transform: translateY(-6px);
+      }
+      .tarjeta:hover .foto {
+        transform: translateY(-10px) rotate(-2deg);
+      }
+      .tarjeta:hover .flecha {
+        transform: translateX(4px);
+      }
+    }
+    .tarjeta:active {
+      transform: scale(0.98);
     }
     .tarjeta.elegido {
       box-shadow: 0 0 0 3px var(--dc-ambar);
@@ -89,9 +101,6 @@ import { FotoInstrumento } from '../foto-instrumento';
       left: 50%;
       translate: -50% 0;
       transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .tarjeta:hover .foto {
-      transform: translateY(-10px) rotate(-2deg);
     }
     .foto-guitarra {
       top: -190px;
@@ -129,8 +138,59 @@ import { FotoInstrumento } from '../foto-instrumento';
       display: inline-block;
       transition: transform 0.2s;
     }
-    .tarjeta:hover .flecha {
-      transform: translateX(4px);
+
+    /* Tableta y celular: una columna; cada tarjeta deja sitio arriba a su foto */
+    @media (max-width: 1023px) {
+      .tarjetas {
+        grid-template-columns: minmax(0, 560px);
+        justify-content: center;
+        gap: 150px;
+        padding-top: 170px;
+      }
+      .tarjeta {
+        padding: 128px 28px 28px;
+      }
+      .foto-guitarra {
+        top: -170px;
+        height: 290px;
+      }
+      .foto-violin {
+        top: -100px;
+        height: 210px;
+        width: 86%;
+      }
+      .foto-piano {
+        top: -130px;
+        height: 240px;
+      }
+      .nombre {
+        font-size: 48px;
+      }
+    }
+    @media (max-width: 767px) {
+      .tarjetas {
+        gap: 130px;
+        padding-top: 172px;
+      }
+      .tarjeta {
+        padding: 110px 24px 24px;
+      }
+      .foto-guitarra {
+        top: -150px;
+        height: 250px;
+      }
+      .foto-violin {
+        top: -84px;
+        height: 180px;
+        width: 92%;
+      }
+      .foto-piano {
+        top: -112px;
+        height: 205px;
+      }
+      .nombre {
+        font-size: 42px;
+      }
     }
   `,
 })

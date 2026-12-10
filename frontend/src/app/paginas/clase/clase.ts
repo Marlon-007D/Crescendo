@@ -49,64 +49,22 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
           </div>
         </header>
 
+        <!-- Orden: video, temario, material y pasos. En escritorio el temario va a la derecha;
+             en celular y tableta queda justo debajo del video. -->
         <div class="rejilla">
-          <div class="principal">
-            <div class="video superficie">
-              @if (urlVideo(); as url) {
-                <iframe
-                  [src]="url"
-                  [title]="'Video de la clase: ' + d.clase.titulo"
-                  loading="lazy"
-                  allow="encrypted-media; picture-in-picture; fullscreen"
-                  referrerpolicy="strict-origin-when-cross-origin"
-                  allowfullscreen
-                ></iframe>
-              } @else {
-                <p class="sin-video">Video no disponible.</p>
-              }
-            </div>
-
-            <section class="material" aria-labelledby="titulo-material">
-              <h2 id="titulo-material" class="titulo-seccion">Material</h2>
-              <ul>
-                @for (m of d.clase.material; track m.titulo) {
-                  <li class="pieza superficie">
-                    <span class="insignia">{{ m.tipo }}</span>
-                    <div>
-                      <h3>{{ m.titulo }}</h3>
-                      <p class="texto-suave">{{ m.descripcion }}</p>
-                    </div>
-                  </li>
-                }
-              </ul>
-            </section>
-
-            <nav class="pasos" aria-label="Clases anterior y siguiente">
-              @if (d.anterior; as a) {
-                <a class="anterior" [routerLink]="['/clases', a.id]">
-                  <span class="etiqueta">← Anterior</span>
-                  <span class="paso-titulo">{{ a.titulo }}</span>
-                </a>
-              } @else {
-                <span></span>
-              }
-              @if (d.siguiente; as s) {
-                <a class="boton-principal siguiente" [routerLink]="['/clases', s.id]">
-                  <span>
-                    <span class="etiqueta">{{ d.siguienteEsOtroCurso ? 'Siguiente curso' : 'Siguiente clase' }}</span>
-                    <span class="paso-titulo">{{ s.titulo }}</span>
-                  </span>
-                  <span class="flecha" aria-hidden="true">→</span>
-                </a>
-              } @else {
-                <a class="boton-principal siguiente" [routerLink]="['/instrumentos', d.instrumento.slug]">
-                  <span>
-                    <span class="etiqueta">Has llegado al final</span>
-                    <span class="paso-titulo">Volver a {{ d.instrumento.nombre }}</span>
-                  </span>
-                </a>
-              }
-            </nav>
+          <div class="video superficie">
+            @if (urlVideo(); as url) {
+              <iframe
+                [src]="url"
+                [title]="'Video de la clase: ' + d.clase.titulo"
+                loading="lazy"
+                allow="encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+            } @else {
+              <p class="sin-video">Video no disponible.</p>
+            }
           </div>
 
           <aside class="temario superficie" aria-labelledby="titulo-temario">
@@ -125,6 +83,47 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
               }
             </ol>
           </aside>
+          <section class="material" aria-labelledby="titulo-material">
+            <h2 id="titulo-material" class="titulo-seccion">Material</h2>
+            <ul>
+              @for (m of d.clase.material; track m.titulo) {
+                <li class="pieza superficie">
+                  <span class="insignia">{{ m.tipo }}</span>
+                  <div>
+                    <h3>{{ m.titulo }}</h3>
+                    <p class="texto-suave">{{ m.descripcion }}</p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <nav class="pasos" aria-label="Clases anterior y siguiente">
+            @if (d.anterior; as a) {
+              <a class="anterior" [routerLink]="['/clases', a.id]">
+                <span class="etiqueta">← Anterior</span>
+                <span class="paso-titulo">{{ a.titulo }}</span>
+              </a>
+            } @else {
+              <span></span>
+            }
+            @if (d.siguiente; as s) {
+              <a class="boton-principal siguiente" [routerLink]="['/clases', s.id]">
+                <span>
+                  <span class="etiqueta">{{ d.siguienteEsOtroCurso ? 'Siguiente curso' : 'Siguiente clase' }}</span>
+                  <span class="paso-titulo">{{ s.titulo }}</span>
+                </span>
+                <span class="flecha" aria-hidden="true">→</span>
+              </a>
+            } @else {
+              <a class="boton-principal siguiente" [routerLink]="['/instrumentos', d.instrumento.slug]">
+                <span>
+                  <span class="etiqueta">Has llegado al final</span>
+                  <span class="paso-titulo">Volver a {{ d.instrumento.nombre }}</span>
+                </span>
+              </a>
+            }
+          </nav>
         </div>
       }
     </section>
@@ -155,12 +154,25 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
     .rejilla {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      gap: 32px;
+      grid-template-areas:
+        'video temario'
+        'material temario'
+        'pasos temario';
+      grid-template-rows: auto auto 1fr;
+      gap: 48px 32px;
       align-items: start;
     }
-    .principal {
-      display: grid;
-      gap: 48px;
+    .video {
+      grid-area: video;
+    }
+    .temario {
+      grid-area: temario;
+    }
+    .material {
+      grid-area: material;
+    }
+    .pasos {
+      grid-area: pasos;
     }
     .video {
       overflow: hidden;
@@ -213,9 +225,14 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       color: inherit;
       text-decoration: none;
     }
-    .anterior:hover .paso-titulo {
-      text-decoration: underline;
-      text-underline-offset: 4px;
+    @media (hover: hover) {
+      .anterior:hover .paso-titulo {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .temario a:hover:not(.actual) {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+      }
     }
     .siguiente {
       min-height: 76px;
@@ -265,9 +282,6 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       font-weight: 500;
       line-height: 1.3;
     }
-    .temario a:hover {
-      background: color-mix(in srgb, currentColor 8%, transparent);
-    }
     .temario a.actual {
       background: var(--dc-ambar);
       color: var(--dc-tinta);
@@ -289,6 +303,51 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
     .dur {
       font-size: 14px;
       white-space: nowrap;
+    }
+
+    /* Tableta y celular: una columna; el temario justo debajo del video */
+    @media (max-width: 1023px) {
+      .titulo {
+        font-size: clamp(36px, 8.5vw, 64px);
+      }
+      .rejilla {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'video' 'temario' 'material' 'pasos';
+        grid-template-rows: none;
+        gap: 32px;
+      }
+      .temario {
+        position: static;
+        padding: 24px;
+      }
+      .temario a {
+        min-height: 48px;
+      }
+    }
+    /* Celular: video de borde a borde, pasos apilados y a todo el ancho */
+    @media (max-width: 767px) {
+      .cabecera {
+        margin: 24px 0 28px;
+      }
+      .video {
+        margin-inline: -20px;
+        border-radius: 0;
+      }
+      .pieza {
+        flex-direction: column;
+        gap: 10px;
+        padding: 20px;
+      }
+      .pasos {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .siguiente {
+        justify-content: space-between;
+      }
+      .anterior {
+        padding: 8px 4px;
+      }
     }
   `,
 })

@@ -29,7 +29,7 @@ Da Capo **no es una landing page**: es una aplicación de una sola página (SPA)
 
 **Qué cambia en las fases**
 - **Fase 6** se reordena (abajo): tras la portada viene la base de la SPA y las pantallas de clases. Las secciones de la página de inicio siguen, pero después.
-- **Fase 7 (celular)** cubre ahora todas las rutas, no solo una página.
+- **Fase 7** cubre todas las rutas, no solo una página. **Cambio del 2026-12-09:** ya no es el primer pase de celular, sino el pulido final de responsive (ver abajo).
 - **Fase 8 (revisión)** suma título y descripción por ruta, enlaces internos sin recargar, cabeceras para el video embebido (CSP con `frame-src`) y la seguridad del ingreso cuando exista.
 - **Fase 9 (nueva): backend** con Spring Boot + PostgreSQL: API del catálogo, ingreso y registro, y progreso del alumno. Sustituye al JSON de prueba.
 - La **lista de espera** queda en duda: con registro propio, el botón principal podría llevar a `/registro` (ver pregunta 1 de la sección 7).
@@ -133,7 +133,12 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 4. Con el lote de prueba aprobado, genero el resto.
 5. **A decidir:** cómo se hace el recorte. O lo haces tú con tu herramienta, o yo instalo en local una herramienta de recorte, pero solo con tu permiso.
 
-### Fase 6 — Construcción (desktop, 1440 px de referencia)
+### Fase 6 — Construcción (responsive desde el principio)
+
+**Regla desde el 2026-12-09:** la web es responsive desde ya. Toda sección nueva se construye y se revisa en **375, 768 y 1440 px** (y sin scroll horizontal en ningún ancho) antes de pedir aprobación. La cinta (6.4) es la primera sección que se hace así.
+
+**Pase de celular y tableta de lo que ya existe (2026-12-09):** barra con menú de hamburguesa por debajo de 1280 px; portada en columna (letras, escena y pie) por debajo de 1280 px; pie, catálogo, instrumento y clase en una columna. Revisado en 320, 375, 414, 768, 1024, 1280, 1366 y 1440 px.
+
 **6.0 Preparación** (te pido permiso antes de instalar):
 - proyecto Angular standalone en `/frontend`;
 - Tailwind con los *tokens* de `marca.md`;
@@ -142,7 +147,7 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 
 **6.1 Barra + portada con selector**, primero y sola:
 - Construcción completa: temas, línea de tiempo, precarga, accesibilidad y movimiento reducido.
-- **Antes de enseñártela:** capturas a 1440 × 900 de los tres temas. Las comparo con Ramo (tu descripción), portada-1 y navbar-1, corrijo lo que no esté a la altura, y solo entonces te la muestro.
+- **Antes de enseñártela:** capturas de los tres temas (al principio solo a 1440 × 900; desde el 2026-12-09, también a 375 y 768). Las comparo con Ramo (tu descripción), portada-1 y navbar-1, corrijo lo que no esté a la altura, y solo entonces te la muestro.
 - Commit en `develop` cuando la apruebes.
 
 **6.2 Base de la SPA:** router con rutas *lazy*, barra y pie persistentes, tema global persistente y capa de datos con JSON de prueba.
@@ -157,8 +162,12 @@ Orden de arriba abajo. La columna "Ancla" es el destino de cada enlace de la bar
 
 Cada bloque pasa por la verificación de la sección 6 de este plan y se aprueba por separado, con su commit en `develop`.
 
-### Fase 7 — Celular
-Cubre **todas las rutas** de la SPA. Te aviso cuando la versión de escritorio esté aprobada y se hace en **una sesión aparte**. Mientras tanto, la de escritorio se construye con unidades y estructura que no lo impidan.
+### Fase 7 — Pulido final de responsive
+El primer pase de celular y tableta ya se hizo (fase 6) y cada sección nueva nace responsive. Esta fase es el **pulido final** sobre **todas las rutas** de la SPA:
+- celular en horizontal y pantallas muy bajas (p. ej. 667 px de alto);
+- gestos táctiles finos (por ejemplo, deslizar para cambiar de instrumento, si se aprueba);
+- revisión en dispositivos reales (iOS Safari y Android Chrome), zona segura de las pantallas con muesca y teclado virtual en los formularios;
+- tipografía y espaciados finos entre puntos de corte.
 
 ### Fase 8 — Revisión final
 - **Seguridad:**
@@ -235,7 +244,9 @@ Otros usos sin fotos nuevas: las miniaturas de la cinta (sección 2) y las de la
 Se repite para cada bloque antes de enseñártelo:
 
 1. **Comparación visual:**
-   - captura a 1440 × 900 al lado de su referencia del mapa;
+   - capturas a 375, 768 y 1440 px en los tres temas; la de 1440 × 900, al lado de su referencia del mapa;
+   - sin scroll horizontal en ningún ancho;
+   - objetivos táctiles de al menos 44 px, y nada que dependa solo de *hover*;
    - lista de qué se tomó y qué no se copió;
    - corrijo antes de mostrar.
 2. **Marca:**

@@ -147,8 +147,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  max-width: 26vw;
+  gap: 18px;
 }
 .frase {
   margin: 0;
@@ -157,7 +156,11 @@
   font-size: 24px;
   line-height: 1.3;
   color: var(--tema-texto);
-  opacity: 0.8;
+}
+/* una oración por línea en escritorio (en celular se revisa en la fase 7) */
+.oracion {
+  display: block;
+  white-space: nowrap;
 }
 .boton {
   display: inline-flex;

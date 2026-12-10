@@ -74,7 +74,11 @@
   <!-- 5. Frase, botón y selector -->
   <div class="pie">
     <div class="llamada">
-      <p class="frase">{{ frase }}</p>
+      <p class="frase">
+        @for (o of frase; track $index) {
+          <span class="oracion">{{ o }}</span>{{ ' ' }}
+        }
+      </p>
       <a class="boton" [routerLink]="destino">{{ textoCta }}</a>
     </div>
     <app-selector-instrumento [valor]="tema.instrumento()" (cambio)="elegir($event)" />

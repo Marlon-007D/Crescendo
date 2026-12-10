@@ -20,4 +20,8 @@ export const ENLACES_BARRA: readonly EnlaceBarra[] = [
   { texto: 'Contacto', ruta: '/', fragmento: 'contacto' },
 ];
 
-export const PENDIENTE_FRASE_PORTADA = '[Frase pendiente]';
+/** Frase de la portada (confirmada 2026-12-09). Una oración por línea en escritorio. */
+export const FRASE_PORTADA: readonly string[] = [
+  'Aprender música cambia a las personas.',
+  'Y las personas cambian el mundo.',
+];

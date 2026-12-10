@@ -106,6 +106,7 @@
 }
 .instrumento {
   position: absolute;
+  pointer-events: auto; /* ratón encima: pausa el cambio automático */
   height: var(--alto);
   aspect-ratio: var(--ratio);
   left: calc(50% + var(--x, 0vw));
@@ -147,6 +148,46 @@
 }
 .pie > * {
   pointer-events: auto;
+}
+/* Selector + botón del cambio automático. En escritorio el botón va encima del extremo
+   derecho del selector, fuera del flujo: el selector no se mueve ni se acerca a la peana. */
+.control {
+  position: relative;
+}
+.pausa-auto {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% + 12px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--barra-bg);
+  color: var(--barra-texto);
+  box-shadow: 0 10px 30px -18px rgb(20 40 29 / 0.45);
+  cursor: pointer;
+  transition: opacity 0.25s, transform 0.2s;
+}
+.pausa-auto svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .pausa-auto:hover {
+    transform: scale(1.06);
+  }
+}
+.pausa-auto:active {
+  transform: scale(0.95);
+}
+/* Retirado (la persona eligió): invisible y fuera del orden de tabulación, pero deja su hueco */
+.pausa-auto.retirado {
+  visibility: hidden;
+  opacity: 0;
 }
 .llamada {
   display: flex;
@@ -289,5 +330,25 @@
   }
   .oracion {
     white-space: normal;
+  }
+}
+
+/* Celular y tableta: el botón del automático va a la derecha del selector, en la misma fila */
+@media (max-width: 1279px) {
+  .control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 512px;
+  }
+  .control app-selector-instrumento {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .pausa-auto {
+    position: static;
+    flex: none;
   }
 }

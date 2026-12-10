@@ -6,14 +6,17 @@ const CLAVE = 'dacapo.instrumento';
 
 /**
  * Instrumento elegido = tema de toda la app.
- * - Signal con el instrumento; se guarda en localStorage (sobrevive a rutas y recargas).
+ * - `guardado`: lo que eligió la persona (clic o teclado); se guarda en localStorage.
+ * - `instrumento`: lo que se ve ahora. Suele ser el guardado; el cambio automático de la
+ *   portada lo cambia con `mostrar()` sin guardarlo, y `restaurar()` vuelve al guardado.
  * - Los colores son variables CSS en <html>; GSAP las anima (0.6 s, o fundido de 0.15 s
  *   con movimiento reducido). Un cambio a mitad corta el anterior: nunca hay cola.
  * - La portada escucha el signal y añade su coreografía (instrumentos, letras, adornos).
  */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
-  readonly instrumento = signal<InstrumentoId>(instrumentoGuardado());
+  readonly guardado = signal<InstrumentoId>(instrumentoGuardado());
+  readonly instrumento = signal<InstrumentoId>(this.guardado());
   readonly tema = computed<Tema>(() => temaDe(this.instrumento()));
 
   private tween?: gsap.core.Tween;
@@ -23,10 +26,19 @@ export class TemaService {
     gsap.set(document.documentElement, { ...this.tema().colores });
   }
 
+  /** Elección de la persona: se muestra y se guarda. */
   elegir(id: InstrumentoId): void {
+    if (id !== this.guardado()) {
+      this.guardado.set(id);
+      guardar(id);
+    }
+    this.mostrar(id);
+  }
+
+  /** Muestra un instrumento sin guardarlo (cambio automático de la portada). */
+  mostrar(id: InstrumentoId): void {
     if (id === this.instrumento()) return;
     this.instrumento.set(id);
-    guardar(id);
     this.tween?.kill();
     const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.tween = gsap.to(document.documentElement, {
@@ -34,6 +46,11 @@ export class TemaService {
       duration: reducido ? 0.15 : 0.6,
       ease: reducido ? 'none' : 'power2.inOut',
     });
+  }
+
+  /** Vuelve al instrumento guardado (al salir de la portada). */
+  restaurar(): void {
+    this.mostrar(this.guardado());
   }
 
   movimientoReducido(): boolean {

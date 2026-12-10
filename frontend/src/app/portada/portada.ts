@@ -18,6 +18,11 @@ import { Adorno, FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../te
 /** Por debajo de este ancho la portada se compone en columna (celular y tableta). */
 const COLUMNA = '(max-width: 1279px)';
 import { SelectorInstrumento } from './selector-instrumento';
+import { CambioAutomatico, Causa } from './cambio-automatico';
+
+/** Cambio automático: cada cuántos segundos, y cuánto espera la primera vez. */
+const INTERVALO = 6;
+const INICIO = 3;
 
 /**
  * ★ Portada con selector de instrumento (docs/referencias.md, Ramo).
@@ -53,6 +58,17 @@ export class Portada {
   protected readonly movil = signal(matchMedia(COLUMNA).matches);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cancelar = new AbortController();
+  /** Cambio automático (no guarda el tema). Solo clic o teclado guardan y lo detienen. */
+  /** El botón existe si hay automático (sin movimiento reducido). Se decide al crear: no aparece de golpe. */
+  protected readonly conAuto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  protected readonly auto = new CambioAutomatico({
+    intervalo: INTERVALO,
+    inicio: INICIO,
+    barra: () => this.host.nativeElement.querySelector('app-selector-instrumento'),
+    fotosListas: () => this.fotosListas(this.siguiente()),
+    avanzar: () => this.tema.mostrar(this.siguiente()),
+  });
   private ctx?: gsap.Context;
   private mm?: gsap.MatchMedia;
   private tl?: gsap.core.Timeline;
@@ -76,7 +92,12 @@ export class Portada {
         { reducir: '(prefers-reduced-motion: reduce)', normal: '(prefers-reduced-motion: no-preference)' },
         (c) => {
           this.reducido = !!c.conditions?.['reducir'];
-          if (this.reducido) return;
+          if (this.reducido) {
+            // movimiento reducido: no hay cambio automático
+            this.auto.detener();
+            return;
+          }
+          this.auto.iniciar();
           // flotación lenta de los adornos (se revierte sola si cambia la preferencia)
           el.querySelectorAll<HTMLElement>('.flota').forEach((f, i) => {
             gsap.to(f, {
@@ -94,6 +115,17 @@ export class Portada {
       const idle = (cb: () => void) =>
         'requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 1200);
       idle(() => this.precargar.set(true));
+
+      // Pausas del automático que no dependen de la plantilla: pestaña oculta y portada fuera de pantalla
+      const señal = this.cancelar.signal;
+      const visibilidad = () => (document.hidden ? this.auto.pausar('oculta') : this.auto.reanudar('oculta'));
+      visibilidad();
+      document.addEventListener('visibilitychange', visibilidad, { signal: señal });
+      const io = new IntersectionObserver(([e]) =>
+        e.isIntersecting ? this.auto.reanudar('fuera') : this.auto.pausar('fuera'),
+      );
+      io.observe(el);
+      señal.addEventListener('abort', () => io.disconnect());
     });
 
     // Cualquier cambio de instrumento (selector u otra ruta) dispara la coreografía.
@@ -103,9 +135,7 @@ export class Portada {
         if (id === this.mostrado || !this.ctx) return;
         this.mostrado = id;
         this.precargar.set(true);
-        const t = temaDe(id);
-        this.anuncio.set(`Mostrando ${t.nombre.toLowerCase()}`);
-        this.animar(t);
+        this.animar(temaDe(id));
       });
     });
 
@@ -115,6 +145,10 @@ export class Portada {
 
     inject(DestroyRef).onDestroy(() => {
       consulta.removeEventListener('change', alCambiar);
+      // sin temporizadores ni escuchas vivos al salir, y la app vuelve al tema guardado
+      this.auto.destruir();
+      this.cancelar.abort();
+      this.tema.restaurar();
       this.tl?.kill();
       this.ctx?.revert();
       this.mm?.revert();
@@ -125,8 +159,54 @@ export class Portada {
     return this.movil() && a.movil ? a.movil : a;
   }
 
+  /** Elección con clic o teclado: guarda el tema, lo anuncia y detiene el automático. */
   protected elegir(id: InstrumentoId): void {
+    this.auto.detener();
+    if (id !== this.tema.instrumento()) this.anuncio.set(`Mostrando ${temaDe(id).nombre.toLowerCase()}`);
     this.tema.elegir(id);
+  }
+
+  /** Pausa por ratón (solo ratón: en táctil el toque ya es una elección) o por foco. */
+  protected pausaRaton(ev: PointerEvent, c: Causa, dentro: boolean): void {
+    if (ev.pointerType !== 'mouse') return;
+    if (dentro) this.auto.pausar(c);
+    else this.auto.reanudar(c);
+  }
+
+  protected focoEntra(): void {
+    this.auto.pausar('foco');
+  }
+
+  protected focoSale(ev: FocusEvent): void {
+    const actual = ev.currentTarget as HTMLElement;
+    if (!actual.contains(ev.relatedTarget as Node | null)) this.auto.reanudar('foco');
+  }
+
+  private siguiente(): InstrumentoId {
+    const i = TEMAS.findIndex((t) => t.id === this.tema.instrumento());
+    return TEMAS[(i + 1) % TEMAS.length].id;
+  }
+
+  /**
+   * Se cumple cuando la foto del instrumento y las de sus adornos ya cargaron. Si alguna no
+   * carga, no se cumple y el automático espera. Comprueba cada 400 ms; se cancela al salir.
+   */
+  private fotosListas(id: InstrumentoId): Promise<void> {
+    this.precargar.set(true);
+    const el = this.host.nativeElement;
+    const esperadas = 1 + temaDe(id).adornos.length;
+    const señal = this.cancelar.signal;
+    return new Promise((cumplir) => {
+      const comprobar = () => {
+        if (señal.aborted) return;
+        const imgs = Array.from(
+          el.querySelectorAll<HTMLImageElement>(`.instrumento[data-id="${id}"] img, .adorno[data-tema="${id}"] img`),
+        );
+        if (imgs.length >= esperadas && imgs.every((i) => i.complete && i.naturalWidth > 0)) cumplir();
+        else setTimeout(comprobar, 400);
+      };
+      comprobar();
+    });
   }
 
   private animar(t: Tema): void {

@@ -33,6 +33,10 @@ import { InstrumentoId, TEMAS } from '../temas';
             </picture>
           </span>
           <span class="nombre">{{ t.nombre }}</span>
+          @if (progreso() && t.id === valor()) {
+            <!-- cuánto falta para el cambio automático; el lector no la lee -->
+            <span class="progreso" aria-hidden="true"></span>
+          }
         </button>
       }
     </div>
@@ -51,6 +55,7 @@ import { InstrumentoId, TEMAS } from '../temas';
       box-shadow: 0 10px 30px -18px rgb(20 40 29 / 0.45);
     }
     .opcion {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -74,6 +79,20 @@ import { InstrumentoId, TEMAS } from '../temas';
     .opcion[aria-checked='true'] {
       background: var(--boton-bg);
       color: var(--boton-texto);
+    }
+    /* Barra fina del cambio automático: la anima GSAP con la variable --progreso (0 → 1) */
+    .progreso {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 5px;
+      height: 3px;
+      border-radius: 3px;
+      background: currentColor;
+      opacity: 0.8;
+      transform-origin: left center;
+      transform: scaleX(var(--progreso, 0));
+      pointer-events: none;
     }
     .mini {
       width: 40px;
@@ -130,6 +149,11 @@ import { InstrumentoId, TEMAS } from '../temas';
         width: 34px;
         height: 34px;
       }
+      .progreso {
+        left: 14px;
+        right: 14px;
+        bottom: 4px;
+      }
       .mini img {
         max-width: 28px;
         max-height: 28px;
@@ -139,6 +163,8 @@ import { InstrumentoId, TEMAS } from '../temas';
 })
 export class SelectorInstrumento {
   readonly valor = input.required<InstrumentoId>();
+  /** muestra la barra de progreso del cambio automático en la opción activa */
+  readonly progreso = input(false);
   readonly cambio = output<InstrumentoId>();
   protected readonly temas = TEMAS;
   private readonly opciones = viewChildren<ElementRef<HTMLButtonElement>>('opcion');

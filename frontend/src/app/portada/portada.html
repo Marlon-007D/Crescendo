@@ -60,6 +60,8 @@
             [style.--sombra-bottom]="t.sombra.bottom" [style.--sombra-alto]="t.sombra.alto"
             [style.--sombra-centro-m]="t.movil.sombraCentro" [style.--sombra-alto-m]="t.movil.sombraAlto"></span>
       <div class="instrumento" [attr.data-id]="t.id" [class.oculto]="t.id !== inicial"
+           (pointerenter)="pausaRaton($event, 'raton-instrumento', true)"
+           (pointerleave)="pausaRaton($event, 'raton-instrumento', false)"
            [style.--alto]="t.alto" [style.--ratio]="t.foto.ratio" [style.--ancho-m]="t.movil.ancho"
            [style.--x]="t.x" [style.--apoyo]="t.apoyo" [style.--apoyo-m]="t.movil.apoyo">
         <!-- los tres instrumentos se piden al abrir; el inicial con prioridad alta -->
@@ -84,7 +86,24 @@
       </p>
       <a class="boton" [routerLink]="destino">{{ textoCta }}</a>
     </div>
-    <app-selector-instrumento [valor]="tema.instrumento()" (cambio)="elegir($event)" />
+    <!-- Selector y botón del cambio automático. El botón deja su hueco al retirarse: nada se mueve. -->
+    <div class="control" [class.con-auto]="conAuto">
+      <app-selector-instrumento [valor]="tema.instrumento()" [progreso]="auto.disponible()" (cambio)="elegir($event)"
+                                (pointerenter)="pausaRaton($event, 'raton-selector', true)"
+                                (pointerleave)="pausaRaton($event, 'raton-selector', false)"
+                                (focusin)="focoEntra()" (focusout)="focoSale($event)" />
+      @if (conAuto) {
+        <button type="button" class="pausa-auto" [class.retirado]="!auto.disponible()"
+                [attr.aria-hidden]="auto.disponible() ? null : 'true'" (click)="auto.alternarBoton()">
+          <span class="sr-only">{{ auto.pausadoBoton() ? 'Reanudar cambio automático' : 'Pausar cambio automático' }}</span>
+          @if (auto.pausadoBoton()) {
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5l9 5.5-9 5.5z" /></svg>
+          } @else {
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z" /></svg>
+          }
+        </button>
+      }
+    </div>
   </div>
 
   <p class="sr-only" aria-live="polite">{{ anuncio() }}</p>

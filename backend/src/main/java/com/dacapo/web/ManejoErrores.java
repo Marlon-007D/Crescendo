@@ -2,12 +2,16 @@ package com.dacapo.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
+import java.util.LinkedHashMap;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -33,6 +37,15 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
         return conRuta(problema(HttpStatus.NOT_FOUND, "No encontrado", e.getMessage()), request);
     }
 
+    /** Errores previstos de la API (cuentas, límites…): estado, cabeceras y propiedades tal cual. */
+    @ExceptionHandler(ErrorApi.class)
+    ResponseEntity<ProblemDetail> api(ErrorApi e, HttpServletRequest request) {
+        ProblemDetail p = conRuta(problema(e.estado(), e.titulo(), e.getMessage()), request);
+        e.propiedades().forEach(p::setProperty);
+        return ResponseEntity.status(e.estado()).headers(e.cabeceras()).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(p);
+    }
+
     /** Cualquier fallo no previsto: 500 sin detalles internos (quedan en el registro). */
     @ExceptionHandler(Exception.class)
     ProblemDetail inesperado(Exception e, HttpServletRequest request) {
@@ -46,6 +59,25 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
             NoHandlerFoundException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return respuesta(problema(HttpStatus.NOT_FOUND, "No encontrado",
                 "No existe la ruta %s.".formatted(ruta(request))), headers, status, request, e);
+    }
+
+    /** Cuerpo con campos no válidos: 400 con un mensaje por campo en "errores". */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var errores = new LinkedHashMap<String, String>();
+        e.getBindingResult().getFieldErrors().forEach(f -> errores.putIfAbsent(f.getField(), f.getDefaultMessage()));
+        ProblemDetail p = problema(HttpStatus.BAD_REQUEST, "Datos no válidos",
+                "Revisa los datos: " + String.join(" ", errores.values()));
+        p.setProperty("errores", errores);
+        return respuesta(p, headers, status, request, e);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return respuesta(problema(HttpStatus.BAD_REQUEST, "Datos no válidos", "El cuerpo de la petición no es JSON válido."),
+                headers, status, request, e);
     }
 
     @Override

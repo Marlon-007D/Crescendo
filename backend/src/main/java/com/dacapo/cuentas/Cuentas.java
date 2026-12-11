@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** Peticiones y respuestas de /api/auth y /api/admin. */
@@ -75,9 +76,33 @@ public final class Cuentas {
         return s == null ? null : s.strip();
     }
 
-    public record UsuarioDto(UUID id, String correo, String nombre, Rol rol) {
+    /** tieneClave: false en las cuentas creadas con Google (no pueden ingresar ni cambiar con contraseña). */
+    public record UsuarioDto(UUID id, String correo, String nombre, Rol rol, boolean tieneClave) {
         static UsuarioDto de(Usuario u) {
-            return new UsuarioDto(u.id(), u.correo(), u.nombre(), u.rol());
+            return new UsuarioDto(u.id(), u.correo(), u.nombre(), u.rol(), u.claveHash() != null);
+        }
+    }
+
+    /** Una fila del panel de administración: nunca la clave ni su hash, solo si la cuenta tiene una. */
+    public record UsuarioAdminDto(UUID id, String correo, String nombre, Rol rol, boolean activo, boolean tieneClave,
+            boolean conGoogle, @JsonFormat(shape = JsonFormat.Shape.STRING) Instant creadoEn) {}
+
+    public record PaginaUsuarios(List<UsuarioAdminDto> usuarios, int pagina, int tamano, long total, int paginas) {}
+
+    public record CambioRolPeticion(
+            @NotNull(message = "Indica el rol.")
+            @Pattern(regexp = "ESTUDIANTE|PROFESOR|ADMIN", message = "El rol debe ser ESTUDIANTE, PROFESOR o ADMIN.")
+            String rol) {}
+
+    public record CambioEstadoPeticion(@NotNull(message = "Indica si la cuenta queda activa.") Boolean activo) {}
+
+    public record CambioClavePeticion(
+            @NotNull(message = "Escribe tu contraseña actual.") String claveActual,
+            @NotNull(message = "Escribe la contraseña nueva.") String claveNueva) {
+
+        @Override
+        public String toString() {
+            return "CambioClavePeticion[claveActual=***, claveNueva=***]";
         }
     }
 

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -84,7 +85,16 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
     protected @Nullable ResponseEntity<Object> handleHttpRequestMethodNotSupported(
             HttpRequestMethodNotSupportedException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return respuesta(problema(HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido",
-                "La API es de solo lectura: %s no está permitido en %s.".formatted(e.getMethod(), ruta(request))),
+                "%s no está permitido en %s.".formatted(e.getMethod(), ruta(request))),
+                headers, status, request, e);
+    }
+
+    /** Un parámetro con el tipo equivocado (p. ej. ?pagina=dos). */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String nombre = e.getPropertyName() == null ? "un parámetro" : "«" + e.getPropertyName() + "»";
+        return respuesta(problema(HttpStatus.BAD_REQUEST, "Petición no válida", "El valor de %s no es válido.".formatted(nombre)),
                 headers, status, request, e);
     }
 

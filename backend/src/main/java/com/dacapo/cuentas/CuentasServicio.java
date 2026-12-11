@@ -1,5 +1,6 @@
 package com.dacapo.cuentas;
 
+import com.dacapo.cuentas.Cuentas.CambioClavePeticion;
 import com.dacapo.cuentas.Cuentas.IngresoPeticion;
 import com.dacapo.cuentas.Cuentas.NuevoUsuarioPeticion;
 import com.dacapo.cuentas.Cuentas.RegistroPeticion;
@@ -102,9 +103,49 @@ public class CuentasServicio {
     }
 
     private void exigirClaveValida(String clave, String correo) {
+        exigirClaveValida(clave, correo, "clave");
+    }
+
+    private void exigirClaveValida(String clave, String correo, String campo) {
         validador.problema(clave, correo).ifPresent(motivo -> {
             throw new ErrorApi(HttpStatus.BAD_REQUEST, "Datos no válidos", "Revisa los datos: " + motivo)
-                    .con("errores", Map.of("clave", motivo));
+                    .con("errores", Map.of(campo, motivo));
+        });
+    }
+
+    // --- cambiar la contraseña -----------------------------------------------------------------
+
+    /**
+     * Con sesión. Pide la actual (los fallos cuentan para el mismo límite que el ingreso) y aplica a la nueva
+     * las reglas del registro. Cierra TODAS las sesiones de la cuenta y abre una nueva para quien la cambió:
+     * las demás (otros dispositivos) tendrán que volver a ingresar.
+     * Las cuentas solo-Google no tienen contraseña: 409 y no se crea ninguna desde aquí.
+     */
+    Sesion cambiarClave(UUID id, CambioClavePeticion p, String ip) {
+        Usuario u = usuarios.porId(id).filter(Usuario::activo)
+                .orElseThrow(() -> new ErrorApi(HttpStatus.UNAUTHORIZED, "Sin sesión", "La cuenta ya no existe o está desactivada."));
+        if (u.claveHash() == null) {
+            throw new ErrorApi(HttpStatus.CONFLICT, "Cuenta sin contraseña",
+                    "Tu cuenta entra con Google y no tiene contraseña, así que no hay ninguna que cambiar.");
+        }
+        limite.comprobarIngreso(u.correo(), ip);
+        boolean actualBien = !ValidadorClave.demasiadoLarga(p.claveActual()) && claves.matches(p.claveActual(), u.claveHash());
+        if (!actualBien) {
+            limite.ingresoFallido(u.correo(), ip);
+            String motivo = "La contraseña actual no es correcta.";
+            throw new ErrorApi(HttpStatus.BAD_REQUEST, "Datos no válidos", motivo).con("errores", Map.of("claveActual", motivo));
+        }
+        exigirClaveValida(p.claveNueva(), u.correo(), "claveNueva");
+        if (p.claveNueva().equals(p.claveActual())) {
+            String motivo = "La contraseña nueva tiene que ser distinta de la actual.";
+            throw new ErrorApi(HttpStatus.BAD_REQUEST, "Datos no válidos", motivo).con("errores", Map.of("claveNueva", motivo));
+        }
+        limite.ingresoCorrecto(u.correo());
+        return tx.execute(s -> {
+            usuarios.cambiarClave(id, claves.encode(p.claveNueva()));
+            int cerradas = sesiones.revocarDeUsuario(id, reloj.instant());
+            log.info("Contraseña cambiada en la cuenta {} ({} sesiones cerradas)", id, cerradas);
+            return abrirSesion(u, UUID.randomUUID());
         });
     }
 

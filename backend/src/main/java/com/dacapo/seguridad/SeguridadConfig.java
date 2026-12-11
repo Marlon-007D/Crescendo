@@ -113,7 +113,7 @@ class SeguridadConfig {
         if (origenes.isEmpty()) return fuente; // sin orígenes: ninguna web de otro origen puede usar la API
         var c = new CorsConfiguration();
         c.setAllowedOrigins(origenes);
-        c.setAllowedMethods(List.of("GET", "HEAD", "POST", "OPTIONS"));
+        c.setAllowedMethods(List.of("GET", "HEAD", "POST", "PATCH", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         c.setExposedHeaders(List.of("Retry-After"));
         c.setAllowCredentials(true);

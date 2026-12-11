@@ -1,5 +1,6 @@
 package com.dacapo.cuentas;
 
+import com.dacapo.cuentas.Cuentas.CambioClavePeticion;
 import com.dacapo.cuentas.Cuentas.IngresoPeticion;
 import com.dacapo.cuentas.Cuentas.RegistroPeticion;
 import com.dacapo.cuentas.Cuentas.SesionRespuesta;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** /api/auth: registro, ingreso, renovación, salida y "yo". */
+/** /api/auth: registro, ingreso, renovación, salida, "yo" y cambio de contraseña. */
 @RestController
 @RequestMapping("/api/auth")
 class AuthControlador {
@@ -56,6 +57,13 @@ class AuthControlador {
     @GetMapping("/yo")
     UsuarioDto yo(@AuthenticationPrincipal Jwt jwt) {
         return servicio.yo(UUID.fromString(jwt.getSubject()));
+    }
+
+    /** Con sesión (token) y la cookie: responde con una sesión nueva; las demás quedan cerradas. */
+    @PostMapping("/cambiar-clave")
+    ResponseEntity<SesionRespuesta> cambiarClave(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CambioClavePeticion p,
+            HttpServletRequest req) {
+        return conCookie(HttpStatus.OK, servicio.cambiarClave(UUID.fromString(jwt.getSubject()), p, req.getRemoteAddr()));
     }
 
     private ResponseEntity<SesionRespuesta> conCookie(HttpStatus estado, Sesion s) {

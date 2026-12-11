@@ -43,6 +43,12 @@ class Sesiones {
                 .params(Fechas.sql(ahora), familia).update();
     }
 
+    /** Cierra todas las sesiones de una cuenta (todas sus familias). */
+    int revocarDeUsuario(UUID usuarioId, Instant ahora) {
+        return db.sql("UPDATE sesion_renovacion SET revocado_en = ? WHERE usuario_id = ? AND revocado_en IS NULL")
+                .params(Fechas.sql(ahora), usuarioId).update();
+    }
+
     private static Sesion fila(ResultSet rs, int n) throws SQLException {
         return new Sesion(rs.getObject("id", UUID.class), rs.getObject("familia", UUID.class),
                 rs.getObject("usuario_id", UUID.class), Fechas.leer(rs, "expira_en"), Fechas.leer(rs, "usado_en"),

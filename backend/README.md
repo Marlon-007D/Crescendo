@@ -28,8 +28,12 @@ En producción hay que arrancar con `SPRING_PROFILES_ACTIVE=prod`. En ese perfil
 | `POST /api/auth/ingresar` | público | Abre sesión |
 | `POST /api/auth/renovar` | cookie | Entrega un token de acceso nuevo y rota la cookie |
 | `POST /api/auth/salir` | cookie | Cierra la sesión (revoca la familia) y borra la cookie |
-| `GET /api/auth/yo` | sesión | La cuenta de quien llama |
-| `POST /api/admin/usuarios` | ADMIN | Crea cuentas de PROFESOR o ADMIN |
+| `GET /api/auth/yo` | sesión | La cuenta de quien llama (con `tieneClave`: false si solo entra con Google) |
+| `POST /api/auth/cambiar-clave` | sesión | Cambia la contraseña, cierra todas las sesiones y abre una nueva |
+| `GET /api/admin/usuarios` | ADMIN | Cuentas paginadas: `?q=` (nombre o correo), `?rol=`, `?pagina=` (desde 0), `?tamano=` (1–100) |
+| `POST /api/admin/usuarios` | ADMIN | Crea cuentas de PROFESOR o ADMIN (mismas reglas de contraseña que el registro) |
+| `PATCH /api/admin/usuarios/{id}/rol` | ADMIN | Cambia el rol (`{"rol": "PROFESOR"}`) y cierra sus sesiones |
+| `PATCH /api/admin/usuarios/{id}/estado` | ADMIN | Activa o desactiva (`{"activo": false}`); al desactivar cierra sus sesiones |
 | `GET /oauth2/authorization/google` | público | Ingreso con Google: lleva a Google (navegación completa, no `fetch`) |
 | `GET /login/oauth2/code/google` | Google | Vuelta de Google: pone la cookie y lleva a la web |
 
@@ -80,6 +84,21 @@ registros solo anotan un código de error o el id de la cuenta, nunca el correo 
    real con https). No hace falta *Orígenes de JavaScript autorizados*.
 3. Copiar el ID y el secreto en `backend/.env` (`DACAPO_GOOGLE_CLIENT_ID`, `DACAPO_GOOGLE_CLIENT_SECRET`) y
    reiniciar el backend.
+
+## Administración y contraseña
+
+- **ADMIN de verdad:** además del rol del token, cada petición de `/api/admin` comprueba en la base que quien
+  llama sigue siendo ADMIN y está activo. Un ADMIN degradado pierde el panel al momento, no a los 15 minutos.
+- **Último ADMIN:** un ADMIN no puede quitarse su propio rol ni desactivarse, y nunca puede quedar el sistema sin
+  un ADMIN activo (los cambios bloquean las filas de los ADMIN, así que dos cambios a la vez no lo rompen).
+  Responde `409` con el motivo.
+- **Sesiones:** cambiar el rol o desactivar cierra todas las sesiones de esa cuenta. Una cuenta inactiva no puede
+  ingresar (mismo error y mismo tiempo que un correo que no existe), renovar, cambiar la contraseña ni usar `/yo`.
+- **Cambiar la contraseña** pide la actual; sus fallos cuentan para el mismo límite que el ingreso (5 por correo
+  en 15 minutos). La nueva sigue las reglas del registro y tiene que ser distinta. Se cierran todas las sesiones
+  de la cuenta y se abre una nueva para quien la cambió (otros dispositivos tendrán que volver a ingresar).
+- **Cuentas solo-Google:** no tienen contraseña, así que `cambiar-clave` responde `409` ("no hay ninguna que
+  cambiar") y no se crea ninguna. Siguen entrando con Google.
 
 ### El frontend debe renovar de una en una
 

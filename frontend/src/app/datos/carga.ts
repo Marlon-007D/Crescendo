@@ -1,13 +1,22 @@
 import { Signal, computed, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
-import { Carga } from './modelos';
+import { Carga, ClaseRestringida } from './modelos';
+
+/** Error de una clase que exige sesión: lo lanza el repositorio y aCarga lo convierte en 'restringida'. */
+export class AccesoRestringido extends Error {
+  constructor(readonly info: ClaseRestringida) {
+    super('Inicia sesión para ver esta clase.');
+  }
+}
 
 /** Convierte una consulta (que devuelve null si no existe) en un estado de carga. */
 export function aCarga<T>(consulta: Observable<T | null>): Observable<Carga<T>> {
   return consulta.pipe(
     map((datos): Carga<T> => (datos === null ? { estado: 'no-existe' } : { estado: 'listo', datos })),
-    catchError(() => of<Carga<T>>({ estado: 'error' })),
+    catchError((e: unknown) =>
+      of<Carga<T>>(e instanceof AccesoRestringido ? { estado: 'restringida', info: e.info } : { estado: 'error' }),
+    ),
     startWith<Carga<T>>({ estado: 'cargando' }),
   );
 }

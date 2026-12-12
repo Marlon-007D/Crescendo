@@ -19,6 +19,6 @@ export function resumir({ cursos, ...i }: InstrumentoConCursos): InstrumentoResu
     ...i,
     cursos: cursos.length,
     clases: cursos.reduce((n, c) => n + c.clases.length, 0),
-    minutos: cursos.reduce((n, c) => n + c.clases.reduce((m, k) => m + k.duracionMin, 0), 0),
+    minutos: cursos.reduce((n, c) => n + c.clases.reduce((m, k) => m + (k.duracionMin ?? 0), 0), 0),
   };
 }

@@ -10,17 +10,26 @@ export interface Video {
   id: string;
 }
 
+/** Los nuevos tienen título y enlace https; los de prueba (V2), tipo y descripción sin enlace. */
 export interface Material {
   titulo: string;
-  tipo: 'Ejercicio' | 'Partitura' | 'Lectura';
-  descripcion: string;
+  url?: string;
+  tipo?: 'Ejercicio' | 'Partitura' | 'Lectura';
+  descripcion?: string;
 }
 
-export interface Clase {
+/** Una clase dentro de un listado (catálogo, instrumento, temario): sin video ni material. */
+export interface ClaseResumen {
   id: string;
   titulo: string;
-  duracionMin: number;
+  /** opcional en las clases nuevas */
+  duracionMin?: number;
   nivel: Nivel;
+}
+
+/** La clase completa: solo llega en GET /api/clases/{id}. */
+export interface Clase extends ClaseResumen {
+  descripcion?: string;
   video: Video;
   material: Material[];
 }
@@ -30,7 +39,7 @@ export interface Curso {
   titulo: string;
   nivel: Nivel;
   descripcion: string;
-  clases: Clase[];
+  clases: ClaseResumen[];
 }
 
 export interface Instrumento {
@@ -64,7 +73,25 @@ export interface ClaseEnContexto {
   siguiente: ClaseVecina | null;
   /** true si la siguiente clase ya es de otro curso del mismo instrumento */
   siguienteEsOtroCurso: boolean;
+  /** solo en la vista previa de un curso sin publicar (su profesor o un ADMIN) */
+  borrador?: true;
+  /** con sesión: las clases de este curso que la cuenta ya marcó como vistas */
+  vistas?: string[];
+}
+
+/** Lo que llega con el 401 de una clase que exige sesión (títulos públicos y la primera clase, que es libre). */
+export interface ClaseRestringida {
+  clase: { id: string; titulo: string };
+  curso: { id: string; titulo: string };
+  instrumento: { slug: string; nombre: string };
+  primeraClase: { id: string; titulo: string };
 }
 
 /** Estado de carga común para las pantallas. */
-export type Carga<T> = { estado: 'cargando' } | { estado: 'listo'; datos: T } | { estado: 'no-existe' } | { estado: 'error' };
+export type Carga<T> =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; datos: T }
+  | { estado: 'no-existe' }
+  | { estado: 'error' }
+  /** la clase exige sesión (401 de GET /api/clases/{id}) */
+  | { estado: 'restringida'; info: ClaseRestringida };

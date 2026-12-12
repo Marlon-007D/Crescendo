@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { cargaPorParametro, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { Curso } from '../../datos/modelos';
+import { Sesion } from '../../sesion/sesion';
 import { TemaService } from '../../tema.service';
 import { esInstrumento } from '../../temas';
 import { EstadoCarga } from '../estado-carga';
@@ -61,7 +62,12 @@ import { FotoInstrumento } from '../foto-instrumento';
                     <a class="clase" [routerLink]="['/clases', k.id]">
                       <span class="num" aria-hidden="true">{{ i + 1 }}</span>
                       <span class="clase-titulo">{{ k.titulo }}</span>
-                      <span class="clase-meta texto-suave">{{ k.nivel }} · {{ k.duracionMin }} min</span>
+                      <span class="clase-meta texto-suave">
+                        {{ k.nivel }}{{ k.duracionMin ? ' · ' + k.duracionMin + ' min' : '' }}
+                        @if (!conSesion()) {
+                          <span class="acceso">{{ i === 0 ? '· Abierta' : '· Con cuenta' }}</span>
+                        }
+                      </span>
                     </a>
                   </li>
                 }
@@ -237,6 +243,9 @@ export class InstrumentoPagina {
   readonly slug = input.required<string>();
 
   private readonly repo = inject(CatalogoRepositorio);
+  private readonly sesion = inject(Sesion);
+  /** Sin sesión se avisa de qué clases son abiertas (la primera de cada curso) y cuáles piden cuenta. */
+  protected readonly conSesion = computed(() => this.sesion.estado() === 'con-sesion');
   private readonly tema = inject(TemaService);
   private readonly titulo = inject(Title);
   protected readonly duracion = duracion;
@@ -263,6 +272,6 @@ export class InstrumentoPagina {
   }
 
   protected minutos(c: Curso): number {
-    return c.clases.reduce((m, k) => m + k.duracionMin, 0);
+    return c.clases.reduce((m, k) => m + (k.duracionMin ?? 0), 0);
   }
 }

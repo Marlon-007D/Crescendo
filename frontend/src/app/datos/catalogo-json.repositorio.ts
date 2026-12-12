@@ -2,10 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, shareReplay } from 'rxjs';
 import { CatalogoRepositorio, resumir } from './catalogo.repositorio';
-import { ClaseEnContexto, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
+import { Clase, ClaseEnContexto, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
 
 interface CatalogoJson {
-  instrumentos: (Instrumento & { cursos: Curso[] })[];
+  instrumentos: (Instrumento & { cursos: (Omit<Curso, 'clases'> & { clases: Clase[] })[] })[];
 }
 
 /**

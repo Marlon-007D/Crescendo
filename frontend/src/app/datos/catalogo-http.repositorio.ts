@@ -2,8 +2,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay, throwError, timeout } from 'rxjs';
 import { API_URL } from './api';
+import { AccesoRestringido } from './carga';
 import { CatalogoRepositorio, resumir } from './catalogo.repositorio';
-import { ClaseEnContexto, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
+import { ClaseEnContexto, ClaseRestringida, Curso, Instrumento, InstrumentoConCursos, InstrumentoResumen } from './modelos';
 
 /** Sin respuesta en este tiempo se da por caída y se muestra el error con "Reintentar". */
 const ESPERA_MAX = 10_000;
@@ -31,8 +32,17 @@ export class CatalogoHttpRepositorio extends CatalogoRepositorio {
     return this.pedir<InstrumentoConCursos>(`/api/instrumentos/${encodeURIComponent(slug)}`).pipe(nuloSiNoExiste);
   }
 
+  /** Sin sesión, las clases que no son la primera de su curso dan 401: se lanza AccesoRestringido. */
   clase(id: string): Observable<ClaseEnContexto | null> {
-    return this.pedir<ClaseEnContexto>(`/api/clases/${encodeURIComponent(id)}`).pipe(nuloSiNoExiste);
+    return this.pedir<ClaseEnContexto>(`/api/clases/${encodeURIComponent(id)}`).pipe(
+      catchError((e: unknown) => {
+        const info = e instanceof HttpErrorResponse && e.status === 401 ? (e.error as Partial<ClaseRestringida> | null) : null;
+        return throwError(() => (info?.primeraClase && info.curso && info.clase && info.instrumento
+          ? new AccesoRestringido(info as ClaseRestringida)
+          : e));
+      }),
+      nuloSiNoExiste,
+    );
   }
 
   private pedir<T>(ruta: string): Observable<T> {

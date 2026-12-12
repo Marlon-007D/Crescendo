@@ -1,0 +1,371 @@
+/* Marco de la aplicación: menú lateral (≥ 1024 px) o barra superior con panel; colores del tema. */
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--tema-bg);
+  color: var(--tema-texto);
+}
+.saltar {
+  position: fixed;
+  left: 16px;
+  top: -80px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--dc-tinta);
+  color: var(--dc-crema);
+  font-weight: 600;
+  text-decoration: none;
+}
+.saltar:focus {
+  top: 16px;
+}
+.marco {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+/* Menú lateral */
+.lateral {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 28px 18px;
+  box-sizing: border-box;
+  background: var(--tema-superficie);
+  color: var(--tema-superficie-texto);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+}
+.modulo {
+  margin: 0 0 20px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* texto secundario sobre la superficie del tema (el ámbar no llega a 4,5:1 en todos) */
+  color: var(--tema-superficie-suave);
+}
+.destinos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.destinos a,
+.volver-admin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .destinos a:hover,
+  .volver-admin:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+/* sección activa: fondo ámbar (como los botones de la marca) y no solo color */
+.destinos a.activo {
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-weight: 800;
+}
+.volver-admin {
+  margin-top: 16px;
+  border: 2px dashed color-mix(in srgb, currentColor 50%, transparent);
+}
+.destinos a:focus-visible,
+.volver-admin:focus-visible,
+.logo:focus-visible,
+.cerrar:focus-visible,
+.boton-menu:focus-visible,
+.usuario:focus-visible,
+.opcion:focus-visible {
+  outline: 3px solid var(--dc-ambar);
+  outline-offset: 2px;
+}
+
+/* Columna del contenido y cabecera superior */
+.columna {
+  min-width: 0;
+}
+.superior {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 40px 0;
+}
+.boton-menu,
+.logo-superior,
+.modulo-superior {
+  display: none;
+}
+.cuenta {
+  position: relative;
+}
+.usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 14px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--barra-bg);
+  color: var(--barra-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.inicial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  /* colores fijos de la marca: 5,4:1 en los tres temas (el --punto del piano es oscuro) */
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-weight: 800;
+}
+.nombre {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flecha {
+  width: 12px;
+  height: 8px;
+}
+.usuario[aria-expanded='true'] .flecha {
+  transform: rotate(180deg);
+}
+.menu-cuenta {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  min-width: 260px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--tema-superficie);
+  color: var(--tema-superficie-texto);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+}
+.menu-cuenta[hidden] {
+  display: none;
+}
+.quien {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.quien-nombre {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.quien-correo {
+  font-size: 14px;
+  color: var(--tema-superficie-suave);
+  overflow-wrap: anywhere;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .opcion:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+.opcion.activo {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main:focus {
+  outline: none;
+}
+
+/* Panel del menú (celular y tableta): <dialog> pegado a la izquierda */
+.panel {
+  box-sizing: border-box;
+  width: min(320px, 86vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--tema-superficie);
+  color: var(--tema-superficie-texto);
+}
+.panel[open] {
+  animation: entrar 0.22s ease-out;
+}
+.panel::backdrop {
+  background: rgb(10 20 15 / 0.55);
+}
+.panel-cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 100%;
+  padding: 20px 16px 32px;
+  box-sizing: border-box;
+}
+.panel-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.panel-cabeza .modulo {
+  margin: 0;
+}
+.cerrar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+@keyframes entrar {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel[open] {
+    animation: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .marco {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lateral {
+    display: none;
+  }
+  .superior {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 12px 16px;
+    background: var(--tema-bg);
+  }
+  .boton-menu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--boton-bg);
+    color: var(--boton-texto);
+    cursor: pointer;
+  }
+  .rayas {
+    position: relative;
+    width: 20px;
+    height: 14px;
+  }
+  .rayas span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .rayas span:nth-child(1) { top: 0; }
+  .rayas span:nth-child(2) { top: 6px; }
+  .rayas span:nth-child(3) { top: 12px; }
+  .logo-superior {
+    display: inline-flex;
+    padding: 0 4px;
+    font-size: 24px;
+  }
+  .modulo-superior {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    /* sobre el fondo de la página: el color de su texto (el ámbar no contrasta en los temas claros) */
+    color: var(--tema-texto);
+  }
+  .cuenta {
+    margin-left: auto;
+  }
+}
+@media (max-width: 767px) {
+  .nombre,
+  .flecha {
+    display: none;
+  }
+  .usuario {
+    padding: 4px;
+  }
+  .modulo-superior {
+    display: none;
+  }
+}

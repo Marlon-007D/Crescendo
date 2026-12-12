@@ -114,7 +114,7 @@ export class Ingresar implements OnInit {
     // se quita ?error de la dirección (al recargar no vuelve a salir) y se recupera la ruta a la que volver
     const volver = this.volver() ?? tomarVolverGoogle();
     void this.router.navigate([], {
-      queryParams: { error: null, volver: volver === '/mi-aprendizaje' ? null : volver },
+      queryParams: { error: null, volver: volver === '/mi-aprendizaje' || volver === '/estudiante' ? null : volver },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

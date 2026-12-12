@@ -251,3 +251,33 @@ body {
     padding: 88px 20px;
   }
 }
+
+/* --- Marco de la aplicación (módulos por rol) ---------------------------------------------- */
+/* Las páginas, junto al menú lateral: sin el hueco de la barra flotante pública y alineadas a la izquierda. */
+.marco-app .pagina {
+  max-width: 1200px;
+  margin: 0;
+  padding: 24px 40px 96px;
+}
+/* Títulos algo más contenidos que en el sitio público (comparten componente con él). */
+.marco-app .titulo-gigante {
+  font-size: clamp(38px, 5vw, 72px) !important;
+}
+@media (max-width: 1023px) {
+  .marco-app .pagina {
+    padding: 16px 32px 80px;
+  }
+}
+@media (max-width: 767px) {
+  .marco-app .pagina {
+    padding: 12px 20px 72px;
+  }
+}
+/* Panel modal abierto: la página no se desplaza debajo (y conserva su posición). */
+html.sin-desplazamiento {
+  overflow: hidden;
+}
+/* Al cambiar de página el foco va al título (marcos/foco.ts): sin anillo, el lector ya lo anuncia. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}

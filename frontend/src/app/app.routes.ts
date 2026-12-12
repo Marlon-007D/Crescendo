@@ -1,97 +1,82 @@
 import { Routes } from '@angular/router';
 import { precargarFotoPortada } from './portada/precarga';
-import { conSesion, sinSesion, soloAdmin, soloEstudiante, soloProfesor } from './sesion/guardas';
+import { claseEnModulo, portada, sinSesion } from './sesion/guardas';
 
-/** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
+/**
+ * Dos marcos, ambos en diferido:
+ * - El público (barra y pie) para visitantes: portada, catálogo, primera clase, ingresar, registro y 404.
+ * - El de la aplicación, uno por módulo (estudiante, profesor, admin) con su guarda de rol y su menú.
+ *   Ninguno descarga el código del otro (ver modulos/modulo.ts).
+ */
 export const routes: Routes = [
+  // --- Módulos de la aplicación (marco, guarda de rol y pantallas, todo en diferido) ----------------
+  { path: 'estudiante', loadChildren: () => import('./modulos/estudiante.routes').then((m) => m.RUTAS_ESTUDIANTE) },
+  // un ADMIN también puede entrar a ver el de profesor
+  { path: 'profesor', loadChildren: () => import('./modulos/profesor.routes').then((m) => m.RUTAS_PROFESOR) },
+  { path: 'admin', loadChildren: () => import('./modulos/admin.routes').then((m) => m.RUTAS_ADMIN) },
+  // con sesión pero sin el rol de la pantalla pedida: dentro del marco del rol propio
+  { path: 'acceso-denegado', loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_ACCESO_DENEGADO) },
+
+  // --- Rutas antiguas: siguen funcionando (enlaces guardados, ?volver tras Google) ------------------
+  { path: 'mi-aprendizaje', redirectTo: '/estudiante' },
+  { path: 'mi-cuenta', loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_MI_CUENTA) },
+
+  // --- Sitio público -------------------------------------------------------------------------------
   {
     path: '',
-    pathMatch: 'full',
-    title: 'Da Capo',
-    // la foto del tema guardado empieza a bajar a la vez que el código de inicio
-    loadComponent: () => {
-      precargarFotoPortada();
-      return import('./inicio/inicio').then((m) => m.Inicio);
-    },
-  },
-  {
-    path: 'instrumentos',
-    title: 'Instrumentos · Da Capo',
-    loadComponent: () => import('./paginas/catalogo/catalogo').then((m) => m.Catalogo),
-  },
-  {
-    // el título lo pone la propia pantalla con el nombre del instrumento
-    path: 'instrumentos/:slug',
-    loadComponent: () => import('./paginas/instrumento/instrumento').then((m) => m.InstrumentoPagina),
-  },
-  {
-    path: 'clases/:id',
-    loadComponent: () => import('./paginas/clase/clase').then((m) => m.ClasePagina),
-  },
-  {
-    path: 'ingresar',
-    title: 'Ingresar · Da Capo',
-    canActivate: [sinSesion],
-    loadComponent: () => import('./paginas/cuenta/ingresar').then((m) => m.Ingresar),
-  },
-  {
-    path: 'registro',
-    title: 'Crea tu cuenta · Da Capo',
-    canActivate: [sinSesion],
-    loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
-  },
-  {
-    // vuelta del ingreso con Google (el backend redirige aquí tras poner la cookie)
-    path: 'auth/google/listo',
-    title: 'Entrando · Da Capo',
-    loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
-  },
-  {
-    // inicio del ESTUDIANTE: sin sesión lleva a /ingresar y vuelve aquí; con otro rol, a /acceso-denegado
-    path: 'mi-aprendizaje',
-    title: 'Mi aprendizaje · Da Capo',
-    canActivate: [soloEstudiante],
-    data: { protegida: true },
-    loadComponent: () => import('./paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
-  },
-  {
-    // inicio del PROFESOR
-    path: 'profesor',
-    title: 'Mis cursos · Da Capo',
-    canActivate: [soloProfesor],
-    data: { protegida: true },
-    loadComponent: () => import('./paginas/profesor/mis-cursos').then((m) => m.MisCursos),
-  },
-  {
-    // el título lo pone el editor con el del curso
-    path: 'profesor/cursos/:id',
-    canActivate: [soloProfesor],
-    data: { protegida: true },
-    loadComponent: () => import('./paginas/profesor/editor-curso').then((m) => m.EditorCurso),
-  },
-  {
-    path: 'mi-cuenta',
-    title: 'Mi cuenta · Da Capo',
-    canActivate: [conSesion],
-    data: { protegida: true },
-    loadComponent: () => import('./paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta),
-  },
-  {
-    // inicio del ADMIN; otro rol va a /acceso-denegado sin llamar a la API
-    path: 'admin',
-    title: 'Administración · Da Capo',
-    canActivate: [soloAdmin],
-    data: { protegida: true },
-    loadComponent: () => import('./paginas/admin/admin').then((m) => m.Admin),
-  },
-  {
-    path: 'acceso-denegado',
-    title: 'Sin acceso · Da Capo',
-    loadComponent: () => import('./paginas/acceso-denegado').then((m) => m.AccesoDenegado),
-  },
-  {
-    path: '**',
-    title: 'Página no encontrada · Da Capo',
-    loadComponent: () => import('./paginas/no-encontrada').then((m) => m.NoEncontrada),
+    loadComponent: () => import('./marcos/marco-publico').then((m) => m.MarcoPublico),
+    children: [
+      {
+        // con sesión lleva al inicio del módulo del rol (salvo desde "Ver sitio público")
+        path: '',
+        pathMatch: 'full',
+        title: 'Da Capo',
+        canActivate: [portada],
+        // la foto del tema guardado empieza a bajar a la vez que el código de inicio
+        loadComponent: () => {
+          precargarFotoPortada();
+          return import('./inicio/inicio').then((m) => m.Inicio);
+        },
+      },
+      {
+        path: 'instrumentos',
+        title: 'Instrumentos · Da Capo',
+        loadComponent: () => import('./paginas/catalogo/catalogo').then((m) => m.Catalogo),
+      },
+      {
+        // el título lo pone la propia pantalla con el nombre del instrumento
+        path: 'instrumentos/:slug',
+        loadComponent: () => import('./paginas/instrumento/instrumento').then((m) => m.InstrumentoPagina),
+      },
+      {
+        // con sesión, a la misma clase dentro del módulo del rol
+        path: 'clases/:id',
+        canActivate: [claseEnModulo],
+        loadComponent: () => import('./paginas/clase/clase').then((m) => m.ClasePagina),
+      },
+      {
+        path: 'ingresar',
+        title: 'Ingresar · Da Capo',
+        canActivate: [sinSesion],
+        loadComponent: () => import('./paginas/cuenta/ingresar').then((m) => m.Ingresar),
+      },
+      {
+        path: 'registro',
+        title: 'Crea tu cuenta · Da Capo',
+        canActivate: [sinSesion],
+        loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
+      },
+      {
+        // vuelta del ingreso con Google (el backend redirige aquí tras poner la cookie)
+        path: 'auth/google/listo',
+        title: 'Entrando · Da Capo',
+        loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
+      },
+      {
+        path: '**',
+        title: 'Página no encontrada · Da Capo',
+        loadComponent: () => import('./paginas/no-encontrada').then((m) => m.NoEncontrada),
+      },
+    ],
   },
 ];

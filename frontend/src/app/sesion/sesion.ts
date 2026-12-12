@@ -268,20 +268,42 @@ function ponerPista(si: boolean): void {
   }
 }
 
-/** La pantalla de inicio de cada rol (y el texto de su enlace en la barra y el pie). */
+/** Los módulos de la aplicación: uno por rol, cada uno con su propio marco (menú lateral). */
+export type Modulo = 'estudiante' | 'profesor' | 'admin';
+
+export const MODULO_DE: Record<Rol, Modulo> = { ESTUDIANTE: 'estudiante', PROFESOR: 'profesor', ADMIN: 'admin' };
+
+/** Qué roles entran en cada módulo (un ADMIN también puede ver el de profesor). */
+export const ROLES_DE: Record<Modulo, readonly Rol[]> = {
+  estudiante: ['ESTUDIANTE'],
+  profesor: ['PROFESOR', 'ADMIN'],
+  admin: ['ADMIN'],
+};
+
+/** La pantalla de inicio de cada rol (y el texto de su enlace desde el sitio público). */
 export const INICIO_DE: Record<Rol, { ruta: string; texto: string }> = {
-  ESTUDIANTE: { ruta: '/mi-aprendizaje', texto: 'Mi aprendizaje' },
-  PROFESOR: { ruta: '/profesor', texto: 'Mis cursos' },
+  ESTUDIANTE: { ruta: '/estudiante', texto: 'Mi aprendizaje' },
+  PROFESOR: { ruta: '/profesor', texto: 'Área de profesor' },
   ADMIN: { ruta: '/admin', texto: 'Administración' },
 };
 
+/** El módulo al que pertenece una ruta (también las antiguas que redirigen a él); null si es pública. */
+function moduloDeRuta(ruta: string): Modulo | null {
+  if (/^\/(estudiante|mi-aprendizaje)(?:[/?#]|$)/.test(ruta)) return 'estudiante';
+  if (/^\/profesor(?:[/?#]|$)/.test(ruta)) return 'profesor';
+  if (/^\/admin(?:[/?#]|$)/.test(ruta)) return 'admin';
+  return null;
+}
+
 /**
- * Destino tras ingresar: la ruta de ?volver si es interna ("/algo", nunca "//otro-sitio" ni las de cuenta);
- * si no, la pantalla de inicio del rol.
+ * Destino tras ingresar: la ruta de ?volver si es interna ("/algo", nunca "//otro-sitio" ni las de cuenta) y
+ * no es del módulo de otro rol (p. ej. un volver que dejó otra cuenta); si no, la pantalla de inicio del rol.
  */
 export function destinoSeguro(volver: unknown, rol: Rol | null | undefined): string {
   const inicio = INICIO_DE[rol ?? 'ESTUDIANTE'].ruta;
   if (typeof volver !== 'string' || !/^\/(?![/\\])/.test(volver)) return inicio;
   if (/^\/(ingresar|registro)(?:[/?#]|$)/.test(volver)) return inicio;
+  const modulo = moduloDeRuta(volver);
+  if (rol && modulo && !ROLES_DE[modulo].includes(rol)) return inicio;
   return volver;
 }

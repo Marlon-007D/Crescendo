@@ -5,7 +5,7 @@ import { tomarVolverGoogle } from './boton-google';
 
 /**
  * /auth/google/listo: el backend acaba de poner la cookie de renovación tras Google. Se renueva para abrir
- * la sesión y se va a la ruta guardada (o a /mi-aprendizaje). Si no hay sesión, a /ingresar con aviso.
+ * la sesión y se va a la ruta guardada (o al inicio del módulo de su rol). Si no hay sesión, a /ingresar con aviso.
  */
 @Component({
   selector: 'app-google-listo',

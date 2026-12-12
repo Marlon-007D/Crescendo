@@ -1,26 +1,23 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter } from 'rxjs';
 import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
 import { INICIO_DE, Sesion } from '../sesion/sesion';
 import { VarianteBarra } from './variante-barra';
 
 /**
- * Barra flotante en píldora, persistente en todas las rutas. Sus colores son variables CSS
+ * Barra flotante en píldora del sitio público (solo en el marco público, nunca dentro de los módulos). Sus colores son variables CSS
  * (--barra-*, --boton-*, --punto) que TemaService anima al cambiar de instrumento.
  * Por debajo de 1280 px los enlaces, "Ingresar" y el botón van en un menú desplegable
  * (patrón de divulgación): aria-expanded, Escape cierra y devuelve el foco al botón,
  * se cierra al navegar, al salir el foco de la barra o al tocar fuera. El toque fuera cae en
  * un velo que solo cierra: no llega a la tarjeta, enlace o botón que hay debajo.
  *
- * Con sesión, "Ingresar" y el botón de la lista de espera se cambian por el nombre de la persona, que
- * abre un menú (también de divulgación) con la zona de su rol ("Mi aprendizaje" para ESTUDIANTE, "Mis
- * cursos" para PROFESOR, "Administración" para ADMIN: nadie ve la de otro), "Mi cuenta" y "Salir"; en celular y tableta esas
- * opciones van directamente en el panel. Mientras se comprueba la sesión al cargar, ese hueco se
- * reserva vacío: no aparece "Ingresar" para luego cambiar.
+ * Con sesión (se llega con "Ver sitio público"), "Ingresar" y el botón de la lista de espera se cambian
+ * por un único botón de vuelta al módulo de su rol ("Mi aprendizaje", "Área de profesor" o
+ * "Administración": nadie ve el de otro). La cuenta y "Salir" están en el marco de la aplicación.
+ * Mientras se comprueba la sesión al cargar, ese hueco se reserva vacío: no aparece "Ingresar" para luego cambiar.
  */
 @Component({
   selector: 'app-barra',
@@ -54,39 +51,20 @@ import { VarianteBarra } from './variante-barra';
           <div class="lado">
             @switch (estado()) {
               @case ('con-sesion') {
-                <div class="cuenta" #cuenta (focusout)="alSalirFocoCuenta($event)">
-                  <button #botonCuenta type="button" class="usuario" aria-controls="menu-cuenta"
-                          [attr.aria-expanded]="cuentaAbierta()" (click)="cuentaAbierta.set(!cuentaAbierta())">
-                    <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
-                    <span class="nombre">{{ usuario()?.nombre }}</span>
-                    <span class="sr-only">, menú de tu cuenta</span>
-                    <svg class="flecha" viewBox="0 0 12 8" aria-hidden="true">
-                      <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </button>
-                  <div id="menu-cuenta" class="menu-cuenta" [class.abierto]="cuentaAbierta()">
-                    <p class="quien">
-                      <span class="sr-only">Sesión iniciada como </span>
-                      <span class="quien-nombre">{{ usuario()?.nombre }}</span>
-                      <span class="quien-correo">{{ usuario()?.correo }}</span>
-                    </p>
-                    <!-- solo la zona de su rol: Mi aprendizaje, Mis cursos o Administración -->
-                    @if (inicio(); as i) {
-                      <a class="opcion" [routerLink]="i.ruta" routerLinkActive="activo"
-                         ariaCurrentWhenActive="page">{{ i.texto }}</a>
-                    }
-                    <a class="opcion" routerLink="/mi-cuenta" routerLinkActive="activo"
-                       ariaCurrentWhenActive="page">Mi cuenta</a>
-                    <button type="button" class="opcion" (click)="salir()">Salir</button>
-                  </div>
-                </div>
+                <!-- con sesión (p. ej. desde "Ver sitio público"): solo el camino de vuelta a su módulo;
+                     la cuenta y "Salir" están en el marco de la aplicación -->
+                @if (inicio(); as i) {
+                  <a class="cta" [routerLink]="i.ruta">
+                    <span class="punto" aria-hidden="true"></span>
+                    {{ i.texto }}
+                  </a>
+                }
               }
               @case ('comprobando') {
                 <span class="reserva" aria-hidden="true"></span>
               }
               @default {
-                <a #enlaceIngresar class="ingresar" routerLink="/ingresar" routerLinkActive="activo"
+                <a class="ingresar" routerLink="/ingresar" routerLinkActive="activo"
                    ariaCurrentWhenActive="page">Ingresar</a>
                 <a class="cta" [routerLink]="destino">
                   <span class="punto" aria-hidden="true"></span>
@@ -97,7 +75,6 @@ import { VarianteBarra } from './variante-barra';
           </div>
         </div>
       </nav>
-      <p class="sr-only" role="status">{{ anuncio() }}</p>
     </header>
   `,
   styles: `
@@ -232,112 +209,6 @@ import { VarianteBarra } from './variante-barra';
       display: block;
       height: 48px;
     }
-    .cuenta {
-      position: relative;
-    }
-    .usuario {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 48px;
-      max-width: 300px;
-      padding: 6px 18px 6px 6px;
-      border: 0;
-      border-radius: 999px;
-      background: var(--boton-bg);
-      color: var(--boton-texto);
-      font: inherit;
-      font-size: 16px;
-      font-weight: 600;
-      line-height: 1.2;
-      cursor: pointer;
-      transition: background-color 0.35s ease, color 0.35s ease;
-    }
-    .inicial {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--punto);
-      color: var(--dc-tinta);
-      font-size: 16px;
-      font-weight: 800;
-    }
-    .nombre {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .flecha {
-      flex: none;
-      width: 12px;
-      height: 8px;
-      transition: transform 0.2s;
-    }
-    .usuario[aria-expanded='true'] .flecha {
-      transform: rotate(180deg);
-    }
-    .menu-cuenta {
-      display: none;
-      position: absolute;
-      top: calc(100% + 14px);
-      right: 0;
-      width: 290px;
-      padding: 8px;
-      border-radius: 24px;
-      background: var(--barra-bg);
-      color: var(--barra-texto);
-      box-shadow: 0 18px 40px -20px rgb(20 40 29 / 0.55);
-    }
-    .menu-cuenta.abierto {
-      display: grid;
-      gap: 2px;
-      animation: aparecer 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .quien {
-      display: grid;
-      gap: 2px;
-      margin: 0 0 4px;
-      padding: 10px 14px 12px;
-      border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-      line-height: 1.3;
-    }
-    .quien-nombre {
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-    .quien-correo {
-      font-size: 14px;
-      overflow-wrap: anywhere;
-    }
-    .opcion {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-height: 44px;
-      padding: 0 14px;
-      border: 0;
-      border-radius: 14px;
-      background: none;
-      color: inherit;
-      font: inherit;
-      font-size: 16px;
-      font-weight: 600;
-      text-align: left;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .opcion.activo {
-      background: color-mix(in srgb, currentColor 12%, transparent);
-    }
-    @media (hover: hover) {
-      .opcion:hover {
-        background: color-mix(in srgb, currentColor 10%, transparent);
-      }
-    }
-
     .velo {
       display: none;
     }
@@ -448,39 +319,13 @@ import { VarianteBarra } from './variante-barra';
       .lado {
         display: contents;
       }
-      .reserva,
-      .usuario {
+      .reserva {
         display: none;
-      }
-      .menu-cuenta,
-      .menu-cuenta.abierto {
-        display: grid;
-        gap: 2px;
-        position: static;
-        width: auto;
-        margin-top: 4px;
-        padding: 6px 0 0;
-        border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-        border-radius: 0;
-        box-shadow: none;
-        animation: none;
-      }
-      .quien {
-        margin: 0;
-        padding: 8px 16px 10px;
-        border-bottom: 0;
-      }
-      .opcion {
-        min-height: 48px;
-        padding: 0 16px;
-        border-radius: 16px;
-        font-size: 18px;
       }
     }
     @media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
       .menu.abierto,
       .velo { animation: none; }
-      .flecha { transition: none; }
       .rayas span { transition: none; }
     }
     @keyframes velar {
@@ -498,76 +343,31 @@ import { VarianteBarra } from './variante-barra';
 })
 export class Barra {
   protected readonly abierto = signal(false);
-  protected readonly cuentaAbierta = signal(false);
-  /** Aviso para lectores de pantalla ("Has salido de tu cuenta.") */
-  protected readonly anuncio = signal('');
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
   protected readonly estado = this.sesion.estado;
-  protected readonly usuario = this.sesion.usuario;
   protected readonly inicio = computed(() => {
-    const rol = this.usuario()?.rol;
+    const rol = this.sesion.usuario()?.rol;
     return rol ? INICIO_DE[rol] : null;
   });
-  protected readonly inicial = computed(() => ([...(this.usuario()?.nombre.trim() ?? '')][0] ?? '·').toLocaleUpperCase('es'));
-  private readonly cuenta = viewChild<ElementRef<HTMLElement>>('cuenta');
-  private readonly botonCuenta = viewChild<ElementRef<HTMLButtonElement>>('botonCuenta');
-  private readonly enlaceIngresar = viewChild<ElementRef<HTMLElement>>('enlaceIngresar');
   protected readonly variante = inject(VarianteBarra).actual;
   private readonly cabecera = viewChild.required<ElementRef<HTMLElement>>('cabecera');
   private readonly botonMenu = viewChild.required<ElementRef<HTMLButtonElement>>('botonMenu');
 
   constructor() {
-    this.router.events
-      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => {
-        this.abierto.set(false);
-        this.cuentaAbierta.set(false);
-      });
-
+    // se cierra al navegar
+    const sub = this.router.events.subscribe((e) => e instanceof NavigationEnd && this.abierto.set(false));
     const escape = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return;
-      if (this.cuentaAbierta()) {
-        this.cuentaAbierta.set(false);
-        this.botonCuenta()?.nativeElement.focus();
-      } else if (this.abierto()) {
+      if (ev.key === 'Escape' && this.abierto()) {
         this.abierto.set(false);
         this.botonMenu().nativeElement.focus();
       }
     };
-    // un clic fuera del menú de la cuenta lo cierra
-    const fuera = (ev: MouseEvent) => {
-      const cuenta = this.cuenta()?.nativeElement;
-      if (this.cuentaAbierta() && cuenta && !cuenta.contains(ev.target as Node)) this.cuentaAbierta.set(false);
-    };
     document.addEventListener('keydown', escape);
-    document.addEventListener('click', fuera);
     inject(DestroyRef).onDestroy(() => {
+      sub.unsubscribe();
       document.removeEventListener('keydown', escape);
-      document.removeEventListener('click', fuera);
     });
-  }
-
-  /** Salir: avisa al backend, limpia la sesión y, si la pantalla la exigía, vuelve a la portada. */
-  protected async salir(): Promise<void> {
-    this.cuentaAbierta.set(false);
-    this.anuncio.set('');
-    const protegida = this.sesion.enRutaProtegida();
-    await this.sesion.salir();
-    this.anuncio.set('Has salido de tu cuenta.');
-    if (protegida) {
-      await this.router.navigateByUrl('/');
-    } else {
-      // el botón ya no existe: el foco pasa a "Ingresar", que ocupa su lugar
-      afterNextRender(() => this.enlaceIngresar()?.nativeElement.focus(), { injector: this.injector });
-    }
-  }
-
-  /** Si el foco sale del menú de la cuenta, se cierra. */
-  protected alSalirFocoCuenta(ev: FocusEvent): void {
-    const destino = ev.relatedTarget as Node | null;
-    if (destino && !this.cuenta()?.nativeElement.contains(destino)) this.cuentaAbierta.set(false);
   }
 
   protected cerrar(): void {

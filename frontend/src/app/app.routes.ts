@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { precargarFotoPortada } from './portada/precarga';
-import { conSesion, sinSesion } from './sesion/guardas';
+import { conSesion, sinSesion, soloAdmin } from './sesion/guardas';
 
 /** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
 export const routes: Routes = [
@@ -53,6 +53,26 @@ export const routes: Routes = [
     canActivate: [conSesion],
     data: { protegida: true },
     loadComponent: () => import('./paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
+  },
+  {
+    path: 'mi-cuenta',
+    title: 'Mi cuenta · Da Capo',
+    canActivate: [conSesion],
+    data: { protegida: true },
+    loadComponent: () => import('./paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta),
+  },
+  {
+    // solo ADMIN; otro rol va a /acceso-denegado sin llamar a la API
+    path: 'admin',
+    title: 'Administración · Da Capo',
+    canActivate: [soloAdmin],
+    data: { protegida: true },
+    loadComponent: () => import('./paginas/admin/admin').then((m) => m.Admin),
+  },
+  {
+    path: 'acceso-denegado',
+    title: 'Sin acceso · Da Capo',
+    loadComponent: () => import('./paginas/acceso-denegado').then((m) => m.AccesoDenegado),
   },
   {
     path: '**',

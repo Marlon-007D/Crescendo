@@ -21,9 +21,22 @@ En producción hay que arrancar con `SPRING_PROFILES_ACTIVE=prod`. En ese perfil
 
 | Método y ruta | Acceso | Qué hace |
 |---|---|---|
-| `GET /api/catalogo` | público | Catálogo entero (con `_aviso` mientras sean datos de prueba) |
-| `GET /api/instrumentos/{slug}` | público | Un instrumento con sus cursos |
-| `GET /api/clases/{id}` | público | Una clase en contexto (número, curso, anterior, siguiente…) |
+| `GET /api/catalogo` | público | Catálogo de cursos publicados (con `_aviso` mientras sean datos de prueba); sin video ni material |
+| `GET /api/instrumentos/{slug}` | público | Un instrumento con sus cursos publicados |
+| `GET /api/clases/{id}` | público / sesión | Una clase en contexto (video, material, número, temario, anterior, siguiente). La primera de cada curso es pública; las demás, `401` sin sesión |
+| `PUT` / `DELETE /api/progreso/{claseId}` | sesión | Marca o desmarca la clase como vista; devuelve cómo queda el curso |
+| `GET /api/mi-aprendizaje` | sesión | Cursos iniciados con porcentaje, última clase vista, próxima y "continuar" |
+| `GET /api/profesor/cursos` | PROFESOR | Mis cursos (estado, acceso, número de clases) |
+| `POST /api/profesor/cursos` | PROFESOR | Crea un curso en borrador (`instrumento`, `nivel`, `titulo`, `descripcion`, `acceso`) |
+| `GET` / `PATCH` / `DELETE /api/profesor/cursos/{id}` | PROFESOR | Ver, editar (se envían todos los campos) o borrar (solo en borrador) |
+| `PATCH /api/profesor/cursos/{id}/estado` | PROFESOR | `{"estado": "PUBLICADO"}` o `"BORRADOR"` (publicar exige al menos una clase) |
+| `POST /api/profesor/cursos/{id}/clases` | PROFESOR | Añade una clase (`titulo`, `descripcion`, `videoUrl`, `duracionMin`, `acceso`) |
+| `PATCH /api/profesor/cursos/{id}/orden` | PROFESOR | `{"clases": [ids…]}`: todas las clases del curso en su orden nuevo |
+| `PATCH` / `DELETE /api/profesor/clases/{id}` | PROFESOR | Edita o borra una clase |
+| `POST /api/profesor/clases/{id}/materiales` | PROFESOR | Añade un material (`titulo`, `url` https) |
+| `DELETE /api/profesor/materiales/{id}` | PROFESOR | Quita un material |
+| `GET /api/admin/resumen` | ADMIN | Cifras: cuentas por rol, cursos publicados y en borrador, clases vistas (7 y 30 días), registros por semana |
+| `GET /api/admin/cursos` | ADMIN | Todos los cursos con el nombre de su profesor y su estado (para despublicar: el `PATCH …/estado` de arriba) |
 | `POST /api/auth/registro` | público | Crea una cuenta de ESTUDIANTE y abre sesión |
 | `POST /api/auth/ingresar` | público | Abre sesión |
 | `POST /api/auth/renovar` | cookie | Entrega un token de acceso nuevo y rota la cookie |
@@ -99,6 +112,26 @@ registros solo anotan un código de error o el id de la cuenta, nunca el correo 
   de la cuenta y se abre una nueva para quien la cambió (otros dispositivos tendrán que volver a ingresar).
 - **Cuentas solo-Google:** no tienen contraseña, así que `cambiar-clave` responde `409` ("no hay ninguna que
   cambiar") y no se crea ninguna. Siguen entrando con Google.
+
+## Cursos, clases y acceso (V5)
+
+- **Datos:** los 6 cursos de V2 (los de `catalogo.json`) siguen ahí, publicados y sin profesor dueño: solo un ADMIN
+  los edita. Un curso nuevo nace en borrador y con acceso `GRATIS`. Las clases pueden tener acceso propio
+  (`GRATIS` o `SUSCRIPTORES`); si no, usan el del curso.
+- **Quién ve qué:** lo decide solo `PermisoDeContenido`. Un borrador no existe (`404`) salvo para su profesor y los
+  ADMIN, que lo ven como vista previa (`"borrador": true`). La primera clase de un curso publicado es pública; las
+  demás exigen sesión (`401` con el título, el curso y cuál es la primera clase, para ofrecer ingresar). El
+  catálogo y los temarios nunca llevan el video ni el material.
+- **Suscripciones:** todavía no existen; toda cuenta con sesión cuenta como suscrita. Cuando lleguen, se cambia
+  `PermisoDeContenido.tieneSuscripcion` y nada más.
+- **Dueño:** un PROFESOR solo toca sus cursos; uno ajeno en borrador le da `404` y uno ajeno publicado, `403`. Un ADMIN
+  puede con todos. El rol se comprueba en la base en cada petición, como en `/api/admin`.
+- **Validación en el servidor:** textos recortados con mínimo y máximo, sin HTML (se rechazan `<` y `>`); el video
+  solo de YouTube (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`, `/live/`, `youtube-nocookie.com`;
+  https y sin puerto ni usuario) y se guarda solo su identificador; los enlaces de material, solo `https://`.
+  Los fallos llegan juntos en `errores` (un mensaje por campo), como en el registro.
+- **Progreso:** marcar es idempotente (no cambia la fecha). Solo cuentan clases de cursos publicados; si un curso se
+  despublica, desaparece de "mi aprendizaje".
 
 ### El frontend debe renovar de una en una
 

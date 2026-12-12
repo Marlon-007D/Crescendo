@@ -156,6 +156,22 @@ button.boton-principal[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.75;
 }
+/* Botón de segundo nivel (Cancelar, Reintentar, páginas) */
+.boton-secundario {
+  min-height: 56px;
+  padding: 0 26px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.boton-secundario:focus-visible {
+  outline: 3px solid var(--dc-ambar);
+  outline-offset: 2px;
+}
 .cambio {
   margin: 0;
   text-align: center;

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { lastValueFrom, timeout } from 'rxjs';
 import { API_URL } from '../../datos/api';
 import { Rol } from '../../sesion/sesion';
+import type { CursoFila } from '../profesor/profesor-api';
 
 /** Una fila de GET /api/admin/usuarios (nunca trae claves ni hashes). */
 export interface CuentaAdmin {
@@ -22,6 +23,18 @@ export interface PaginaCuentas {
   tamano: number;
   total: number;
   paginas: number;
+}
+
+/** GET /api/admin/resumen: solo totales, ningún dato personal. */
+export interface ResumenAdmin {
+  usuarios: { estudiantes: number; profesores: number; admins: number; desactivadas: number };
+  cursosPublicados: number;
+  cursosBorrador: number;
+  clases: number;
+  clasesVistas7Dias: number;
+  clasesVistas30Dias: number;
+  /** las últimas 8 semanas (lunes a domingo, UTC), de la más antigua a la actual */
+  registrosPorSemana: { desde: string; registros: number }[];
 }
 
 export const NOMBRES_ROL: Record<Rol, string> = { ESTUDIANTE: 'Estudiante', PROFESOR: 'Docente', ADMIN: 'Administración' };
@@ -55,5 +68,21 @@ export class AdminApi {
 
   private pedir<T>(o: import('rxjs').Observable<T>): Promise<T> {
     return lastValueFrom(o.pipe(timeout(ESPERA_MS)));
+  }
+
+  resumen(): Promise<ResumenAdmin> {
+    return lastValueFrom(this.http.get<ResumenAdmin>(`${this.api}/api/admin/resumen`).pipe(timeout(ESPERA_MS)));
+  }
+
+  /** Todos los cursos, de cualquier profesor y estado. */
+  cursos(): Promise<CursoFila[]> {
+    return lastValueFrom(this.http.get<CursoFila[]>(`${this.api}/api/admin/cursos`).pipe(timeout(ESPERA_MS)));
+  }
+
+  /** Despublicar cualquier curso (el mismo endpoint del área de profesor; un ADMIN puede con todos). */
+  despublicar(id: string): Promise<unknown> {
+    return lastValueFrom(
+      this.http.patch(`${this.api}/api/profesor/cursos/${encodeURIComponent(id)}/estado`, { estado: 'BORRADOR' }).pipe(timeout(ESPERA_MS)),
+    );
   }
 }

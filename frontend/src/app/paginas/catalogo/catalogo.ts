@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { cargaUnica, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
+import { ENLACES } from '../../datos/enlaces';
 import { InstrumentoResumen } from '../../datos/modelos';
 import { TemaService } from '../../tema.service';
 import { EstadoCarga } from '../estado-carga';
@@ -28,7 +29,7 @@ import { FotoInstrumento } from '../foto-instrumento';
         <ul class="tarjetas">
           @for (i of lista(); track i.slug; let primera = $first) {
             <li>
-              <a class="tarjeta superficie" [routerLink]="['/instrumentos', i.slug]"
+              <a class="tarjeta superficie" [routerLink]="enlaces.instrumento(i.slug)"
                  [class.elegido]="i.slug === tema.instrumento()">
                 <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
                                       [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
@@ -189,6 +190,8 @@ import { FotoInstrumento } from '../foto-instrumento';
   `,
 })
 export class Catalogo {
+  /** /instrumentos en el sitio público; /estudiante/explorar dentro del módulo */
+  protected readonly enlaces = inject(ENLACES);
   protected readonly tema = inject(TemaService);
   protected readonly duracion = duracion;
   private readonly repo = inject(CatalogoRepositorio);

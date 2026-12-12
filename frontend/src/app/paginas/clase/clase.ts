@@ -5,6 +5,7 @@ import { NEVER } from 'rxjs';
 import { AprendizajeApi } from '../../datos/aprendizaje-api';
 import { cargaPorParametro, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
+import { ENLACES } from '../../datos/enlaces';
 import { ClaseEnContexto, Video } from '../../datos/modelos';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
@@ -30,7 +31,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
         <app-estado-carga [estado]="e" que="esta clase" forma="clase" [esTitulo]="true" (reintentar)="carga.reintentar()" />
       } @else if (carga().estado === 'no-existe') {
         <h1 class="titulo-seccion espacio">No encontramos esa clase</h1>
-        <p><a class="boton-principal" routerLink="/instrumentos">Ver instrumentos</a></p>
+        <p><a class="boton-principal" [routerLink]="enlaces.catalogo">{{ enlaces.modo === 'vista-previa' ? 'Ir a mis cursos' : 'Ver instrumentos' }}</a></p>
       } @else if (restringida(); as r) {
         <nav class="migas" aria-label="Ruta">
           <ol>
@@ -57,9 +58,21 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       @if (datos(); as d) {
         <nav class="migas" aria-label="Ruta">
           <ol>
-            <li><a routerLink="/instrumentos">Instrumentos</a></li>
-            <li><a [routerLink]="['/instrumentos', d.instrumento.slug]">{{ d.instrumento.nombre }}</a></li>
-            <li><span>{{ d.curso.titulo }}</span></li>
+            @if (enlaces.modo === 'vista-previa') {
+              <li><a routerLink="/profesor/cursos">Mis cursos</a></li>
+              <!-- el editor solo con un borrador (que solo ven su docente y administración): un curso publicado
+                   puede ser de otro docente -->
+              @if (d.borrador) {
+                <li><a [routerLink]="['/profesor/cursos', d.curso.id]">{{ d.curso.titulo }}</a></li>
+              } @else {
+                <li><span>{{ d.curso.titulo }}</span></li>
+              }
+              <li><span>Vista previa</span></li>
+            } @else {
+              <li><a [routerLink]="enlaces.catalogo">{{ enlaces.modo === 'estudiante' ? 'Explorar' : 'Instrumentos' }}</a></li>
+              <li><a [routerLink]="enlaces.instrumento(d.instrumento.slug)">{{ d.instrumento.nombre }}</a></li>
+              <li><span>{{ d.curso.titulo }}</span></li>
+            }
           </ol>
         </nav>
 
@@ -68,6 +81,11 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             <strong>Vista previa.</strong> Este curso es un borrador: solo lo ves tú (y administración). Así lo verá
             el estudiante cuando lo publiques.
             <a [routerLink]="['/profesor/cursos', d.curso.id]">Volver al editor</a>
+          </p>
+        } @else if (enlaces.modo === 'vista-previa') {
+          <p class="aviso-previa" role="note">
+            <strong>Vista previa.</strong> Así ve esta clase un estudiante con sesión.
+            <a routerLink="/profesor/cursos">Volver a mis cursos</a>
           </p>
         }
         <header class="cabecera">
@@ -123,7 +141,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             <ol>
               @for (k of d.curso.clases; track k.id; let i = $index) {
                 <li>
-                  <a [routerLink]="['/clases', k.id]" [attr.aria-current]="k.id === d.clase.id ? 'page' : null"
+                  <a [routerLink]="enlaces.clase(k.id)" [attr.aria-current]="k.id === d.clase.id ? 'page' : null"
                      [class.actual]="k.id === d.clase.id">
                     <span class="num" [class.num-vista]="vistas().has(k.id)" aria-hidden="true">{{ vistas().has(k.id) ? '✓' : i + 1 }}</span>
                     <span>{{ k.titulo }}@if (vistas().has(k.id)) {<span class="sr-only"> (vista)</span>}</span>
@@ -164,7 +182,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
 
           <nav class="pasos" aria-label="Clases anterior y siguiente">
             @if (d.anterior; as a) {
-              <a class="anterior" [routerLink]="['/clases', a.id]">
+              <a class="anterior" [routerLink]="enlaces.clase(a.id)">
                 <span class="etiqueta">← Anterior</span>
                 <span class="paso-titulo">{{ a.titulo }}</span>
               </a>
@@ -172,7 +190,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
               <span></span>
             }
             @if (d.siguiente; as s) {
-              <a class="boton-principal siguiente" [routerLink]="['/clases', s.id]">
+              <a class="boton-principal siguiente" [routerLink]="enlaces.clase(s.id)">
                 <span>
                   <span class="etiqueta">{{ d.siguienteEsOtroCurso ? 'Siguiente curso' : 'Siguiente clase' }}</span>
                   <span class="paso-titulo">{{ s.titulo }}</span>
@@ -180,10 +198,10 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
                 <span class="flecha" aria-hidden="true">→</span>
               </a>
             } @else {
-              <a class="boton-principal siguiente" [routerLink]="['/instrumentos', d.instrumento.slug]">
+              <a class="boton-principal siguiente" [routerLink]="enlaces.instrumento(d.instrumento.slug)">
                 <span>
                   <span class="etiqueta">Has llegado al final</span>
-                  <span class="paso-titulo">Volver a {{ d.instrumento.nombre }}</span>
+                  <span class="paso-titulo">{{ enlaces.modo === 'vista-previa' ? 'Volver a mis cursos' : 'Volver a ' + d.instrumento.nombre }}</span>
                 </span>
               </a>
             }
@@ -578,6 +596,8 @@ export class ClasePagina {
   readonly id = input.required<string>();
 
   private readonly repo = inject(CatalogoRepositorio);
+  /** sitio público, módulo del estudiante o vista previa del profesor */
+  protected readonly enlaces = inject(ENLACES);
   private readonly aprendizaje = inject(AprendizajeApi);
   private readonly sesion = inject(Sesion);
   private readonly tema = inject(TemaService);

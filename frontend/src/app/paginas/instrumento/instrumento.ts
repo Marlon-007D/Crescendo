@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { cargaPorParametro, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
+import { ENLACES } from '../../datos/enlaces';
 import { Curso } from '../../datos/modelos';
 import { Sesion } from '../../sesion/sesion';
 import { TemaService } from '../../tema.service';
@@ -19,7 +20,7 @@ import { FotoInstrumento } from '../foto-instrumento';
     <section class="pagina">
       <nav class="migas" aria-label="Ruta">
         <ol>
-          <li><a routerLink="/instrumentos">Instrumentos</a></li>
+          <li><a [routerLink]="enlaces.catalogo">{{ enlaces.modo === 'estudiante' ? 'Explorar' : 'Instrumentos' }}</a></li>
           @if (datos(); as d) {
             <li><span aria-current="page">{{ d.nombre }}</span></li>
           }
@@ -30,7 +31,7 @@ import { FotoInstrumento } from '../foto-instrumento';
         <app-estado-carga [estado]="e" que="este instrumento" forma="instrumento" [esTitulo]="true" (reintentar)="carga.reintentar()" />
       } @else if (carga().estado === 'no-existe') {
         <h1 class="titulo-seccion espacio">No encontramos ese instrumento</h1>
-        <p><a class="boton-principal" routerLink="/instrumentos">Ver todos los instrumentos</a></p>
+        <p><a class="boton-principal" [routerLink]="enlaces.catalogo">Ver todos los instrumentos</a></p>
       }
 
       @if (datos(); as d) {
@@ -59,7 +60,7 @@ import { FotoInstrumento } from '../foto-instrumento';
               <ol class="clases">
                 @for (k of c.clases; track k.id; let i = $index) {
                   <li>
-                    <a class="clase" [routerLink]="['/clases', k.id]">
+                    <a class="clase" [routerLink]="enlaces.clase(k.id)">
                       <span class="num" aria-hidden="true">{{ i + 1 }}</span>
                       <span class="clase-titulo">{{ k.titulo }}</span>
                       <span class="clase-meta texto-suave">
@@ -243,6 +244,7 @@ export class InstrumentoPagina {
   readonly slug = input.required<string>();
 
   private readonly repo = inject(CatalogoRepositorio);
+  protected readonly enlaces = inject(ENLACES);
   private readonly sesion = inject(Sesion);
   /** Sin sesión se avisa de qué clases son abiertas (la primera de cada curso) y cuáles piden cuenta. */
   protected readonly conSesion = computed(() => this.sesion.estado() === 'con-sesion');

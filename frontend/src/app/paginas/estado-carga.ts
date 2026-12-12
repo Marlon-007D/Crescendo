@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { inicioDelMarco } from '../datos/enlaces';
 
 /** Forma del esqueleto: se parece a lo que va a aparecer, para que la página no salte. */
 export type FormaEsqueleto = 'tarjetas' | 'instrumento' | 'clase';
@@ -49,7 +50,7 @@ export type FormaEsqueleto = 'tarjetas' | 'instrumento' | 'clase';
         <p class="texto-suave">El servidor no responde. Comprueba tu conexión y vuelve a intentarlo.</p>
         <div class="acciones">
           <button type="button" class="boton-principal" (click)="alReintentar()">Reintentar</button>
-          <a class="secundario" routerLink="/">Volver a la portada</a>
+          <a class="secundario" [routerLink]="inicio.ruta">{{ inicio.texto }}</a>
         </div>
       </div>
     }
@@ -254,6 +255,8 @@ export class EstadoCarga {
   readonly reintentar = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** la portada en el sitio público; el inicio del módulo dentro de la aplicación */
+  protected readonly inicio = inicioDelMarco();
 
   protected alReintentar(): void {
     // el botón desaparece al volver a cargar: el foco se queda en este bloque, no en <body>

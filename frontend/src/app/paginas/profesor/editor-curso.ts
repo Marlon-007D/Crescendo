@@ -14,7 +14,7 @@ import {
 type Panel = { id: string; modo: 'datos' | 'material' };
 
 /**
- * /profesor/cursos/:id (guarda soloProfesor). Las clases del curso (alta, edición, borrado, orden con los
+ * /profesor/cursos/:id (módulo del profesor; un ADMIN también puede editar cualquiera). Las clases del curso (alta, edición, borrado, orden con los
  * botones Subir y Bajar o arrastrando, material), los datos del curso, la vista previa y publicar o
  * despublicar con confirmación. Cada cambio devuelve el curso entero y la pantalla se pinta con él.
  */
@@ -27,7 +27,7 @@ type Panel = { id: string; modo: 'datos' | 'material' };
     <section class="pagina editor">
       <nav class="migas" aria-label="Ruta">
         <ol>
-          <li><a routerLink="/profesor">Mis cursos</a></li>
+          <li><a routerLink="/profesor/cursos">Mis cursos</a></li>
           <li><span aria-current="page">{{ curso()?.titulo ?? 'Curso' }}</span></li>
         </ol>
       </nav>
@@ -43,7 +43,7 @@ type Panel = { id: string; modo: 'datos' | 'material' };
         <p class="aviso" role="alert"><span class="marca" aria-hidden="true">!</span><span>{{ e }}</span></p>
         <div class="botones">
           <button type="button" class="boton-secundario" (click)="cargar()">Reintentar</button>
-          <a class="boton-secundario enlace-boton" routerLink="/profesor">Volver a mis cursos</a>
+          <a class="boton-secundario enlace-boton" routerLink="/profesor/cursos">Volver a mis cursos</a>
         </div>
       }
 
@@ -70,7 +70,7 @@ type Panel = { id: string; modo: 'datos' | 'material' };
           </div>
           <div class="acciones-curso">
             @if (c.clases.length > 0) {
-              <a class="boton-secundario enlace-boton" [routerLink]="['/clases', c.clases[0].id]">
+              <a class="boton-secundario enlace-boton" [routerLink]="['/profesor/clases', c.clases[0].id]">
                 {{ c.estado === 'PUBLICADO' ? 'Ver como estudiante' : 'Vista previa' }}
               </a>
             }
@@ -138,7 +138,7 @@ type Panel = { id: string; modo: 'datos' | 'material' };
                             (click)="alternarPanel(k, 'material')">
                       Material<span class="sr-only"> de «{{ k.titulo }}»</span>
                     </button>
-                    <a class="accion" [routerLink]="['/clases', k.id]">Ver<span class="sr-only"> «{{ k.titulo }}»</span></a>
+                    <a class="accion" [routerLink]="['/profesor/clases', k.id]">Ver<span class="sr-only"> «{{ k.titulo }}»</span></a>
                     <button type="button" class="accion peligro" [id]="'borrar-' + k.id" (click)="pedirBorrarClase(c, k, $event)">
                       Borrar<span class="sr-only"> «{{ k.titulo }}»</span>
                     </button>
@@ -580,7 +580,7 @@ export class EditorCurso {
         peligro: true,
         accion: async () => {
           await this.api.borrarCurso(c.id);
-          await this.router.navigate(['/profesor'], { state: { aviso: `Curso «${c.titulo}» borrado.` } });
+          await this.router.navigate(['/profesor/cursos'], { state: { aviso: `Curso «${c.titulo}» borrado.` } });
         },
       },
       ev,

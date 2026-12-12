@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AprendizajeApi, MiAprendizajeDatos } from '../../datos/aprendizaje-api';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
 
 /**
- * /mi-aprendizaje: la pantalla de inicio del ESTUDIANTE (guarda soloEstudiante). El botón grande lleva a la
- * próxima clase del curso que estaba siguiendo; debajo, cada curso iniciado con su avance. Sin progreso,
- * una invitación a elegir instrumento.
+ * Módulo del estudiante. Dos vistas (data.vista de la ruta):
+ * - /estudiante (Inicio): el botón grande lleva a la próxima clase del curso que estaba siguiendo y, debajo,
+ *   el avance de los cursos que tiene a medias.
+ * - /estudiante/cursos (Mis cursos): todos los que ha empezado, también los terminados.
+ * Sin progreso, una invitación a explorar los instrumentos.
  */
 @Component({
   selector: 'app-mi-aprendizaje',
@@ -15,9 +17,9 @@ import { leerProblema } from '../cuenta/formulario';
   imports: [RouterLink],
   template: `
     <section class="pagina mi">
-      <p class="etiqueta">Tu espacio</p>
-      <h1 class="titulo-gigante">Mi aprendizaje</h1>
-      @if (nombre(); as n) {
+      <p class="etiqueta">{{ vista() === 'inicio' ? 'Tu espacio' : 'Mi aprendizaje' }}</p>
+      <h1 class="titulo-gigante">{{ vista() === 'inicio' ? 'Mi aprendizaje' : 'Mis cursos' }}</h1>
+      @if (vista() === 'inicio' && nombre(); as n) {
         <p class="saludo">Hola, {{ n }}.</p>
       }
 
@@ -30,8 +32,8 @@ import { leerProblema } from '../cuenta/formulario';
         </div>
         <button type="button" class="boton-borde" (click)="cargar()">Reintentar</button>
       } @else if (datos(); as d) {
-        @if (d.continuar; as c) {
-          <a class="continuar" [routerLink]="['/clases', c.claseId]">
+        @if (vista() === 'inicio' && d.continuar; as c) {
+          <a class="continuar" [routerLink]="['/estudiante/clases', c.claseId]">
             <span class="continuar-texto">
               <span class="etiqueta">Continuar donde lo dejaste</span>
               <span class="continuar-clase">{{ c.titulo }}</span>
@@ -45,12 +47,17 @@ import { leerProblema } from '../cuenta/formulario';
           <div class="vacio superficie">
             <h2 class="vacio-titulo">Aún no has empezado ningún curso</h2>
             <p>Elige un instrumento, abre su primera clase y márcala como vista cuando la termines: aquí verás tu avance.</p>
-            <a class="boton-principal" routerLink="/instrumentos">Elegir instrumento</a>
+            <a class="boton-principal" routerLink="/estudiante/explorar">Elegir instrumento</a>
           </div>
         } @else {
-          <h2 class="titulo-seccion">Tus cursos</h2>
+          @if (vista() === 'inicio') {
+            <h2 class="titulo-seccion">Tu avance</h2>
+            @if (visibles().length === 0) {
+              <p class="terminados">Has terminado todos los cursos que empezaste. ¡Bien hecho!</p>
+            }
+          }
           <ul class="cursos">
-            @for (c of d.cursos; track c.id) {
+            @for (c of visibles(); track c.id) {
               <li class="curso superficie">
                 <div class="curso-cabecera">
                   <span class="etiqueta texto-suave">{{ c.instrumento.nombre }}</span>
@@ -67,7 +74,7 @@ import { leerProblema } from '../cuenta/formulario';
                 </div>
                 <p class="texto-suave ultima">Última vista: {{ c.ultimaVista.titulo }}</p>
                 @if (c.proxima; as p) {
-                  <a class="siguiente" [routerLink]="['/clases', p.id]">
+                  <a class="siguiente" [routerLink]="['/estudiante/clases', p.id]">
                     <span class="sr-only">Siguiente clase de {{ c.titulo }}: </span>{{ p.titulo }}
                     <span aria-hidden="true">→</span>
                   </a>
@@ -77,7 +84,12 @@ import { leerProblema } from '../cuenta/formulario';
               </li>
             }
           </ul>
-          <p class="mas"><a routerLink="/instrumentos">Ver más instrumentos y cursos</a></p>
+          <p class="mas">
+            @if (vista() === 'inicio' && completados() > 0) {
+              <a routerLink="/estudiante/cursos">Ver todos mis cursos ({{ completados() }} terminados)</a>
+            }
+            <a routerLink="/estudiante/explorar">Explorar más instrumentos y cursos</a>
+          </p>
         }
       }
     </section>
@@ -245,6 +257,15 @@ import { leerProblema } from '../cuenta/formulario';
       margin-top: auto !important;
       font-weight: 700;
     }
+    .terminados {
+      margin: 0;
+      font-weight: 600;
+    }
+    .mas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 28px;
+    }
     .mas a {
       display: inline-flex;
       align-items: center;
@@ -272,10 +293,18 @@ import { leerProblema } from '../cuenta/formulario';
 export class MiAprendizaje {
   private readonly api = inject(AprendizajeApi);
   private readonly sesion = inject(Sesion);
+  /** 'inicio' o 'cursos' (data.vista de la ruta) */
+  readonly vista = input<'inicio' | 'cursos'>('inicio');
   protected readonly nombre = () => this.sesion.usuario()?.nombre ?? null;
   protected readonly datos = signal<MiAprendizajeDatos | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** En Inicio, solo los cursos a medias; en Mis cursos, todos. */
+  protected readonly visibles = computed(() => {
+    const cursos = this.datos()?.cursos ?? [];
+    return this.vista() === 'inicio' ? cursos.filter((c) => !c.completado) : cursos;
+  });
+  protected readonly completados = computed(() => (this.datos()?.cursos ?? []).filter((c) => c.completado).length);
 
   constructor() {
     void this.cargar();

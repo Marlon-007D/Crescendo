@@ -2,20 +2,10 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
-import { AdminCursos } from './admin-cursos';
-import { AdminResumen } from './admin-resumen';
 import { Rol, Sesion } from '../../sesion/sesion';
 import { leerProblema, valor } from '../cuenta/formulario';
 import { AdminApi, CuentaAdmin, NOMBRES_ROL, PaginaCuentas } from './admin-api';
 import { CrearUsuario } from './crear-usuario';
-
-type Pestana = 'resumen' | 'usuarios' | 'cursos';
-const PESTANAS: readonly { id: Pestana; texto: string }[] = [
-  { id: 'resumen', texto: 'Resumen' },
-  { id: 'usuarios', texto: 'Usuarios' },
-  { id: 'cursos', texto: 'Cursos' },
-];
 
 type Accion = { tipo: 'rol'; cuenta: CuentaAdmin; nuevo: Rol } | { tipo: 'estado'; cuenta: CuentaAdmin };
 
@@ -24,49 +14,27 @@ const ROLES: readonly Rol[] = ['ESTUDIANTE', 'PROFESOR', 'ADMIN'];
 const ANCHO_TABLA = '(min-width: 900px)';
 
 /**
- * /admin (guarda soloAdmin), en tres pestañas (patrón ARIA de pestañas: flechas, Inicio y Fin; la elegida
- * queda en ?pestana= para volver a ella): Resumen con las métricas, Usuarios y Cursos (despublicar
- * cualquiera). Usuarios: cuentas con búsqueda, filtro por rol y páginas; cambiar rol y activar o
- * desactivar, siempre con confirmación (diálogo modal). La API aplica las reglas (último ADMIN, no
+ * /admin/usuarios (módulo de administración): cuentas con búsqueda, filtro por rol y páginas; crear, cambiar
+ * rol y activar o desactivar, siempre con confirmación (diálogo modal). La API aplica las reglas (último ADMIN, no
  * tocarse a sí mismo) y cierra las sesiones de la cuenta cambiada; aquí se explica antes y después.
  */
 @Component({
   selector: 'app-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CrearUsuario, NgTemplateOutlet, AdminResumen, AdminCursos],
+  imports: [CrearUsuario, NgTemplateOutlet],
   styleUrls: ['../cuenta/cuenta.css', './admin.css'],
   template: `
     <section class="pagina admin">
       <div class="cabeza">
         <div>
-          <p class="etiqueta">Panel</p>
-          <h1 class="titulo-gigante">Administración</h1>
+          <p class="etiqueta">Administración</p>
+          <h1 class="titulo-gigante">Usuarios</h1>
         </div>
-        @if (pestana() === 'usuarios' && !creando()) {
+        @if (!creando()) {
           <button #botonCrear type="button" class="boton-principal" (click)="abrirCrear()">Crear usuario</button>
         }
       </div>
 
-      <div class="pestanas" role="tablist" aria-label="Secciones de administración">
-        @for (p of pestanas; track p.id) {
-          <button type="button" role="tab" class="pestana" [id]="'pestana-' + p.id" [attr.aria-selected]="pestana() === p.id"
-                  [attr.aria-controls]="'panel-' + p.id" [tabindex]="pestana() === p.id ? 0 : -1"
-                  (click)="elegir(p.id)" (keydown)="teclaPestana($event)">{{ p.texto }}</button>
-        }
-      </div>
-
-      @if (pestana() === 'resumen') {
-        <div class="panel-pestana" role="tabpanel" id="panel-resumen" aria-labelledby="pestana-resumen">
-          <app-admin-resumen />
-        </div>
-      }
-      @if (pestana() === 'cursos') {
-        <div class="panel-pestana" role="tabpanel" id="panel-cursos" aria-labelledby="pestana-cursos">
-          <app-admin-cursos />
-        </div>
-      }
-
-      <div class="panel-pestana" role="tabpanel" id="panel-usuarios" aria-labelledby="pestana-usuarios" [hidden]="pestana() !== 'usuarios'">
       <p #anuncioEl class="anuncio" role="status" tabindex="-1" [hidden]="!anuncio()">
         <span class="ok" aria-hidden="true">✓</span><span>{{ anuncio() }}</span>
       </p>
@@ -165,7 +133,6 @@ const ANCHO_TABLA = '(min-width: 900px)';
           </div>
         }
       </div>
-      </div>
 
       <ng-template #acciones let-u>
         @if (esYo(u)) {
@@ -243,10 +210,6 @@ export class Admin {
   private readonly resumenEl = viewChild<ElementRef<HTMLElement>>('resumenEl');
   private readonly formCrear = viewChild<CrearUsuario>('formCrear');
 
-  private readonly router = inject(Router);
-  private readonly ruta = inject(ActivatedRoute);
-  protected readonly pestanas = PESTANAS;
-  protected readonly pestana = signal<Pestana>(this.leerPestana());
 
   protected readonly roles = ROLES;
   protected readonly nombres = NOMBRES_ROL;
@@ -282,27 +245,6 @@ export class Admin {
       clearTimeout(this.espera);
     });
     void this.cargar();
-  }
-
-  private leerPestana(): Pestana {
-    const p = this.ruta.snapshot.queryParamMap.get('pestana');
-    return PESTANAS.some((x) => x.id === p) ? (p as Pestana) : 'resumen';
-  }
-
-  protected elegir(p: Pestana): void {
-    this.pestana.set(p);
-    void this.router.navigate([], { queryParams: { pestana: p === 'resumen' ? null : p }, replaceUrl: true });
-  }
-
-  /** Flechas izquierda y derecha, Inicio y Fin: cambian de pestaña y llevan el foco a la nueva. */
-  protected teclaPestana(ev: KeyboardEvent): void {
-    const i = PESTANAS.findIndex((x) => x.id === this.pestana());
-    const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: PESTANAS.length - 1 }[ev.key];
-    if (destino === undefined) return;
-    ev.preventDefault();
-    const p = PESTANAS[(destino + PESTANAS.length) % PESTANAS.length].id;
-    this.elegir(p);
-    afterNextRender(() => document.getElementById(`pestana-${p}`)?.focus(), { injector: this.injector });
   }
 
   async cargar(): Promise<void> {

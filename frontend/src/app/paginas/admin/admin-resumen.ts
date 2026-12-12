@@ -1,16 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { leerProblema } from '../cuenta/formulario';
 import { AdminApi, ResumenAdmin } from './admin-api';
 
 /**
- * Pestaña "Resumen" de /admin: tarjetas con los totales y los registros de las últimas 8 semanas (barras de
+ * /admin (Resumen, inicio del módulo de administración): tarjetas con los totales y los registros de las últimas 8 semanas (barras de
  * una sola serie con su valor al pasar o enfocar, y la misma información en una tabla).
  */
 @Component({
   selector: 'app-admin-resumen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: '../cuenta/cuenta.css',
+  imports: [RouterLink],
+  styleUrls: ['../cuenta/cuenta.css', './admin.css'],
   template: `
+    <section class="pagina admin">
+    <div class="cabeza">
+      <div>
+        <p class="etiqueta">Administración</p>
+        <h1 class="titulo-gigante">Resumen</h1>
+      </div>
+    </div>
     @if (error(); as e) {
       <p class="aviso" role="alert"><span class="marca" aria-hidden="true">!</span><span>{{ e }}</span></p>
       <button type="button" class="boton-secundario" (click)="cargar()">Reintentar</button>
@@ -24,6 +33,7 @@ import { AdminApi, ResumenAdmin } from './admin-api';
           <li class="tarjeta superficie"><span class="cifra">{{ d.usuarios.desactivadas }}</span><span class="nombre">Desactivadas</span></li>
         </ul>
         <p class="nota fuera">Por rol, solo cuentas activas.</p>
+        <a class="ir" routerLink="/admin/usuarios">Gestionar usuarios <span aria-hidden="true">→</span></a>
       </div>
 
       <div class="grupo">
@@ -35,6 +45,7 @@ import { AdminApi, ResumenAdmin } from './admin-api';
           <li class="tarjeta superficie"><span class="cifra">{{ d.clasesVistas30Dias }}</span><span class="nombre">Clases vistas en 30 días</span></li>
         </ul>
         <p class="nota fuera">{{ d.clases }} clases en total. «Vistas» cuenta cada clase marcada como vista por un estudiante.</p>
+        <a class="ir" routerLink="/admin/cursos">Revisar cursos <span aria-hidden="true">→</span></a>
       </div>
 
       <div class="grupo superficie grafico">
@@ -70,6 +81,7 @@ import { AdminApi, ResumenAdmin } from './admin-api';
       <div class="esqueleto" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
       <p class="sr-only" role="status">Cargando el resumen…</p>
     }
+    </section>
   `,
   styles: `
     :host {
@@ -93,6 +105,16 @@ import { AdminApi, ResumenAdmin } from './admin-api';
     /* sobre el fondo de la página (no en una tarjeta): el texto del tema, algo atenuado */
     .nota.fuera {
       opacity: 0.85;
+    }
+    .ir {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      color: inherit;
+      font-weight: 700;
+      text-underline-offset: 4px;
     }
     .tarjetas {
       display: grid;

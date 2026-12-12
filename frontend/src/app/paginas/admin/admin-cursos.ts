@@ -6,15 +6,22 @@ import { CursoFila, NOMBRES_ACCESO, NOMBRES_ESTADO } from '../profesor/profesor-
 import { AdminApi } from './admin-api';
 
 /**
- * Pestaña "Cursos" de /admin: todos los cursos (de cualquier docente y estado) con su profesor, y
+ * /admin/cursos: todos los cursos (de cualquier docente y estado) con su profesor, y
  * despublicar cualquiera con confirmación. Solo el nombre del profesor: ningún otro dato personal.
  */
 @Component({
   selector: 'app-admin-cursos',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Confirmar],
-  styleUrls: ['../cuenta/cuenta.css', '../profesor/profesor.css'],
+  styleUrls: ['../cuenta/cuenta.css', '../profesor/profesor.css', './admin.css'],
   template: `
+    <section class="pagina admin">
+    <div class="cabeza">
+      <div>
+        <p class="etiqueta">Administración</p>
+        <h1 class="titulo-gigante">Cursos</h1>
+      </div>
+    </div>
     <p #anuncioEl class="anuncio" role="status" tabindex="-1" [hidden]="!anuncio()">
       <span class="ok" aria-hidden="true">✓</span><span>{{ anuncio() }}</span>
     </p>
@@ -41,7 +48,7 @@ import { AdminApi } from './admin-api';
               </p>
               <div class="acciones">
                 @if (c.estado === 'PUBLICADO') {
-                  <a class="accion" [routerLink]="['/instrumentos', c.instrumento.slug]">Ver en el catálogo<span class="sr-only">: {{ c.titulo }}</span></a>
+                  <a class="accion" [routerLink]="['/profesor/cursos', c.id]">Ver en el área de profesor<span class="sr-only">: {{ c.titulo }}</span></a>
                   <button type="button" class="accion peligro" [id]="'despublicar-' + c.id" (click)="pedirDespublicar(c, $event)">
                     Despublicar<span class="sr-only"> {{ c.titulo }}</span>
                   </button>
@@ -58,6 +65,7 @@ import { AdminApi } from './admin-api';
       <p class="sr-only" role="status">Cargando los cursos…</p>
     }
     <app-confirmar #confirmar />
+    </section>
   `,
   styles: `
     :host {

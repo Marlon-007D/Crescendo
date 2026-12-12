@@ -6,7 +6,7 @@ import { FormCurso } from './form-curso';
 import { CursoFila, DatosCurso, NOMBRES_ACCESO, NOMBRES_ESTADO, ProfesorApi } from './profesor-api';
 
 /**
- * /profesor (guarda soloProfesor): la pantalla de inicio del docente. Sus cursos con estado (borrador o
+ * /profesor/cursos (módulo del profesor; un ADMIN ve aquí solo los suyos): sus cursos con estado (borrador o
  * publicado) y el alta de uno nuevo, que lleva directo a su editor para añadirle clases.
  */
 @Component({

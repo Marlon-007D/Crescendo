@@ -15,7 +15,9 @@ import { Sesion } from '../sesion/sesion';
           <p class="etiqueta">Aprender</p>
           <ul>
             <li><a routerLink="/instrumentos">Instrumentos</a></li>
-            <li><a routerLink="/mi-aprendizaje">Mi aprendizaje</a></li>
+            @if (!conSesion()) {
+              <li><a routerLink="/mi-aprendizaje">Mi aprendizaje</a></li>
+            }
           </ul>
         </nav>
         <nav aria-label="Cuenta">
@@ -23,6 +25,7 @@ import { Sesion } from '../sesion/sesion';
           <ul>
             @if (conSesion()) {
               <li><a routerLink="/mi-aprendizaje">Mi aprendizaje</a></li>
+              <li><a routerLink="/mi-cuenta">Mi cuenta</a></li>
             } @else {
               <li><a routerLink="/ingresar">Ingresar</a></li>
               <li><a routerLink="/registro">Registro</a></li>

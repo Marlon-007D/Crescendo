@@ -17,7 +17,8 @@ import { VarianteBarra } from './variante-barra';
  * un velo que solo cierra: no llega a la tarjeta, enlace o botón que hay debajo.
  *
  * Con sesión, "Ingresar" y el botón de la lista de espera se cambian por el nombre de la persona, que
- * abre un menú (también de divulgación) con "Mi aprendizaje" y "Salir"; en celular y tableta esas
+ * abre un menú (también de divulgación) con "Mi aprendizaje", "Mi cuenta", "Administración" (solo ADMIN)
+ * y "Salir"; en celular y tableta esas
  * opciones van directamente en el panel. Mientras se comprueba la sesión al cargar, ese hueco se
  * reserva vacío: no aparece "Ingresar" para luego cambiar.
  */
@@ -72,6 +73,12 @@ import { VarianteBarra } from './variante-barra';
                     </p>
                     <a class="opcion" routerLink="/mi-aprendizaje" routerLinkActive="activo"
                        ariaCurrentWhenActive="page">Mi aprendizaje</a>
+                    <a class="opcion" routerLink="/mi-cuenta" routerLinkActive="activo"
+                       ariaCurrentWhenActive="page">Mi cuenta</a>
+                    @if (usuario()?.rol === 'ADMIN') {
+                      <a class="opcion" routerLink="/admin" routerLinkActive="activo"
+                         ariaCurrentWhenActive="page">Administración</a>
+                    }
                     <button type="button" class="opcion" (click)="salir()">Salir</button>
                   </div>
                 </div>

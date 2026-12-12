@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { precargarFotoPortada } from './portada/precarga';
-import { conSesion, sinSesion, soloAdmin } from './sesion/guardas';
+import { conSesion, sinSesion, soloAdmin, soloEstudiante, soloProfesor } from './sesion/guardas';
 
 /** Todas las pantallas se cargan bajo demanda (lazy). La barra y el pie viven en App. */
 export const routes: Routes = [
@@ -47,12 +47,27 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
   },
   {
-    // con sesión: sin ella lleva a /ingresar y vuelve aquí después
+    // inicio del ESTUDIANTE: sin sesión lleva a /ingresar y vuelve aquí; con otro rol, a /acceso-denegado
     path: 'mi-aprendizaje',
     title: 'Mi aprendizaje · Da Capo',
-    canActivate: [conSesion],
+    canActivate: [soloEstudiante],
     data: { protegida: true },
     loadComponent: () => import('./paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
+  },
+  {
+    // inicio del PROFESOR
+    path: 'profesor',
+    title: 'Mis cursos · Da Capo',
+    canActivate: [soloProfesor],
+    data: { protegida: true },
+    loadComponent: () => import('./paginas/profesor/mis-cursos').then((m) => m.MisCursos),
+  },
+  {
+    // el título lo pone el editor con el del curso
+    path: 'profesor/cursos/:id',
+    canActivate: [soloProfesor],
+    data: { protegida: true },
+    loadComponent: () => import('./paginas/profesor/editor-curso').then((m) => m.EditorCurso),
   },
   {
     path: 'mi-cuenta',
@@ -62,7 +77,7 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta),
   },
   {
-    // solo ADMIN; otro rol va a /acceso-denegado sin llamar a la API
+    // inicio del ADMIN; otro rol va a /acceso-denegado sin llamar a la API
     path: 'admin',
     title: 'Administración · Da Capo',
     canActivate: [soloAdmin],

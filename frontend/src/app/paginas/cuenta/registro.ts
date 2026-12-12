@@ -181,7 +181,7 @@ export class Registro {
     this.correoEnUso.set(false);
     try {
       await this.sesion.registrar({ nombre: this.nombre().trim(), correo: this.correo().trim(), clave: this.clave() });
-      await this.router.navigateByUrl(destinoSeguro(this.volver()));
+      await this.router.navigateByUrl(destinoSeguro(this.volver(), this.sesion.usuario()?.rol));
     } catch (e) {
       const p = leerProblema(e);
       if (p.estado === 409) {

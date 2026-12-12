@@ -268,9 +268,20 @@ function ponerPista(si: boolean): void {
   }
 }
 
-/** Destino tras ingresar: solo rutas internas ("/algo"), nunca "//otro-sitio" ni las de cuenta. */
-export function destinoSeguro(volver: unknown): string {
-  if (typeof volver !== 'string' || !/^\/(?![/\\])/.test(volver)) return '/mi-aprendizaje';
-  if (/^\/(ingresar|registro)(?:[/?#]|$)/.test(volver)) return '/mi-aprendizaje';
+/** La pantalla de inicio de cada rol (y el texto de su enlace en la barra y el pie). */
+export const INICIO_DE: Record<Rol, { ruta: string; texto: string }> = {
+  ESTUDIANTE: { ruta: '/mi-aprendizaje', texto: 'Mi aprendizaje' },
+  PROFESOR: { ruta: '/profesor', texto: 'Mis cursos' },
+  ADMIN: { ruta: '/admin', texto: 'Administración' },
+};
+
+/**
+ * Destino tras ingresar: la ruta de ?volver si es interna ("/algo", nunca "//otro-sitio" ni las de cuenta);
+ * si no, la pantalla de inicio del rol.
+ */
+export function destinoSeguro(volver: unknown, rol: Rol | null | undefined): string {
+  const inicio = INICIO_DE[rol ?? 'ESTUDIANTE'].ruta;
+  if (typeof volver !== 'string' || !/^\/(?![/\\])/.test(volver)) return inicio;
+  if (/^\/(ingresar|registro)(?:[/?#]|$)/.test(volver)) return inicio;
   return volver;
 }

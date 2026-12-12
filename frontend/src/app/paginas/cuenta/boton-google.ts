@@ -5,16 +5,19 @@ import { destinoSeguro } from '../../sesion/sesion';
 /** Adónde volver tras Google. Viaja en sessionStorage, no en la URL: Google y el backend no lo ven. */
 const VOLVER = 'dacapo.volver-google';
 
-/** Lee y borra el destino guardado antes de ir a Google (solo rutas internas). */
-export function tomarVolverGoogle(): string {
+/**
+ * Lee y borra el destino guardado antes de ir a Google; null si no había (entonces se va a la pantalla de
+ * inicio del rol, que aún no se conoce). Quien lo use lo pasa por destinoSeguro.
+ */
+export function tomarVolverGoogle(): string | null {
   let volver: string | null = null;
   try {
     volver = sessionStorage.getItem(VOLVER);
     sessionStorage.removeItem(VOLVER);
   } catch {
-    // almacenamiento bloqueado: se vuelve a /mi-aprendizaje
+    // almacenamiento bloqueado: se irá a la pantalla de inicio del rol
   }
-  return destinoSeguro(volver);
+  return volver;
 }
 
 /**
@@ -100,9 +103,12 @@ export class BotonGoogle {
 
   protected recordar(): void {
     try {
-      sessionStorage.setItem(VOLVER, destinoSeguro(this.volver()));
+      // solo una ruta interna válida; sin ?volver no se guarda nada y se irá al inicio del rol
+      const volver = this.volver();
+      if (volver && destinoSeguro(volver, null) === volver) sessionStorage.setItem(VOLVER, volver);
+      else sessionStorage.removeItem(VOLVER);
     } catch {
-      // sin almacenamiento: al volver se irá a /mi-aprendizaje
+      // sin almacenamiento: al volver se irá a la pantalla de inicio del rol
     }
   }
 }

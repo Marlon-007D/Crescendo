@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Sesion } from '../../sesion/sesion';
+import { Sesion, destinoSeguro } from '../../sesion/sesion';
 import { tomarVolverGoogle } from './boton-google';
 
 /**
@@ -30,9 +30,9 @@ export class GoogleListo implements OnInit {
   async ngOnInit(): Promise<void> {
     const volver = tomarVolverGoogle();
     const dentro = await this.sesion.entrarTrasGoogle();
-    if (dentro) await this.router.navigateByUrl(volver, { replaceUrl: true });
+    if (dentro) await this.router.navigateByUrl(destinoSeguro(volver, this.sesion.usuario()?.rol), { replaceUrl: true });
     else {
-      const params = { error: 'google', volver: volver === '/mi-aprendizaje' ? null : volver };
+      const params = { error: 'google', volver: volver && destinoSeguro(volver, null) === volver ? volver : null };
       await this.router.navigate(['/ingresar'], { queryParams: params, replaceUrl: true });
     }
   }

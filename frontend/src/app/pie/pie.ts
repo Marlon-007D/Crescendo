@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BarraSobre } from '../barra/variante-barra';
-import { Sesion } from '../sesion/sesion';
+import { INICIO_DE, Sesion } from '../sesion/sesion';
 
 /** Pie persistente: bosque-profundo fijo (no cambia con el tema), como pide el plan. */
 @Component({
@@ -24,7 +24,10 @@ import { Sesion } from '../sesion/sesion';
           <p class="etiqueta">Cuenta</p>
           <ul>
             @if (conSesion()) {
-              <li><a routerLink="/mi-aprendizaje">Mi aprendizaje</a></li>
+              <!-- la zona de su rol, una sola vez -->
+              @if (inicio(); as i) {
+                <li><a [routerLink]="i.ruta">{{ i.texto }}</a></li>
+              }
               <li><a routerLink="/mi-cuenta">Mi cuenta</a></li>
             } @else {
               <li><a routerLink="/ingresar">Ingresar</a></li>
@@ -116,4 +119,8 @@ import { Sesion } from '../sesion/sesion';
 export class Pie {
   private readonly sesion = inject(Sesion);
   protected readonly conSesion = () => this.sesion.estado() === 'con-sesion';
+  protected readonly inicio = () => {
+    const rol = this.sesion.usuario()?.rol;
+    return rol ? INICIO_DE[rol] : null;
+  };
 }

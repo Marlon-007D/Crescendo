@@ -145,7 +145,7 @@ export class Ingresar implements OnInit {
     this.problema.set(null);
     try {
       await this.sesion.ingresar({ correo: this.correo().trim(), clave: this.clave() });
-      await this.router.navigateByUrl(destinoSeguro(this.volver()));
+      await this.router.navigateByUrl(destinoSeguro(this.volver(), this.sesion.usuario()?.rol));
     } catch (e) {
       const p = leerProblema(e);
       if (p.estado === 429 && p.espera) this.bloqueo = { correo, hasta: Date.now() + p.espera * 1000 };

@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { DESTINO_CTA, ENLACES_BARRA, TEXTO_CTA } from '../contenido';
-import { Sesion } from '../sesion/sesion';
+import { INICIO_DE, Sesion } from '../sesion/sesion';
 import { VarianteBarra } from './variante-barra';
 
 /**
@@ -17,8 +17,8 @@ import { VarianteBarra } from './variante-barra';
  * un velo que solo cierra: no llega a la tarjeta, enlace o botón que hay debajo.
  *
  * Con sesión, "Ingresar" y el botón de la lista de espera se cambian por el nombre de la persona, que
- * abre un menú (también de divulgación) con "Mi aprendizaje", "Mi cuenta", "Administración" (solo ADMIN)
- * y "Salir"; en celular y tableta esas
+ * abre un menú (también de divulgación) con la zona de su rol ("Mi aprendizaje" para ESTUDIANTE, "Mis
+ * cursos" para PROFESOR, "Administración" para ADMIN: nadie ve la de otro), "Mi cuenta" y "Salir"; en celular y tableta esas
  * opciones van directamente en el panel. Mientras se comprueba la sesión al cargar, ese hueco se
  * reserva vacío: no aparece "Ingresar" para luego cambiar.
  */
@@ -71,14 +71,13 @@ import { VarianteBarra } from './variante-barra';
                       <span class="quien-nombre">{{ usuario()?.nombre }}</span>
                       <span class="quien-correo">{{ usuario()?.correo }}</span>
                     </p>
-                    <a class="opcion" routerLink="/mi-aprendizaje" routerLinkActive="activo"
-                       ariaCurrentWhenActive="page">Mi aprendizaje</a>
+                    <!-- solo la zona de su rol: Mi aprendizaje, Mis cursos o Administración -->
+                    @if (inicio(); as i) {
+                      <a class="opcion" [routerLink]="i.ruta" routerLinkActive="activo"
+                         ariaCurrentWhenActive="page">{{ i.texto }}</a>
+                    }
                     <a class="opcion" routerLink="/mi-cuenta" routerLinkActive="activo"
                        ariaCurrentWhenActive="page">Mi cuenta</a>
-                    @if (usuario()?.rol === 'ADMIN') {
-                      <a class="opcion" routerLink="/admin" routerLinkActive="activo"
-                         ariaCurrentWhenActive="page">Administración</a>
-                    }
                     <button type="button" class="opcion" (click)="salir()">Salir</button>
                   </div>
                 </div>
@@ -507,6 +506,10 @@ export class Barra {
   private readonly injector = inject(Injector);
   protected readonly estado = this.sesion.estado;
   protected readonly usuario = this.sesion.usuario;
+  protected readonly inicio = computed(() => {
+    const rol = this.usuario()?.rol;
+    return rol ? INICIO_DE[rol] : null;
+  });
   protected readonly inicial = computed(() => ([...(this.usuario()?.nombre.trim() ?? '')][0] ?? '·').toLocaleUpperCase('es'));
   private readonly cuenta = viewChild<ElementRef<HTMLElement>>('cuenta');
   private readonly botonCuenta = viewChild<ElementRef<HTMLButtonElement>>('botonCuenta');

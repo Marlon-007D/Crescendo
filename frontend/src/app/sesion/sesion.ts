@@ -11,6 +11,8 @@ export interface Usuario {
   correo: string;
   nombre: string;
   rol: Rol;
+  /** false en las cuentas creadas con Google: no tienen contraseña */
+  tieneClave: boolean;
 }
 
 /** Respuesta de /api/auth/registro, /ingresar y /renovar. El token de renovación va aparte, en la cookie. */
@@ -100,6 +102,28 @@ export class Sesion {
       if ((await this.comprobacion) !== 'ok' && this._estado() === 'comprobando') this._estado.set('sin-sesion');
     }
     return this._estado() === 'con-sesion';
+  }
+
+  /**
+   * Cambia la contraseña. El backend cierra todas las sesiones de la cuenta y devuelve una nueva (con su
+   * cookie): va dentro del candado, para que ninguna pestaña renueve a la vez con la cookie anterior.
+   * El token se pide antes de entrar en el candado (renovar también lo usa) y viaja aquí mismo: el
+   * interceptor no toca esta petición.
+   */
+  async cambiarClave(datos: { claveActual: string; claveNueva: string }): Promise<void> {
+    const token = await this.tokenParaPeticion();
+    if (!token) throw new HttpErrorResponse({ status: 401 });
+    const r = await this.conCandado(() =>
+      lastValueFrom(
+        this.http
+          .post<SesionApi>(`${this.api}/api/auth/cambiar-clave`, datos, {
+            withCredentials: true,
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          .pipe(timeout(ESPERA_MS)),
+      ),
+    );
+    this.abrir(r);
   }
 
   /** Avisa al backend (revoca la sesión y borra la cookie) y limpia el estado aunque el aviso falle. */

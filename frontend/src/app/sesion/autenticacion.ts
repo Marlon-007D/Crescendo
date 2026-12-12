@@ -4,8 +4,11 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { API_URL } from '../datos/api';
 import { Sesion } from './sesion';
 
-/** Rutas de cuenta que van con la cookie (credenciales) y sin token de acceso. */
-const CUENTA = /\/api\/auth\/(registro|ingresar|renovar|salir)$/;
+/**
+ * Rutas de cuenta que van con la cookie (credenciales) y sin que el interceptor ponga token:
+ * cambiar-clave lleva el suyo, que pone Sesion.cambiarClave (ver allí por qué).
+ */
+const CUENTA = /\/api\/auth\/(registro|ingresar|renovar|salir|cambiar-clave)$/;
 
 /**
  * Añade el token de acceso a las peticiones a /api/*. Si la API responde 401 con sesión, renueva una vez

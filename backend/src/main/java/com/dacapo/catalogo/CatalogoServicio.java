@@ -1,95 +1,138 @@
 package com.dacapo.catalogo;
 
 import com.dacapo.DacapoPropiedades;
+import com.dacapo.catalogo.Contenido.FilaClase;
+import com.dacapo.catalogo.Contenido.FilaCurso;
+import com.dacapo.catalogo.Contenido.FilaInstrumento;
+import com.dacapo.catalogo.Contenido.FilaMaterial;
 import com.dacapo.catalogo.Respuestas.Catalogo;
 import com.dacapo.catalogo.Respuestas.ClaseDto;
 import com.dacapo.catalogo.Respuestas.ClaseEnContexto;
+import com.dacapo.catalogo.Respuestas.ClaseResumen;
 import com.dacapo.catalogo.Respuestas.ClaseVecina;
 import com.dacapo.catalogo.Respuestas.CursoDto;
 import com.dacapo.catalogo.Respuestas.InstrumentoConCursos;
 import com.dacapo.catalogo.Respuestas.InstrumentoDto;
 import com.dacapo.catalogo.Respuestas.MaterialDto;
 import com.dacapo.catalogo.Respuestas.Video;
+import com.dacapo.cuentas.Actores.Actor;
 import com.dacapo.web.NoEncontrado;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lee el catálogo y lo convierte en las respuestas de la API (sin entidades fuera de aquí). */
+/**
+ * El catálogo público, leído de la base: solo cursos publicados. El contenido de cada clase (video y
+ * material) sale solo en {@link #clase}, después de preguntar a {@link PermisoDeContenido}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class CatalogoServicio {
 
-    private final InstrumentoRepositorio instrumentos;
-    private final ClaseRepositorio clases;
+    private final Contenido contenido;
+    private final Progresos progresos;
+    private final PermisoDeContenido permiso;
     private final DacapoPropiedades propiedades;
 
-    CatalogoServicio(InstrumentoRepositorio instrumentos, ClaseRepositorio clases, DacapoPropiedades propiedades) {
-        this.instrumentos = instrumentos;
-        this.clases = clases;
+    CatalogoServicio(Contenido contenido, Progresos progresos, PermisoDeContenido permiso, DacapoPropiedades propiedades) {
+        this.contenido = contenido;
+        this.progresos = progresos;
+        this.permiso = permiso;
         this.propiedades = propiedades;
     }
 
     public Catalogo catalogo() {
-        var lista = instrumentos.findAllByOrderByOrdenAsc().stream().map(CatalogoServicio::conCursos).toList();
+        Map<String, List<FilaCurso>> porInstrumento = contenido.publicados(null).stream()
+                .collect(Collectors.groupingBy(FilaCurso::instrumento, LinkedHashMap::new, Collectors.toList()));
+        Map<String, List<FilaClase>> clases = clasesPorCurso(porInstrumento.values().stream().flatMap(List::stream).toList());
+        var lista = contenido.instrumentos().stream()
+                .map(i -> conCursos(i, porInstrumento.getOrDefault(i.slug(), List.of()), clases))
+                .toList();
         return new Catalogo(propiedades.aviso(), lista);
     }
 
     public InstrumentoConCursos instrumento(String slug) {
-        return instrumentos.findBySlug(slug)
-                .map(CatalogoServicio::conCursos)
+        FilaInstrumento i = contenido.instrumento(slug)
                 .orElseThrow(() -> new NoEncontrado("No existe el instrumento «%s».".formatted(slug)));
+        List<FilaCurso> cursos = contenido.publicados(slug);
+        return conCursos(i, cursos, clasesPorCurso(cursos));
     }
 
     /**
-     * La misma cuenta que hacía el frontend con el JSON: todas las clases del instrumento en orden,
-     * curso tras curso, para saber el número dentro del curso, la anterior y la siguiente.
+     * La clase con su contexto: número dentro del curso, temario, y anterior y siguiente recorriendo los
+     * cursos publicados del instrumento uno tras otro. En la vista previa de un borrador, solo su curso.
      */
-    public ClaseEnContexto clase(String id) {
-        Clase clase = clases.findById(id)
-                .orElseThrow(() -> new NoEncontrado("No existe la clase «%s».".formatted(id)));
-        Curso curso = clase.getCurso();
-        Instrumento instrumento = curso.getInstrumento();
+    public ClaseEnContexto clase(String id, Optional<Actor> actor) {
+        FilaClase clase = contenido.clase(id).orElseThrow(() -> new NoEncontrado("No existe la clase «%s».".formatted(id)));
+        FilaCurso curso = contenido.curso(clase.cursoId()).orElseThrow();
+        List<FilaClase> delCurso = contenido.clasesDe(List.of(curso.id()));
+        permiso.exigirVerClase(curso, clase, delCurso.getFirst(), actor);
 
-        List<Clase> todas = instrumento.getCursos().stream().flatMap(c -> c.getClases().stream()).toList();
+        List<FilaCurso> recorrido = curso.publicado() ? contenido.publicados(curso.instrumento()) : List.of(curso);
+        Map<String, List<FilaClase>> clases = clasesPorCurso(recorrido);
+        List<FilaClase> todas = recorrido.stream().flatMap(c -> clases.getOrDefault(c.id(), List.of()).stream()).toList();
         int pos = indice(todas, id);
-        Clase anterior = pos > 0 ? todas.get(pos - 1) : null;
-        Clase siguiente = pos < todas.size() - 1 ? todas.get(pos + 1) : null;
+        FilaClase anterior = pos > 0 ? todas.get(pos - 1) : null;
+        FilaClase siguiente = pos < todas.size() - 1 ? todas.get(pos + 1) : null;
+
+        FilaInstrumento instrumento = contenido.instrumento(curso.instrumento()).orElseThrow();
+        List<MaterialDto> material = contenido.materialesDe(List.of(id)).stream().map(CatalogoServicio::materialDto).toList();
+        List<String> vistas = actor.map(a -> progresos.vistasEn(a.id(), List.of(curso.id()))).orElse(null);
 
         return new ClaseEnContexto(
-                claseDto(clase),
-                indice(curso.getClases(), id) + 1,
-                cursoDto(curso),
-                new InstrumentoDto(instrumento.getSlug(), instrumento.getNombre(), instrumento.getResumen()),
+                new ClaseDto(clase.id(), clase.titulo(), clase.descripcion(), clase.duracionMin(), clase.nivel(curso),
+                        new Video(clase.videoProveedor(), clase.videoId()), material),
+                indice(delCurso, id) + 1,
+                cursoDto(curso, delCurso),
+                new InstrumentoDto(instrumento.slug(), instrumento.nombre(), instrumento.resumen()),
                 vecina(anterior),
                 vecina(siguiente),
-                siguiente != null && !siguiente.getCurso().getId().equals(curso.getId()));
+                siguiente != null && !siguiente.cursoId().equals(curso.id()),
+                curso.publicado() ? null : Boolean.TRUE,
+                vistas);
     }
 
-    private static int indice(List<Clase> lista, String id) {
-        for (int i = 0; i < lista.size(); i++) {
-            if (lista.get(i).getId().equals(id)) return i;
+    // --- ayudas -----------------------------------------------------------------------------------
+
+    /** Las clases de esos cursos agrupadas por curso, en su orden. */
+    Map<String, List<FilaClase>> clasesPorCurso(List<FilaCurso> cursos) {
+        return contenido.clasesDe(cursos.stream().map(FilaCurso::id).toList()).stream()
+                .collect(Collectors.groupingBy(FilaClase::cursoId, LinkedHashMap::new, Collectors.toList()));
+    }
+
+    /** Un curso publicado sin clases no se lista (no habría nada que ver). */
+    private static InstrumentoConCursos conCursos(FilaInstrumento i, List<FilaCurso> cursos, Map<String, List<FilaClase>> clases) {
+        List<CursoDto> lista = new ArrayList<>();
+        for (FilaCurso c : cursos) {
+            List<FilaClase> suyas = clases.getOrDefault(c.id(), List.of());
+            if (!suyas.isEmpty()) lista.add(cursoDto(c, suyas));
         }
-        throw new IllegalStateException("La clase " + id + " no está en su propio curso");
+        return new InstrumentoConCursos(i.slug(), i.nombre(), i.resumen(), lista);
     }
 
-    private static ClaseVecina vecina(Clase c) {
-        return c == null ? null : new ClaseVecina(c.getId(), c.getTitulo());
+    static CursoDto cursoDto(FilaCurso c, List<FilaClase> clases) {
+        Function<FilaClase, ClaseResumen> resumen = k -> new ClaseResumen(k.id(), k.titulo(), k.duracionMin(), k.nivel(c));
+        return new CursoDto(c.id(), c.titulo(), c.nivel(), c.descripcion(), clases.stream().map(resumen).toList());
     }
 
-    private static InstrumentoConCursos conCursos(Instrumento i) {
-        return new InstrumentoConCursos(i.getSlug(), i.getNombre(), i.getResumen(),
-                i.getCursos().stream().map(CatalogoServicio::cursoDto).toList());
+    static MaterialDto materialDto(FilaMaterial m) {
+        return new MaterialDto(m.titulo(), m.tipo(), m.descripcion(), m.url());
     }
 
-    private static CursoDto cursoDto(Curso c) {
-        return new CursoDto(c.getId(), c.getTitulo(), c.getNivel(), c.getDescripcion(),
-                c.getClases().stream().map(CatalogoServicio::claseDto).toList());
+    private static int indice(List<FilaClase> lista, String id) {
+        for (int i = 0; i < lista.size(); i++) {
+            if (lista.get(i).id().equals(id)) return i;
+        }
+        throw new IllegalStateException("La clase " + id + " no está en su propio recorrido");
     }
 
-    private static ClaseDto claseDto(Clase c) {
-        return new ClaseDto(c.getId(), c.getTitulo(), c.getDuracionMin(), c.getNivel(),
-                new Video(c.getVideoProveedor(), c.getVideoId()),
-                c.getMaterial().stream().map(m -> new MaterialDto(m.getTitulo(), m.getTipo(), m.getDescripcion())).toList());
+    private static ClaseVecina vecina(FilaClase c) {
+        return c == null ? null : new ClaseVecina(c.id(), c.titulo());
     }
 }

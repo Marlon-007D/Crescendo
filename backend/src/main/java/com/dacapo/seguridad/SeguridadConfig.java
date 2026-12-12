@@ -52,6 +52,7 @@ class SeguridadConfig {
                 // sin credenciales de Google: GoogleNoDisponible devuelve a /ingresar con un aviso
                 .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/profesor/**").hasRole("PROFESOR") // ADMIN incluido (jerarquía)
                 .requestMatchers("/api/auth/yo").hasRole("ESTUDIANTE") // todos los roles lo incluyen (jerarquía)
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o
@@ -113,7 +114,7 @@ class SeguridadConfig {
         if (origenes.isEmpty()) return fuente; // sin orígenes: ninguna web de otro origen puede usar la API
         var c = new CorsConfiguration();
         c.setAllowedOrigins(origenes);
-        c.setAllowedMethods(List.of("GET", "HEAD", "POST", "PATCH", "OPTIONS"));
+        c.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         c.setExposedHeaders(List.of("Retry-After"));
         c.setAllowCredentials(true);

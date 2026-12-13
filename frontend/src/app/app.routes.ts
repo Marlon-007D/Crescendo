@@ -4,7 +4,8 @@ import { claseEnModulo, portada, sinSesion } from './sesion/guardas';
 
 /**
  * Dos marcos, ambos en diferido:
- * - El público (barra y pie) para visitantes: portada, catálogo, primera clase, ingresar, registro y 404.
+ * - El público (barra y pie) para visitantes: portada, catálogo, primera clase, planes, profesores, recursos,
+ *   ayuda, ingresar, registro y 404.
  * - El de la aplicación, uno por módulo (estudiante, profesor, admin) con su guarda de rol y su menú.
  *   Ninguno descarga el código del otro (ver modulos/modulo.ts).
  */
@@ -71,6 +72,13 @@ export const routes: Routes = [
         path: 'auth/google/listo',
         title: 'Entrando · Da Capo',
         loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
+      },
+      {
+        // Páginas informativas (planes, profesores, recursos, ayuda): un solo grupo en diferido.
+        // Para visitantes, como la portada: con sesión llevan al módulo del rol (salvo viendo el sitio público).
+        path: '',
+        canActivate: [portada],
+        loadChildren: () => import('./paginas/sitio/sitio.routes').then((m) => m.RUTAS_SITIO),
       },
       {
         path: '**',

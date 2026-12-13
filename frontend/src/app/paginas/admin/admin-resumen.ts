@@ -1,122 +1,136 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { leerProblema } from '../cuenta/formulario';
 import { AdminApi, ResumenAdmin } from './admin-api';
+import { GraficoSemanas } from './grafico-semanas';
+
+interface Parte {
+  nombre: string;
+  cantidad: number;
+}
 
 /**
- * /admin (Resumen, inicio del módulo de administración): tarjetas con los totales y los registros de las últimas 8 semanas (barras de
- * una sola serie con su valor al pasar o enfocar, y la misma información en una tabla).
+ * /admin (Resumen, inicio del módulo de administración): el negocio y las cuentas, no el contenido.
+ * Cuentas (total, activas y desactivadas, por rol y por forma de entrar), altas recientes, altas y sesiones
+ * por semana, y el espacio de Ingresos vacío hasta que existan los planes y los pagos: ninguna cifra inventada.
  */
 @Component({
   selector: 'app-admin-resumen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, GraficoSemanas],
   styleUrls: ['../cuenta/cuenta.css', './admin.css'],
   template: `
     <section class="pagina admin">
-    <div class="cabeza">
-      <div>
-        <p class="etiqueta">Administración</p>
-        <h1 class="titulo-gigante">Resumen</h1>
-      </div>
-    </div>
-    @if (error(); as e) {
-      <p class="aviso" role="alert"><span class="marca" aria-hidden="true">!</span><span>{{ e }}</span></p>
-      <button type="button" class="boton-secundario" (click)="cargar()">Reintentar</button>
-    } @else if (datos(); as d) {
-      <div class="grupo">
-        <h2 class="subtitulo">Cuentas</h2>
-        <ul class="tarjetas">
-          <li class="tarjeta superficie"><span class="cifra">{{ d.usuarios.estudiantes }}</span><span class="nombre">Estudiantes</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.usuarios.profesores }}</span><span class="nombre">Docentes</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.usuarios.admins }}</span><span class="nombre">Administración</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.usuarios.desactivadas }}</span><span class="nombre">Desactivadas</span></li>
-        </ul>
-        <p class="nota fuera">Por rol, solo cuentas activas.</p>
-        <a class="ir" routerLink="/admin/usuarios">Gestionar usuarios <span aria-hidden="true">→</span></a>
-      </div>
-
-      <div class="grupo">
-        <h2 class="subtitulo">Contenido y uso</h2>
-        <ul class="tarjetas">
-          <li class="tarjeta superficie"><span class="cifra">{{ d.cursosPublicados }}</span><span class="nombre">Cursos publicados</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.cursosBorrador }}</span><span class="nombre">Cursos en borrador</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.clasesVistas7Dias }}</span><span class="nombre">Clases vistas en 7 días</span></li>
-          <li class="tarjeta superficie"><span class="cifra">{{ d.clasesVistas30Dias }}</span><span class="nombre">Clases vistas en 30 días</span></li>
-        </ul>
-        <p class="nota fuera">{{ d.clases }} clases en total. «Vistas» cuenta cada clase marcada como vista por un estudiante.</p>
-        <a class="ir" routerLink="/admin/cursos">Revisar cursos <span aria-hidden="true">→</span></a>
-      </div>
-
-      <div class="grupo superficie grafico">
-        <h2 class="subtitulo" id="titulo-registros">Nuevos registros por semana</h2>
-        <p class="texto-suave nota">Últimas 8 semanas, de lunes a domingo. {{ totalRegistros() }} en total.</p>
-        <div class="barras" role="img" [attr.aria-label]="descripcion()">
-          @for (s of d.registrosPorSemana; track s.desde; let ultima = $last) {
-            <div class="columna" (mouseenter)="activa.set($index)" (mouseleave)="activa.set(null)">
-              <div class="pista">
-                @if (activa() === $index || ultima) {
-                  <span class="valor" [class.flotante]="activa() === $index">{{ s.registros }}</span>
-                }
-                <span class="barra" [class.cero]="s.registros === 0" [style.height.%]="alto(s.registros)"></span>
-              </div>
-              <span class="semana">{{ corta(s.desde) }}</span>
-            </div>
-          }
+      <header class="encabezado">
+        <div class="titulos">
+          <h1 class="titulo-gigante">Resumen</h1>
+          <p class="subtitulo">Las cuentas de Da Capo, cuántas se dan de alta y cuánto se usa la app.</p>
         </div>
-        <details class="tabla-datos">
-          <summary>Ver los datos en una tabla</summary>
-          <table>
-            <caption class="sr-only">Nuevos registros por semana</caption>
-            <thead><tr><th scope="col">Semana del</th><th scope="col">Registros</th></tr></thead>
-            <tbody>
-              @for (s of d.registrosPorSemana; track s.desde) {
-                <tr><th scope="row">{{ larga(s.desde) }}</th><td>{{ s.registros }}</td></tr>
+        <div class="acciones-cabeza">
+          <a class="boton-secundario" routerLink="/admin/usuarios">Gestionar usuarios</a>
+        </div>
+      </header>
+
+      @if (error(); as e) {
+        <div class="aviso" role="alert"><span class="marca" aria-hidden="true">!</span><span>{{ e }}</span></div>
+        <button type="button" class="boton-secundario reintentar" (click)="cargar()">Reintentar</button>
+      } @else if (datos(); as d) {
+        <section class="bloque" aria-labelledby="t-cuentas">
+          <h2 class="titulo-bloque" id="t-cuentas">Cuentas</h2>
+          <div class="rejilla">
+            <article class="tarjeta superficie principal">
+              <p class="rotulo">Cuentas en total</p>
+              <p class="cifra-grande">{{ n(d.cuentas.total) }}</p>
+              <div class="reparto" aria-hidden="true">
+                <span class="tramo activo" [style.flex-grow]="d.cuentas.activas"></span>
+                <span class="tramo" [style.flex-grow]="d.cuentas.desactivadas"></span>
+              </div>
+              <dl class="pares">
+                <div><dt><span class="punto activo" aria-hidden="true"></span>Activas</dt><dd>{{ n(d.cuentas.activas) }}</dd></div>
+                <div><dt><span class="punto" aria-hidden="true"></span>Desactivadas</dt><dd>{{ n(d.cuentas.desactivadas) }}</dd></div>
+              </dl>
+            </article>
+            <article class="tarjeta superficie">
+              <p class="rotulo">Altas en 7 días</p>
+              <p class="cifra">{{ n(d.cuentas.altas7Dias) }}</p>
+              <p class="rotulo segundo">Altas en 30 días</p>
+              <p class="cifra">{{ n(d.cuentas.altas30Dias) }}</p>
+            </article>
+            <article class="tarjeta superficie">
+              <h3 class="titulo-tarjeta">Por rol</h3>
+              <ul class="partes">
+                @for (p of porRol(d); track p.nombre) {
+                  <li>
+                    <span class="parte-nombre">{{ p.nombre }}</span>
+                    <span class="parte-cifra">{{ n(p.cantidad) }}</span>
+                    <span class="parte-barra" aria-hidden="true"><span [style.width.%]="pct(p.cantidad, d.cuentas.total)"></span></span>
+                  </li>
+                }
+              </ul>
+            </article>
+            <article class="tarjeta superficie">
+              <h3 class="titulo-tarjeta">Cómo entran</h3>
+              <ul class="partes">
+                @for (p of porAcceso(d); track p.nombre) {
+                  <li>
+                    <span class="parte-nombre">{{ p.nombre }}</span>
+                    <span class="parte-cifra">{{ n(p.cantidad) }}</span>
+                    <span class="parte-barra" aria-hidden="true"><span [style.width.%]="pct(p.cantidad, d.cuentas.total)"></span></span>
+                  </li>
+                }
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-actividad">
+          <h2 class="titulo-bloque" id="t-actividad">Altas y actividad</h2>
+          <div class="rejilla graficos">
+            <article class="tarjeta superficie">
+              <app-grafico-semanas id="altas" titulo="Altas por semana" unidad="Altas"
+                                   nota="Cuentas nuevas por semana, de lunes a domingo." [semanas]="d.altasPorSemana" />
+            </article>
+            <article class="tarjeta superficie">
+              <app-grafico-semanas id="sesiones" titulo="Sesiones iniciadas por semana" unidad="Sesiones"
+                                   nota="Cada ingreso con contraseña o con Google, cada registro y cada cambio de contraseña abre una sesión."
+                                   [semanas]="d.actividad.sesionesPorSemana" />
+            </article>
+          </div>
+          <dl class="uso">
+            <div class="tarjeta superficie"><dt>Cuentas que usaron la app en 7 días</dt><dd class="cifra">{{ n(d.actividad.cuentasConUso7Dias) }}</dd></div>
+            <div class="tarjeta superficie"><dt>Cuentas que usaron la app en 30 días</dt><dd class="cifra">{{ n(d.actividad.cuentasConUso30Dias) }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-ingresos">
+          <h2 class="titulo-bloque" id="t-ingresos">Ingresos</h2>
+          <div class="ingresos">
+            <p class="vacio-ingresos">Se activará cuando estén los planes y los pagos.</p>
+            <ul class="rejilla pendientes">
+              @for (p of pendientes; track p) {
+                <li class="pendiente"><span class="rotulo">{{ p }}</span><span class="sin-dato">Sin datos todavía</span></li>
               }
-            </tbody>
-          </table>
-        </details>
-      </div>
-    } @else {
-      <div class="esqueleto" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
-      <p class="sr-only" role="status">Cargando el resumen…</p>
-    }
+            </ul>
+          </div>
+        </section>
+      } @else {
+        <div class="esqueleto-resumen" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+        <p class="sr-only" role="status">Cargando el resumen…</p>
+      }
     </section>
   `,
   styles: `
-    :host {
+    .bloque {
       display: grid;
-      gap: 36px;
+      gap: 16px;
     }
-    .grupo {
-      display: grid;
-      gap: 14px;
-    }
-    .subtitulo {
+    .titulo-bloque {
       margin: 0;
-      font-weight: 800;
       font-size: 24px;
+      font-weight: 800;
       line-height: 1.2;
     }
-    .nota {
-      margin: 0;
-      font-size: 15px;
-    }
-    /* sobre el fondo de la página (no en una tarjeta): el texto del tema, algo atenuado */
-    .nota.fuera {
-      opacity: 0.85;
-    }
-    .ir {
-      justify-self: start;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 44px;
-      color: inherit;
-      font-weight: 700;
-      text-underline-offset: 4px;
-    }
-    .tarjetas {
+    .rejilla {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
@@ -128,123 +142,188 @@ import { AdminApi, ResumenAdmin } from './admin-api';
       display: grid;
       align-content: start;
       gap: 6px;
+      min-width: 0;
       padding: 24px;
       border-radius: 24px;
     }
-    .cifra {
-      font-size: clamp(40px, 5vw, 56px);
+    .principal {
+      gap: 10px;
+    }
+    .rotulo,
+    .titulo-tarjeta {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .rotulo.segundo {
+      margin-top: 12px;
+    }
+    .cifra,
+    .cifra-grande {
+      margin: 0;
       font-weight: 900;
       line-height: 1;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
-    .nombre {
-      font-weight: 600;
-      line-height: 1.3;
+    .cifra {
+      font-size: clamp(32px, 3.2vw, 44px);
     }
-    .grafico {
-      padding: 28px;
-      border-radius: 28px;
+    .cifra-grande {
+      font-size: clamp(56px, 6vw, 88px);
     }
-    .barras {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: 2px;
-      align-items: end;
-      height: 220px;
-      padding-top: 8px;
-      border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-    }
-    .columna {
-      display: grid;
-      grid-template-rows: 1fr auto;
-      height: 100%;
-      min-width: 0;
-    }
-    .pista {
-      position: relative;
+    .reparto {
       display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: center;
-      min-height: 0;
+      gap: 2px;
+      height: 10px;
+      margin-top: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: color-mix(in srgb, currentColor 12%, transparent);
     }
-    .barra {
-      width: min(36px, 70%);
-      min-height: 2px;
-      border-radius: 4px 4px 0 0;
+    .tramo {
+      flex-basis: 0;
+      background: color-mix(in srgb, currentColor 35%, transparent);
+    }
+    .tramo.activo {
       background: var(--dc-ambar);
     }
-    .barra.cero {
-      background: color-mix(in srgb, currentColor 30%, transparent);
+    .pares {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin: 0;
     }
-    .valor {
-      margin-bottom: 4px;
-      font-size: 14px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+    .pares div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .semana {
-      padding-top: 8px;
-      font-size: 13px;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      color: var(--tema-superficie-suave);
-    }
-    .tabla-datos summary {
+    .pares dt {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
-      font-weight: 700;
-      cursor: pointer;
+      gap: 8px;
+      color: var(--tema-superficie-suave);
     }
-    .tabla-datos summary:focus-visible {
-      outline: 3px solid var(--dc-ambar);
-      outline-offset: 2px;
-    }
-    .tabla-datos table {
-      border-collapse: collapse;
-      margin-top: 8px;
+    .pares dd {
+      margin: 0;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
-    .tabla-datos th,
-    .tabla-datos td {
-      padding: 8px 16px 8px 0;
-      text-align: left;
-      border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    .punto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 2px currentColor;
     }
-    .tabla-datos td {
-      text-align: right;
+    .punto.activo {
+      background: var(--dc-ambar);
+      box-shadow: none;
     }
-    .esqueleto {
+    .partes {
+      display: grid;
+      gap: 12px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .partes li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+    }
+    .parte-nombre {
+      overflow-wrap: anywhere;
+    }
+    .parte-cifra {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .parte-barra {
+      grid-column: 1 / -1;
+      height: 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      overflow: hidden;
+    }
+    .parte-barra span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--dc-ambar);
+    }
+    .graficos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .uso {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0;
+    }
+    .uso dt {
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .uso dd {
+      margin: 4px 0 0;
+    }
+    .ingresos {
+      display: grid;
+      gap: 16px;
+      padding: 24px;
+      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+      border-radius: 24px;
+    }
+    .vacio-ingresos {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .pendiente {
+      display: grid;
+      gap: 6px;
+      padding: 16px 0 0;
+      border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    }
+    .sin-dato {
+      opacity: 0.8;
+    }
+    .reintentar {
+      justify-self: start;
+    }
+    .esqueleto-resumen {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
     }
-    .esqueleto div {
-      height: 120px;
+    .esqueleto-resumen div {
+      height: 160px;
       border-radius: 24px;
       background: color-mix(in srgb, currentColor 10%, transparent);
     }
-    @media (max-width: 1023px) {
-      .tarjetas,
-      .esqueleto {
+    @media (max-width: 1279px) {
+      .rejilla,
+      .esqueleto-resumen {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .graficos {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
     @media (max-width: 767px) {
-      .tarjeta {
-        padding: 18px;
+      .rejilla,
+      .uso,
+      .esqueleto-resumen {
+        grid-template-columns: minmax(0, 1fr);
       }
-      .grafico {
-        padding: 20px 16px;
+      .pendientes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .barras {
-        height: 180px;
-      }
-      .semana {
-        font-size: 11px;
+      .tarjeta,
+      .ingresos {
+        padding: 20px;
       }
     }
   `,
@@ -253,40 +332,49 @@ export class AdminResumen implements OnInit {
   private readonly api = inject(AdminApi);
   protected readonly datos = signal<ResumenAdmin | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly activa = signal<number | null>(null);
 
-  private readonly maximo = computed(() => Math.max(1, ...(this.datos()?.registrosPorSemana.map((s) => s.registros) ?? [])));
-  protected readonly totalRegistros = computed(() => this.datos()?.registrosPorSemana.reduce((n, s) => n + s.registros, 0) ?? 0);
-  protected readonly descripcion = computed(() => {
-    const semanas = this.datos()?.registrosPorSemana ?? [];
-    const partes = semanas.map((s) => `semana del ${this.larga(s.desde)}: ${s.registros}`);
-    return `Registros por semana. ${partes.join('; ')}.`;
-  });
+  protected readonly pendientes = ['Ingresos del mes', 'Suscripciones activas', 'Cancelaciones del mes', 'Plan más elegido'];
+  private readonly numero = new Intl.NumberFormat('es');
 
   ngOnInit(): void {
     void this.cargar();
   }
 
-  /** Para que el resumen se actualice al volver a la pestaña. */
   async cargar(): Promise<void> {
     this.error.set(null);
     try {
       this.datos.set(await this.api.resumen());
     } catch (e) {
-      this.error.set(`No se ha podido cargar el resumen. ${leerProblema(e).mensaje}`);
+      const p = leerProblema(e);
+      this.error.set(
+        p.estado === 403
+          ? 'Tu cuenta ya no tiene permiso de administración. Si te lo han cambiado, sal y vuelve a ingresar.'
+          : `No se ha podido cargar el resumen. ${p.mensaje}`,
+      );
     }
   }
 
-  protected alto(n: number): number {
-    return (n / this.maximo()) * 100;
+  protected porRol(d: ResumenAdmin): Parte[] {
+    return [
+      { nombre: 'Estudiantes', cantidad: d.cuentas.estudiantes },
+      { nombre: 'Docentes', cantidad: d.cuentas.profesores },
+      { nombre: 'Administración', cantidad: d.cuentas.admins },
+    ];
   }
 
-  /** "6 dic" (la fecha llega como AAAA-MM-DD, en UTC) */
-  protected corta(iso: string): string {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  protected porAcceso(d: ResumenAdmin): Parte[] {
+    return [
+      { nombre: 'Solo con contraseña', cantidad: d.accesos.soloContrasena },
+      { nombre: 'Solo con Google', cantidad: d.accesos.soloGoogle },
+      { nombre: 'Con las dos', cantidad: d.accesos.ambos },
+    ];
   }
 
-  protected larga(iso: string): string {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  protected n(v: number): string {
+    return this.numero.format(v);
+  }
+
+  protected pct(v: number, total: number): number {
+    return total > 0 ? (v / total) * 100 : 0;
   }
 }

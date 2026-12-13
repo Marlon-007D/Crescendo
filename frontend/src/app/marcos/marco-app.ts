@@ -35,7 +35,8 @@ const DESTINOS: Record<Modulo, readonly Destino[]> = {
   admin: [
     { texto: 'Resumen', ruta: '/admin', exacto: true },
     { texto: 'Usuarios', ruta: '/admin/usuarios' },
-    { texto: 'Cursos', ruta: '/admin/cursos' },
+    // Ingresos (/admin/ingresos) y Suscripciones (/admin/suscripciones) irán aquí, entre Usuarios y Mi cuenta,
+    // cuando existan los planes y los pagos; hoy el resumen solo enseña su espacio vacío.
     { texto: 'Mi cuenta', ruta: '/admin/cuenta' },
   ],
 };

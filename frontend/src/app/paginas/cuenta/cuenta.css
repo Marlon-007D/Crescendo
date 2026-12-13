@@ -14,9 +14,16 @@
   align-items: start;
 }
 .cabeza {
-  grid-area: cabeza;
   display: grid;
   gap: 20px;
+}
+/* Las áreas solo dentro de .cuenta: otras pantallas (Mi cuenta, profesor, admin) usan esta hoja con
+   .cabeza y .formulario en sus propias rejillas, y un grid-area suelto las descolocaba. */
+.cuenta > .cabeza {
+  grid-area: cabeza;
+}
+.cuenta > .formulario {
+  grid-area: form;
 }
 .cabeza .titulo-gigante {
   font-size: clamp(44px, 8.4vw, 120px);
@@ -49,7 +56,6 @@
   }
 }
 .formulario {
-  grid-area: form;
   display: grid;
   gap: 24px;
   padding: 40px;

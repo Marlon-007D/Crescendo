@@ -110,10 +110,6 @@ class Contenido {
                 .param(profesor).query(Contenido::curso).list();
     }
 
-    List<FilaCurso> todosLosCursos() {
-        return db.sql(SELECT_CURSO + " ORDER BY c.actualizado_en DESC, c.id").query(Contenido::curso).list();
-    }
-
     void insertarCurso(String id, String instrumento, String titulo, String nivel, String descripcion, String acceso,
             UUID profesor, Instant ahora) {
         db.sql("""

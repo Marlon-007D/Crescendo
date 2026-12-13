@@ -53,16 +53,6 @@ class CursosApiTest {
         assertThat(get("/api/profesor/cursos", admin())).hasStatusOk();
     }
 
-    @Test
-    void elResumenYLosCursosDelAdminSonSoloParaAdmins() throws Exception {
-        for (String uri : List.of("/api/admin/resumen", "/api/admin/cursos")) {
-            assertThat(get(uri, null)).as(uri).hasStatus(HttpStatus.UNAUTHORIZED);
-            assertThat(get(uri, estudiante())).as(uri).hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get(uri, cuenta("PROFESOR").token)).as(uri).hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get(uri, admin())).as(uri).hasStatusOk();
-        }
-    }
-
     /** El rol se mira en la base: un profesor desactivado o degradado pierde el área aunque su token diga PROFESOR. */
     @Test
     void unProfesorDegradadoODesactivadoPierdeElArea() throws Exception {
@@ -388,47 +378,18 @@ class CursosApiTest {
         assertThat(put("/api/progreso/no-existe", t)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    // --- resumen del admin --------------------------------------------------------------------------
+    // --- el admin y los cursos de otros ------------------------------------------------------------
 
+    /** El panel de administración ya no lista cursos (GET /api/admin/cursos), pero el permiso de despublicar sigue. */
     @Test
-    void elResumenDelAdminCuentaSinDatosPersonales() throws Exception {
-        String admin = admin();
-        JsonNode antes = json(get("/api/admin/resumen", admin), HttpStatus.OK);
-
+    void unAdminPuedeDespublicarCualquierCurso() throws Exception {
         Cuenta a = cuenta("PROFESOR");
-        String id = crearCurso(a.token, "Curso del resumen");
-        String k = crearClase(a.token, id, "Clase del resumen");
-        crearCurso(a.token, "Otro borrador del resumen");
+        String id = crearCurso(a.token, "Curso que despublica el admin");
+        crearClase(a.token, id, "Clase del curso");
         publicar(a.token, id);
-        String t = estudiante();
-        json(put("/api/progreso/" + k, t), HttpStatus.OK);
+        assertThat(cuerpo(get("/api/catalogo", null))).contains(id);
 
-        MvcTestResult r = get("/api/admin/resumen", admin);
-        JsonNode d = json(r, HttpStatus.OK);
-        assertThat(d.get("usuarios").get("profesores").asLong()).isEqualTo(antes.get("usuarios").get("profesores").asLong() + 1);
-        assertThat(d.get("usuarios").get("estudiantes").asLong()).isEqualTo(antes.get("usuarios").get("estudiantes").asLong() + 1);
-        assertThat(d.get("cursosPublicados").asLong()).isEqualTo(antes.get("cursosPublicados").asLong() + 1);
-        assertThat(d.get("cursosBorrador").asLong()).isEqualTo(antes.get("cursosBorrador").asLong() + 1);
-        assertThat(d.get("clasesVistas7Dias").asLong()).isEqualTo(antes.get("clasesVistas7Dias").asLong() + 1);
-        assertThat(d.get("clasesVistas30Dias").asLong()).isEqualTo(antes.get("clasesVistas30Dias").asLong() + 1);
-        JsonNode semanas = d.get("registrosPorSemana");
-        assertThat(semanas.size()).isEqualTo(8);
-        assertThat(semanas.get(7).get("registros").asLong())
-                .isEqualTo(antes.get("registrosPorSemana").get(7).get("registros").asLong() + 2);
-        assertThat(cuerpo(r)).doesNotContain("@").doesNotContain("Persona de prueba");
-
-        // la lista de cursos: todos, con el nombre del profesor (sin correo) y el estado
-        MvcTestResult lista = get("/api/admin/cursos", admin);
-        JsonNode fila = null;
-        for (JsonNode f : json(lista, HttpStatus.OK)) if (f.get("id").asString().equals(id)) fila = f;
-        assertThat(fila).isNotNull();
-        assertThat(fila.get("estado").asString()).isEqualTo("PUBLICADO");
-        assertThat(fila.get("profesor").asString()).isEqualTo("Persona de prueba");
-        assertThat(fila.get("clases").asInt()).isEqualTo(1);
-        assertThat(cuerpo(lista)).doesNotContain("@dacapo.test");
-
-        // y el admin despublica cualquiera
-        assertThat(patch("/api/profesor/cursos/" + id + "/estado", Map.of("estado", "BORRADOR"), admin)).hasStatusOk();
+        assertThat(patch("/api/profesor/cursos/" + id + "/estado", Map.of("estado", "BORRADOR"), admin())).hasStatusOk();
         assertThat(cuerpo(get("/api/catalogo", null))).doesNotContain(id);
     }
 

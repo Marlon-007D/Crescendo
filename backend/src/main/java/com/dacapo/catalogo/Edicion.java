@@ -2,7 +2,6 @@ package com.dacapo.catalogo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -104,20 +103,4 @@ final class Edicion {
 
     /** Respuesta al marcar o desmarcar: cómo queda el curso. */
     record EstadoProgreso(String claseId, boolean vista, List<String> vistas, int totalClases, int porcentaje) {}
-
-    // --- panel del admin --------------------------------------------------------------------------
-
-    record UsuariosPorRol(long estudiantes, long profesores, long admins, long desactivadas) {}
-
-    record Semana(LocalDate desde, long registros) {}
-
-    record ResumenAdmin(
-            UsuariosPorRol usuarios,
-            long cursosPublicados,
-            long cursosBorrador,
-            long clases,
-            long clasesVistas7Dias,
-            long clasesVistas30Dias,
-            /** las últimas 8 semanas (de lunes a domingo, UTC), de la más antigua a la actual */
-            List<Semana> registrosPorSemana) {}
 }

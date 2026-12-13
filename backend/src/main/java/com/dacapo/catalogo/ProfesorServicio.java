@@ -85,8 +85,8 @@ class ProfesorServicio {
         return filas(cursos);
     }
 
-    /** Filas con su número de clases (para "Mis cursos" y la pestaña Cursos del admin). */
-    List<CursoFila> filas(List<FilaCurso> cursos) {
+    /** Filas de "Mis cursos" con su número de clases. */
+    private List<CursoFila> filas(List<FilaCurso> cursos) {
         Map<String, Long> clases = contenido.clasesDe(cursos.stream().map(FilaCurso::id).toList()).stream()
                 .collect(Collectors.groupingBy(FilaClase::cursoId, Collectors.counting()));
         return cursos.stream().map(c -> new CursoFila(c.id(), c.titulo(), new InstrumentoRef(c.instrumento(), c.instrumentoNombre()),

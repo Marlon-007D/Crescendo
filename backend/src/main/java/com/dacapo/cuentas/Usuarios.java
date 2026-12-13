@@ -57,9 +57,12 @@ class Usuarios {
         db.sql("UPDATE usuario SET clave_hash = ? WHERE id = ?").params(claveHash, id).update();
     }
 
-    /** Búsqueda del panel: texto en nombre o correo (sin distinguir mayúsculas), rol opcional, más recientes antes. */
-    List<UsuarioAdminDto> buscar(String texto, Rol rol, int limite, int desde) {
-        var f = filtro(texto, rol);
+    /**
+     * Búsqueda del panel: texto en nombre o correo (sin distinguir mayúsculas), rol y estado opcionales.
+     * Orden estable: altas más recientes antes y, a igual fecha, por id (índice usuario_creado_id_idx).
+     */
+    List<UsuarioAdminDto> buscar(String texto, Rol rol, Boolean activo, int limite, int desde) {
+        var f = filtro(texto, rol, activo);
         f.params.add(limite);
         f.params.add(desde);
         return db.sql(SELECT_ADMIN + f.where + " ORDER BY u.creado_en DESC, u.id LIMIT ? OFFSET ?")
@@ -81,14 +84,14 @@ class Usuarios {
                 rs.getBoolean("con_google"), Fechas.leer(rs, "creado_en"));
     }
 
-    long contar(String texto, Rol rol) {
-        var f = filtro(texto, rol);
+    long contar(String texto, Rol rol, Boolean activo) {
+        var f = filtro(texto, rol, activo);
         return db.sql("SELECT count(*) FROM usuario u" + f.where).params(f.params).query(Long.class).single();
     }
 
     private record Filtro(String where, List<Object> params) {}
 
-    private static Filtro filtro(String texto, Rol rol) {
+    private static Filtro filtro(String texto, Rol rol, Boolean activo) {
         var condiciones = new ArrayList<String>();
         var params = new ArrayList<Object>();
         if (texto != null && !texto.isBlank()) {
@@ -101,6 +104,10 @@ class Usuarios {
         if (rol != null) {
             condiciones.add("u.rol = ?");
             params.add(rol.name());
+        }
+        if (activo != null) {
+            condiciones.add("u.activo = ?");
+            params.add(activo);
         }
         return new Filtro(condiciones.isEmpty() ? "" : " WHERE " + String.join(" AND ", condiciones), params);
     }

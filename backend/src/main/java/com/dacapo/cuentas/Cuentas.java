@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -87,7 +88,30 @@ public final class Cuentas {
     public record UsuarioAdminDto(UUID id, String correo, String nombre, Rol rol, boolean activo, boolean tieneClave,
             boolean conGoogle, @JsonFormat(shape = JsonFormat.Shape.STRING) Instant creadoEn) {}
 
-    public record PaginaUsuarios(List<UsuarioAdminDto> usuarios, int pagina, int tamano, long total, int paginas) {}
+    /** Una página del listado del admin: pagina desde 0; totalPaginas es al menos 1 (aunque no haya cuentas). */
+    public record PaginaUsuarios(List<UsuarioAdminDto> usuarios, int pagina, int tamano, long totalElementos, int totalPaginas) {}
+
+    // --- resumen del negocio (GET /api/admin/resumen): solo totales, ningún dato personal ---------
+
+    /** Por estado y por rol (las dos sumas dan el total), y altas recientes. */
+    public record ResumenCuentas(long total, long activas, long desactivadas, long estudiantes, long profesores,
+            long admins, long altas7Dias, long altas30Dias) {}
+
+    /** Cómo entran: solo con contraseña, solo con Google o con las dos (suman el total). */
+    public record ResumenAccesos(long soloContrasena, long soloGoogle, long ambos) {}
+
+    /** Semana de lunes a domingo (UTC) que empieza en "desde". */
+    public record Semana(LocalDate desde, long cantidad) {}
+
+    /**
+     * Uso real: cuentas distintas que han abierto o renovado una sesión en 7 y 30 días, y sesiones iniciadas por
+     * semana (cada ingreso con contraseña o con Google, cada registro y cada cambio de contraseña abre una).
+     */
+    public record ResumenActividad(long cuentasConUso7Dias, long cuentasConUso30Dias, List<Semana> sesionesPorSemana) {}
+
+    /** Las semanas van de la más antigua a la actual (12). */
+    public record ResumenAdmin(ResumenCuentas cuentas, ResumenAccesos accesos, List<Semana> altasPorSemana,
+            ResumenActividad actividad) {}
 
     public record CambioRolPeticion(
             @NotNull(message = "Indica el rol.")

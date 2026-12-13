@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AdminServicio {
 
     private static final Logger log = LoggerFactory.getLogger(AdminServicio.class);
+    static final int TAMANO_POR_DEFECTO = 10;
     static final int TAMANO_MAXIMO = 100;
 
     private final Usuarios usuarios;
@@ -37,16 +38,21 @@ class AdminServicio {
         this.tx = new TransactionTemplate(tm);
     }
 
-    PaginaUsuarios listar(UUID actor, String texto, String rol, int pagina, int tamano) {
+    /**
+     * Una página del listado. La página empieza en 0 (una negativa se lee como 0) y el tamaño se lleva a 1–100;
+     * una página más allá de la última devuelve la lista vacía con los totales, para que la web vaya a la última.
+     */
+    PaginaUsuarios listar(UUID actor, String texto, String rol, String estado, int pagina, int tamano) {
         exigirAdmin(actor);
         if (texto != null && texto.length() > 254) throw invalido("La búsqueda es demasiado larga.");
-        Rol filtro = leerRol(rol);
+        Rol filtroRol = leerRol(rol);
+        Boolean activo = leerEstado(estado);
         int t = Math.clamp(tamano, 1, TAMANO_MAXIMO);
         int p = Math.max(0, pagina);
-        long total = usuarios.contar(texto, filtro);
+        long total = usuarios.contar(texto, filtroRol, activo);
         int paginas = (int) Math.max(1, (total + t - 1) / t);
         long desde = (long) p * t;
-        List<UsuarioAdminDto> filas = desde >= total ? List.of() : usuarios.buscar(texto, filtro, t, (int) desde);
+        List<UsuarioAdminDto> filas = desde >= total ? List.of() : usuarios.buscar(texto, filtroRol, activo, t, (int) desde);
         return new PaginaUsuarios(filas, p, t, total, paginas);
     }
 
@@ -103,6 +109,16 @@ class AdminServicio {
         } catch (IllegalArgumentException e) {
             throw invalido("El rol debe ser ESTUDIANTE, PROFESOR o ADMIN.");
         }
+    }
+
+    /** "activa" o "desactivada"; vacío, sin filtro. */
+    private static Boolean leerEstado(String estado) {
+        if (estado == null || estado.isBlank()) return null;
+        return switch (estado.strip()) {
+            case "activa" -> Boolean.TRUE;
+            case "desactivada" -> Boolean.FALSE;
+            default -> throw invalido("El estado debe ser activa o desactivada.");
+        };
     }
 
     private static ErrorApi noExiste() {

@@ -35,6 +35,9 @@ public class LimiteSubidas {
     private final Clock reloj;
     private final TransactionTemplate nueva;
 
+    /** Espacio de los archivos de los cursos de un profesor: lo usado y la cuota, en bytes. */
+    public record Espacio(long usado, long cuota) {}
+
     public LimiteSubidas(JdbcClient db, ArchivosPropiedades p, Clock reloj, PlatformTransactionManager tm) {
         this.db = db;
         this.limite = p.limite();
@@ -78,9 +81,7 @@ public class LimiteSubidas {
      */
     public void comprobarCuota(UUID profesor, long bytes) {
         bloquear("cuota:" + profesor);
-        long usado = db.sql("SELECT coalesce(sum(m.archivo_tamano), 0) FROM material m "
-                        + "JOIN clase k ON k.id = m.clase_id JOIN curso c ON c.id = k.curso_id WHERE c.profesor_id = ?")
-                .param(profesor).query(Long.class).single();
+        long usado = usado(profesor);
         long cuota = limite.cuotaProfesor().toBytes();
         if (usado + bytes <= cuota) return;
         String detalle = ("Los archivos de tus cursos ya ocupan %s de los %s disponibles y este no cabe. "
@@ -88,6 +89,17 @@ public class LimiteSubidas {
         throw new ErrorApi(HttpStatus.PAYLOAD_TOO_LARGE, "Sin espacio para archivos", detalle)
                 .con("errores", Map.of("archivo", detalle))
                 .con("usado", usado).con("cuota", cuota);
+    }
+
+    /** Para mostrarlo en el editor (sin bloquear: es solo informativo). */
+    public Espacio espacio(UUID profesor) {
+        return new Espacio(usado(profesor), limite.cuotaProfesor().toBytes());
+    }
+
+    private long usado(UUID profesor) {
+        return db.sql("SELECT coalesce(sum(m.archivo_tamano), 0) FROM material m "
+                        + "JOIN clase k ON k.id = m.clase_id JOIN curso c ON c.id = k.curso_id WHERE c.profesor_id = ?")
+                .param(profesor).query(Long.class).single();
     }
 
     private void bloquear(String clave) {

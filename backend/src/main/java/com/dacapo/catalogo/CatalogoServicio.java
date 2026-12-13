@@ -5,6 +5,8 @@ import com.dacapo.catalogo.Contenido.FilaClase;
 import com.dacapo.catalogo.Contenido.FilaCurso;
 import com.dacapo.catalogo.Contenido.FilaInstrumento;
 import com.dacapo.catalogo.Contenido.FilaMaterial;
+import com.dacapo.catalogo.Contenido.FilaUnidad;
+import com.dacapo.catalogo.Contenido.Reunion;
 import com.dacapo.catalogo.Respuestas.ArchivoDto;
 import com.dacapo.catalogo.Respuestas.Catalogo;
 import com.dacapo.catalogo.Respuestas.ClaseDto;
@@ -15,14 +17,23 @@ import com.dacapo.catalogo.Respuestas.CursoDto;
 import com.dacapo.catalogo.Respuestas.InstrumentoConCursos;
 import com.dacapo.catalogo.Respuestas.InstrumentoDto;
 import com.dacapo.catalogo.Respuestas.MaterialDto;
+import com.dacapo.catalogo.Respuestas.PlanClase;
+import com.dacapo.catalogo.Respuestas.PlanCurso;
+import com.dacapo.catalogo.Respuestas.PlanCursoDatos;
+import com.dacapo.catalogo.Respuestas.PlanUnidad;
+import com.dacapo.catalogo.Respuestas.Progreso;
+import com.dacapo.catalogo.Respuestas.ReunionPlan;
 import com.dacapo.catalogo.Respuestas.Video;
 import com.dacapo.cuentas.Actores.Actor;
 import com.dacapo.web.NoEncontrado;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -87,8 +98,9 @@ public class CatalogoServicio {
         List<String> vistas = actor.map(a -> progresos.vistasEn(a.id(), List.of(curso.id()))).orElse(null);
 
         return new ClaseEnContexto(
-                new ClaseDto(clase.id(), clase.titulo(), clase.descripcion(), clase.duracionMin(), clase.nivel(curso),
-                        new Video(clase.videoProveedor(), clase.videoId()), material),
+                new ClaseDto(clase.id(), clase.titulo(), clase.descripcion(), clase.objetivos(), clase.duracionMin(),
+                        clase.nivel(curso), clase.videoId() == null ? null : new Video(clase.videoProveedor(), clase.videoId()),
+                        material),
                 indice(delCurso, id) + 1,
                 cursoDto(curso, delCurso),
                 new InstrumentoDto(instrumento.slug(), instrumento.nombre(), instrumento.resumen()),
@@ -97,6 +109,50 @@ public class CatalogoServicio {
                 siguiente != null && !siguiente.cursoId().equals(curso.id()),
                 curso.publicado() ? null : Boolean.TRUE,
                 vistas);
+    }
+
+    /**
+     * El plan del curso por unidades. Los títulos salen para quien puede ver el curso (como en el catálogo);
+     * el progreso, solo con sesión y en un curso publicado; la reunión, solo con acceso al curso. Nada del
+     * contenido de las clases (texto, objetivos, video, material) sale aquí.
+     */
+    public PlanCurso plan(String id, Optional<Actor> actor) {
+        FilaCurso curso = contenido.curso(id).filter(c -> permiso.puedeVerCurso(c, actor))
+                .orElseThrow(() -> new NoEncontrado("No existe el curso «%s».".formatted(id)));
+        List<FilaUnidad> unidades = contenido.unidadesDe(curso.id());
+        List<FilaClase> clases = contenido.clasesDe(List.of(curso.id()));
+        String primera = clases.isEmpty() ? null : clases.getFirst().id();
+        boolean conProgreso = actor.isPresent() && curso.publicado();
+        Set<String> vistas = conProgreso ? new HashSet<>(progresos.vistasEn(actor.get().id(), List.of(curso.id()))) : Set.of();
+
+        Map<UUID, List<FilaClase>> porUnidad = clases.stream()
+                .collect(Collectors.groupingBy(FilaClase::unidadId, LinkedHashMap::new, Collectors.toList()));
+        List<PlanUnidad> lista = new ArrayList<>();
+        for (int i = 0; i < unidades.size(); i++) {
+            FilaUnidad u = unidades.get(i);
+            List<FilaClase> suyas = porUnidad.getOrDefault(u.id(), List.of());
+            List<PlanClase> filas = suyas.stream().map(k -> new PlanClase(k.id(), k.titulo(), k.duracionMin(),
+                    k.id().equals(primera), conProgreso ? vistas.contains(k.id()) : null)).toList();
+            int vistasUnidad = (int) suyas.stream().filter(k -> vistas.contains(k.id())).count();
+            lista.add(new PlanUnidad(u.id().toString(), i + 1, u.titulo(), u.descripcion(), filas,
+                    conProgreso ? vistasUnidad : null,
+                    conProgreso ? AprendizajeServicio.porcentaje(vistasUnidad, suyas.size()) : null));
+        }
+
+        Progreso progreso = null;
+        if (conProgreso) {
+            int total = (int) clases.stream().filter(k -> vistas.contains(k.id())).count();
+            FilaClase siguiente = clases.stream().filter(k -> !vistas.contains(k.id())).findFirst().orElse(null);
+            progreso = new Progreso(total, AprendizajeServicio.porcentaje(total, clases.size()),
+                    !clases.isEmpty() && siguiente == null, vecina(siguiente));
+        }
+        Reunion r = curso.reunion();
+        ReunionPlan reunion = r != null && permiso.tieneAccesoAlCurso(curso, actor)
+                ? new ReunionPlan(r.url(), r.horario(), r.zona()) : null;
+        FilaInstrumento instrumento = contenido.instrumento(curso.instrumento()).orElseThrow();
+        return new PlanCurso(new PlanCursoDatos(curso.id(), curso.titulo(), curso.nivel(), curso.descripcion()),
+                new InstrumentoDto(instrumento.slug(), instrumento.nombre(), instrumento.resumen()),
+                curso.publicado() ? null : Boolean.TRUE, clases.size(), lista, progreso, reunion);
     }
 
     // --- ayudas -----------------------------------------------------------------------------------

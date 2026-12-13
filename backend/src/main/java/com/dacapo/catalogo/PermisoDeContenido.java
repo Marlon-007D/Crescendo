@@ -20,7 +20,11 @@ import org.springframework.stereotype.Service;
  *   <li>Las demás exigen sesión (401 sin ella).</li>
  *   <li>Si el acceso de la clase (el suyo o, si no tiene, el del curso) es SUSCRIPTORES, además hace falta
  *       suscripción. Hoy no hay suscripciones ni pagos: toda cuenta con sesión cuenta como suscrita.</li>
+ *   <li>Lo que es del curso entero y no de una clase (la reunión semanal) exige acceso al curso: sesión y, si
+ *       el curso es SUSCRIPTORES, suscripción; en un borrador, ser su profesor o ADMIN.</li>
  * </ul>
+ * Los títulos (del curso, de sus unidades y de sus clases) son públicos en cuanto el curso se ve: el catálogo
+ * ya los enseña.
  */
 @Service
 public class PermisoDeContenido {
@@ -54,6 +58,16 @@ public class PermisoDeContenido {
         if ("SUSCRIPTORES".equals(accesoEfectivo(curso, clase)) && !tieneSuscripcion(actor.get())) {
             throw new ErrorApi(HttpStatus.FORBIDDEN, "Solo suscriptores", "Esta clase es solo para suscriptores.");
         }
+    }
+
+    /**
+     * ¿Tiene acceso al curso entero (lo que no es de una clase, como la reunión)? Sin sesión, nunca; en un
+     * borrador, su profesor o un ADMIN; si el curso es SUSCRIPTORES, hace falta suscripción.
+     */
+    boolean tieneAccesoAlCurso(FilaCurso curso, Optional<Actor> actor) {
+        if (actor.isEmpty() || !puedeVerCurso(curso, actor)) return false;
+        if (!curso.publicado()) return true; // solo llega aquí su profesor o un ADMIN
+        return !"SUSCRIPTORES".equals(curso.acceso()) || tieneSuscripcion(actor.get());
     }
 
     /** El acceso de la clase si lo tiene; si no, el del curso. */

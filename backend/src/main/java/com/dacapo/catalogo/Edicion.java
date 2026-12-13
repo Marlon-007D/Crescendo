@@ -17,11 +17,26 @@ final class Edicion {
 
     record EstadoPeticion(String estado) {}
 
-    /** Alta y edición de una clase. acceso vacío o null: el del curso. */
-    record ClasePeticion(String titulo, String descripcion, String videoUrl, Integer duracionMin, String acceso) {}
+    /** Alta y edición de una clase. acceso vacío o null: el del curso. videoUrl vacío o null: sin video. */
+    record ClasePeticion(String titulo, String descripcion, String objetivos, String videoUrl, Integer duracionMin,
+            String acceso) {}
 
-    /** El orden nuevo: todas las clases del curso, cada una una vez. */
+    /**
+     * El orden nuevo de las clases, sin cambiarlas de unidad: todas las del curso, cada una una vez (dentro de
+     * cada unidad quedan en el orden en que aparecen aquí).
+     */
     record OrdenPeticion(List<String> clases) {}
+
+    /** Alta y edición de una unidad. */
+    record UnidadPeticion(String titulo, String descripcion) {}
+
+    /** El plan entero en su orden nuevo: todas las unidades y, en cada una, sus clases (pueden cambiar de unidad). */
+    record PlanPeticion(List<UnidadOrden> unidades) {}
+
+    record UnidadOrden(String id, List<String> clases) {}
+
+    /** Reunión semanal: enlace (Meet o Zoom), día y hora en texto libre y zona horaria IANA. */
+    record ReunionPeticion(String url, String horario, String zona) {}
 
     record MaterialPeticion(String titulo, String url) {}
 
@@ -52,9 +67,13 @@ final class Edicion {
 
     record ClaseEdicion(
             String id,
+            /** posición dentro de su unidad */
             int orden,
+            UUID unidadId,
             String titulo,
             String descripcion,
+            String objetivos,
+            /** null si la clase no tiene video */
             String videoUrl,
             String videoId,
             Integer duracionMin,
@@ -75,7 +94,21 @@ final class Edicion {
             String profesor,
             @JsonFormat(shape = JsonFormat.Shape.STRING) Instant creadoEn,
             @JsonFormat(shape = JsonFormat.Shape.STRING) Instant actualizadoEn,
-            List<ClaseEdicion> clases) {}
+            /** todas las clases, en el orden del plan (unidad tras unidad) */
+            List<ClaseEdicion> clases,
+            List<UnidadEdicion> unidades,
+            /** null si no tiene */
+            ReunionDto reunion,
+            /** espacio de archivos del dueño del curso; null en los cursos sin dueño */
+            Espacio espacio) {}
+
+    /** Una unidad del editor, con los ids de sus clases en orden (los datos de cada una, en "clases"). */
+    record UnidadEdicion(UUID id, int orden, String titulo, String descripcion, List<String> clases) {}
+
+    record ReunionDto(String url, String horario, String zona) {}
+
+    /** Bytes usados por los archivos de los cursos del dueño y su cuota. */
+    record Espacio(long usado, long cuota) {}
 
     // --- progreso del estudiante ------------------------------------------------------------------
 

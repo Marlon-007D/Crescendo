@@ -49,6 +49,8 @@ class SeguridadConfig {
                 .requestMatchers("/api/catalogo", "/api/instrumentos/**", "/api/clases/**").permitAll()
                 // el servicio decide con PermisoDeContenido, igual que para la clase del material
                 .requestMatchers(HttpMethod.GET, "/api/materiales/*/archivo").permitAll()
+                // el plan de un curso: títulos públicos; el progreso y la reunión, según PermisoDeContenido
+                .requestMatchers(HttpMethod.GET, "/api/cursos/*/plan").permitAll()
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/registro", "/api/auth/ingresar", "/api/auth/renovar", "/api/auth/salir").permitAll()
                 .requestMatchers("/actuator/health").permitAll()

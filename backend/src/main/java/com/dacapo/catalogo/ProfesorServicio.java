@@ -7,6 +7,8 @@ import com.dacapo.catalogo.Contenido.FilaAlumno;
 import com.dacapo.catalogo.Contenido.FilaClase;
 import com.dacapo.catalogo.Contenido.FilaCurso;
 import com.dacapo.catalogo.Contenido.FilaMaterial;
+import com.dacapo.catalogo.Contenido.FilaUnidad;
+import com.dacapo.catalogo.Contenido.Reunion;
 import com.dacapo.catalogo.Edicion.AlumnoFila;
 import com.dacapo.catalogo.Edicion.Alumnos;
 import com.dacapo.catalogo.Edicion.ClaseEdicion;
@@ -14,15 +16,23 @@ import com.dacapo.catalogo.Edicion.ClasePeticion;
 import com.dacapo.catalogo.Edicion.CursoEdicion;
 import com.dacapo.catalogo.Edicion.CursoFila;
 import com.dacapo.catalogo.Edicion.CursoPeticion;
+import com.dacapo.catalogo.Edicion.Espacio;
 import com.dacapo.catalogo.Edicion.InstrumentoRef;
 import com.dacapo.catalogo.Edicion.MaterialEdicion;
 import com.dacapo.catalogo.Edicion.MaterialPeticion;
+import com.dacapo.catalogo.Edicion.PlanPeticion;
+import com.dacapo.catalogo.Edicion.ReunionDto;
+import com.dacapo.catalogo.Edicion.ReunionPeticion;
+import com.dacapo.catalogo.Edicion.UnidadEdicion;
+import com.dacapo.catalogo.Edicion.UnidadOrden;
+import com.dacapo.catalogo.Edicion.UnidadPeticion;
 import com.dacapo.cuentas.Actores;
 import com.dacapo.cuentas.Actores.Actor;
 import com.dacapo.web.ErrorApi;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +59,11 @@ class ProfesorServicio {
 
     private static final Logger log = LoggerFactory.getLogger(ProfesorServicio.class);
     static final int MAX_CLASES = 200;
+    static final int MAX_UNIDADES = 50;
+    /** El texto de una clase: ahora que el video es opcional, puede ser la explicación entera. */
+    static final int MAX_TEXTO_CLASE = 8000;
+    /** La unidad que recibe cada curso nuevo (y las clases que se añaden sin decir a qué unidad). */
+    static final String PRIMERA_UNIDAD = "Unidad 1";
     static final int MAX_MATERIALES = 20;
     private static final String LETRAS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -107,6 +122,7 @@ class ProfesorServicio {
             String nuevo = nuevoId("c", contenido::existeCurso);
             contenido.insertarCurso(nuevo, d.instrumento(), d.titulo(), d.nivel(), d.descripcion(), d.acceso(), a.id(),
                     reloj.instant());
+            contenido.insertarUnidad(nuevo, PRIMERA_UNIDAD, null);
             return nuevo;
         });
         log.info("Cuenta {} creó el curso {}", a.id(), id);
@@ -157,21 +173,155 @@ class ProfesorServicio {
         log.info("Cuenta {} borró el curso {}", a.id(), id);
     }
 
+    // --- reunión semanal ---------------------------------------------------------------------------
+
+    CursoEdicion cambiarReunion(Jwt jwt, String cursoId, ReunionPeticion p) {
+        Actor a = docente(jwt);
+        Validacion v = new Validacion();
+        ReunionPeticion q = p == null ? new ReunionPeticion(null, null, null) : p;
+        String url = v.enlaceReunion("url", q.url());
+        String horario = v.linea("horario", q.horario(), "el día y la hora", 3, 120);
+        String zona = v.zona("zona", q.zona());
+        v.comprobar();
+        tx.executeWithoutResult(s -> {
+            FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
+            contenido.cambiarReunion(c.id(), new Reunion(url, horario, zona), reloj.instant());
+        });
+        return edicion(cursoId);
+    }
+
+    CursoEdicion quitarReunion(Jwt jwt, String cursoId) {
+        Actor a = docente(jwt);
+        tx.executeWithoutResult(s -> {
+            FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
+            contenido.cambiarReunion(c.id(), null, reloj.instant());
+        });
+        return edicion(cursoId);
+    }
+
+    // --- unidades ---------------------------------------------------------------------------------
+
+    CursoEdicion crearUnidad(Jwt jwt, String cursoId, UnidadPeticion p) {
+        Actor a = docente(jwt);
+        DatosUnidad d = validarUnidad(p);
+        tx.executeWithoutResult(s -> {
+            FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
+            if (contenido.contarUnidades(c.id()) >= MAX_UNIDADES) {
+                throw conflicto("Un curso puede tener como máximo %d unidades.".formatted(MAX_UNIDADES));
+            }
+            contenido.insertarUnidad(c.id(), d.titulo(), d.descripcion());
+            contenido.tocar(c.id(), reloj.instant());
+        });
+        return edicion(cursoId);
+    }
+
+    CursoEdicion editarUnidad(Jwt jwt, String unidadId, UnidadPeticion p) {
+        Actor a = docente(jwt);
+        DatosUnidad d = validarUnidad(p);
+        String cursoId = tx.execute(s -> {
+            FilaUnidad u = unidadEditable(a, unidadId);
+            contenido.actualizarUnidad(u.id(), d.titulo(), d.descripcion());
+            contenido.tocar(u.cursoId(), reloj.instant());
+            return u.cursoId();
+        });
+        return edicion(cursoId);
+    }
+
+    /**
+     * Borra la unidad con sus clases, su material y el progreso en ellas. Los archivos se borran del almacén
+     * después de confirmar: si la base falla, siguen ahí y siguen apuntados.
+     */
+    CursoEdicion borrarUnidad(Jwt jwt, String unidadId) {
+        Actor a = docente(jwt);
+        List<String> sueltos = new ArrayList<>();
+        String cursoId = tx.execute(s -> {
+            FilaUnidad u = unidadEditable(a, unidadId);
+            FilaCurso c = contenido.cursoParaActualizar(u.cursoId()).orElseThrow();
+            List<FilaUnidad> unidades = contenido.unidadesDe(c.id());
+            if (unidades.size() <= 1) throw conflicto("Un curso necesita al menos una unidad.");
+            long suyas = contenido.clasesDe(List.of(c.id())).stream().filter(k -> k.unidadId().equals(u.id())).count();
+            if (c.publicado() && contenido.contarClases(c.id()) - suyas < 1) {
+                throw conflicto("Un curso publicado necesita al menos una clase: despublícalo antes de borrar esta unidad.");
+            }
+            sueltos.addAll(contenido.archivosDeUnidad(u.id()));
+            contenido.borrarUnidad(u.id());
+            int n = 1;
+            for (FilaUnidad otra : unidades) {
+                if (!otra.id().equals(u.id())) contenido.colocarUnidad(otra.id(), n++); // sin huecos
+            }
+            contenido.tocar(c.id(), reloj.instant());
+            return c.id();
+        });
+        archivos.borrar(sueltos);
+        log.info("Cuenta {} borró la unidad {} del curso {} ({} archivos)", a.id(), unidadId, cursoId, sueltos.size());
+        return edicion(cursoId);
+    }
+
+    /**
+     * El plan entero en su orden nuevo: todas las unidades del curso y todas sus clases, cada una una sola vez.
+     * Una clase puede pasar a otra unidad del mismo curso.
+     */
+    CursoEdicion ordenarPlan(Jwt jwt, String cursoId, PlanPeticion p) {
+        Actor a = docente(jwt);
+        tx.executeWithoutResult(s -> {
+            FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
+            List<String> unidades = contenido.unidadesDe(c.id()).stream().map(u -> u.id().toString()).toList();
+            List<String> clases = contenido.clasesDe(List.of(c.id())).stream().map(FilaClase::id).toList();
+            List<UnidadOrden> pedidas = p == null || p.unidades() == null ? List.of() : p.unidades();
+            List<String> idsUnidades = pedidas.stream().map(u -> u == null ? null : u.id()).toList();
+            List<String> idsClases = pedidas.stream().filter(u -> u != null && u.clases() != null)
+                    .flatMap(u -> u.clases().stream()).toList();
+            if (pedidas.stream().anyMatch(u -> u == null || u.clases() == null)
+                    || !mismos(idsUnidades, unidades) || !mismos(idsClases, clases)) {
+                throw new ErrorApi(HttpStatus.BAD_REQUEST, "Datos no válidos",
+                        "El plan tiene que incluir todas las unidades y todas las clases del curso, cada una una sola vez.");
+            }
+            for (int i = 0; i < pedidas.size(); i++) {
+                UUID unidad = UUID.fromString(pedidas.get(i).id());
+                contenido.colocarUnidad(unidad, i + 1);
+                List<String> suyas = pedidas.get(i).clases();
+                for (int j = 0; j < suyas.size(); j++) contenido.colocarClase(suyas.get(j), unidad, j + 1);
+            }
+            contenido.tocar(c.id(), reloj.instant());
+        });
+        return edicion(cursoId);
+    }
+
     // --- clases -----------------------------------------------------------------------------------
 
+    /** Al final de la última unidad del curso (la crea si no tiene ninguna). */
     CursoEdicion crearClase(Jwt jwt, String cursoId, ClasePeticion p) {
         Actor a = docente(jwt);
         DatosClase d = validarClase(p);
         tx.executeWithoutResult(s -> {
             FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
-            if (contenido.contarClases(c.id()) >= MAX_CLASES) {
-                throw conflicto("Un curso puede tener como máximo %d clases.".formatted(MAX_CLASES));
-            }
-            contenido.insertarClase(nuevoId("k", contenido::existeClase), c.id(), d.titulo(), d.descripcion(), d.duracion(),
-                    d.videoId(), d.acceso());
-            contenido.tocar(c.id(), reloj.instant());
+            List<FilaUnidad> unidades = contenido.unidadesDe(c.id());
+            UUID unidad = unidades.isEmpty() ? contenido.insertarUnidad(c.id(), PRIMERA_UNIDAD, null) : unidades.getLast().id();
+            insertarClase(c, unidad, d);
         });
         return edicion(cursoId);
+    }
+
+    /** Al final de esa unidad. */
+    CursoEdicion crearClaseEnUnidad(Jwt jwt, String unidadId, ClasePeticion p) {
+        Actor a = docente(jwt);
+        DatosClase d = validarClase(p);
+        String cursoId = tx.execute(s -> {
+            FilaUnidad u = unidadEditable(a, unidadId);
+            FilaCurso c = contenido.cursoParaActualizar(u.cursoId()).orElseThrow();
+            insertarClase(c, u.id(), d);
+            return c.id();
+        });
+        return edicion(cursoId);
+    }
+
+    private void insertarClase(FilaCurso c, UUID unidad, DatosClase d) {
+        if (contenido.contarClases(c.id()) >= MAX_CLASES) {
+            throw conflicto("Un curso puede tener como máximo %d clases.".formatted(MAX_CLASES));
+        }
+        contenido.insertarClase(nuevoId("k", contenido::existeClase), c.id(), unidad, d.titulo(), d.descripcion(),
+                d.objetivos(), d.duracion(), d.videoId(), d.acceso());
+        contenido.tocar(c.id(), reloj.instant());
     }
 
     CursoEdicion editarClase(Jwt jwt, String claseId, ClasePeticion p) {
@@ -179,7 +329,8 @@ class ProfesorServicio {
         DatosClase d = validarClase(p);
         String cursoId = tx.execute(s -> {
             FilaCurso c = cursoDeClase(a, claseId);
-            contenido.actualizarClase(claseId, d.titulo(), d.descripcion(), d.duracion(), d.videoId(), d.acceso());
+            contenido.actualizarClase(claseId, d.titulo(), d.descripcion(), d.objetivos(), d.duracion(), d.videoId(),
+                    d.acceso());
             contenido.tocar(c.id(), reloj.instant());
             return c.id();
         });
@@ -194,10 +345,10 @@ class ProfesorServicio {
             if (c.publicado() && contenido.contarClases(c.id()) <= 1) {
                 throw conflicto("Un curso publicado necesita al menos una clase: despublícalo antes de borrar la última.");
             }
+            FilaClase k = contenido.clase(claseId).orElseThrow();
             sueltos.addAll(contenido.archivosDeClase(claseId));
             contenido.borrarClase(claseId);
-            List<String> resto = contenido.clasesDe(List.of(c.id())).stream().map(FilaClase::id).toList();
-            contenido.ordenar(c.id(), resto); // sin huecos: 1, 2, 3…
+            renumerar(c.id(), k.unidadId()); // sin huecos: 1, 2, 3…
             contenido.tocar(c.id(), reloj.instant());
             return c.id();
         });
@@ -205,19 +356,41 @@ class ProfesorServicio {
         return edicion(cursoId);
     }
 
+    /**
+     * Orden nuevo sin cambiar de unidad (la forma de antes de las unidades): dentro de cada unidad, las clases
+     * quedan en el orden relativo en que vienen en la lista.
+     */
     CursoEdicion ordenar(Jwt jwt, String cursoId, List<String> orden) {
         Actor a = docente(jwt);
         tx.executeWithoutResult(s -> {
             FilaCurso c = editable(a, contenido.cursoParaActualizar(cursoId), cursoId);
-            List<String> actuales = contenido.clasesDe(List.of(c.id())).stream().map(FilaClase::id).toList();
-            if (orden == null || orden.size() != actuales.size() || !new HashSet<>(orden).equals(new HashSet<>(actuales))) {
+            List<FilaClase> actuales = contenido.clasesDe(List.of(c.id()));
+            if (orden == null || !mismos(orden, actuales.stream().map(FilaClase::id).toList())) {
                 throw new ErrorApi(HttpStatus.BAD_REQUEST, "Datos no válidos",
                         "El orden tiene que incluir todas las clases del curso, cada una una sola vez.");
             }
-            contenido.ordenar(c.id(), orden);
+            Map<String, UUID> unidadDe = actuales.stream().collect(Collectors.toMap(FilaClase::id, FilaClase::unidadId));
+            Map<UUID, Integer> siguiente = new HashMap<>();
+            for (String id : orden) {
+                UUID u = unidadDe.get(id);
+                int pos = siguiente.merge(u, 1, Integer::sum);
+                contenido.colocarClase(id, u, pos);
+            }
             contenido.tocar(c.id(), reloj.instant());
         });
         return edicion(cursoId);
+    }
+
+    /** Posiciones 1, 2, 3… en esa unidad, en su orden actual. */
+    private void renumerar(String cursoId, UUID unidad) {
+        List<FilaClase> suyas = contenido.clasesDe(List.of(cursoId)).stream().filter(k -> k.unidadId().equals(unidad)).toList();
+        for (int i = 0; i < suyas.size(); i++) contenido.colocarClase(suyas.get(i).id(), unidad, i + 1);
+    }
+
+    /** ¿Las dos listas tienen los mismos elementos, cada uno una sola vez? */
+    private static boolean mismos(List<String> pedidos, List<String> actuales) {
+        return pedidos.size() == actuales.size() && !pedidos.contains(null)
+                && new HashSet<>(pedidos).size() == pedidos.size() && new HashSet<>(pedidos).equals(new HashSet<>(actuales));
     }
 
     // --- materiales -------------------------------------------------------------------------------
@@ -323,6 +496,14 @@ class ProfesorServicio {
         throw noExiste("No existe ese curso.");
     }
 
+    /** La unidad si existe y quien pide puede editar su curso (que queda bloqueado); si no, 404 o 403. */
+    private FilaUnidad unidadEditable(Actor a, String unidadId) {
+        FilaUnidad u = uuidDe(unidadId).flatMap(contenido::unidad)
+                .orElseThrow(() -> noExiste("No existe esa unidad."));
+        editable(a, contenido.cursoParaActualizar(u.cursoId()), u.cursoId());
+        return u;
+    }
+
     /** El curso (bloqueado) de una clase que quien pide puede editar. */
     private FilaCurso cursoDeClase(Actor a, String claseId) {
         FilaClase k = contenido.clase(claseId).orElseThrow(() -> noExiste("No existe esa clase."));
@@ -334,20 +515,45 @@ class ProfesorServicio {
         List<FilaClase> clases = contenido.clasesDe(List.of(id));
         Map<String, List<FilaMaterial>> materiales = contenido.materialesDe(clases.stream().map(FilaClase::id).toList())
                 .stream().collect(Collectors.groupingBy(FilaMaterial::claseId));
-        List<ClaseEdicion> lista = clases.stream().map(k -> new ClaseEdicion(k.id(), k.orden(), k.titulo(), k.descripcion(),
-                "https://www.youtube.com/watch?v=" + k.videoId(), k.videoId(), k.duracionMin(), k.acceso(),
+        List<UnidadEdicion> unidades = contenido.unidadesDe(id).stream().map(u -> new UnidadEdicion(u.id(), u.orden(),
+                u.titulo(), u.descripcion(),
+                clases.stream().filter(k -> k.unidadId().equals(u.id())).map(FilaClase::id).toList())).toList();
+        List<ClaseEdicion> lista = clases.stream().map(k -> new ClaseEdicion(k.id(), k.orden(), k.unidadId(), k.titulo(),
+                k.descripcion(), k.objetivos(),
+                k.videoId() == null ? null : "https://www.youtube.com/watch?v=" + k.videoId(), k.videoId(), k.duracionMin(),
+                k.acceso(),
                 PermisoDeContenido.accesoEfectivo(c, k),
                 materiales.getOrDefault(k.id(), List.of()).stream()
                         .map(m -> new MaterialEdicion(m.id(), m.titulo(), m.url(), m.tipo(), m.descripcion(),
                                 CatalogoServicio.archivoDto(m))).toList()))
                 .toList();
+        Reunion r = c.reunion();
+        Espacio espacio = c.profesorId() == null ? null : espacio(c.profesorId());
         return new CursoEdicion(c.id(), c.titulo(), c.descripcion(), new InstrumentoRef(c.instrumento(), c.instrumentoNombre()),
-                c.nivel(), c.estado(), c.acceso(), c.profesorNombre(), c.creadoEn(), c.actualizadoEn(), lista);
+                c.nivel(), c.estado(), c.acceso(), c.profesorNombre(), c.creadoEn(), c.actualizadoEn(), lista, unidades,
+                r == null ? null : new ReunionDto(r.url(), r.horario(), r.zona()), espacio);
+    }
+
+    private Espacio espacio(UUID profesor) {
+        LimiteSubidas.Espacio e = limiteSubidas.espacio(profesor);
+        return new Espacio(e.usado(), e.cuota());
     }
 
     private record DatosCurso(String instrumento, String nivel, String titulo, String descripcion, String acceso) {}
 
-    private record DatosClase(String titulo, String descripcion, String videoId, Integer duracion, String acceso) {}
+    private record DatosClase(String titulo, String descripcion, String objetivos, String videoId, Integer duracion,
+            String acceso) {}
+
+    private record DatosUnidad(String titulo, String descripcion) {}
+
+    private static DatosUnidad validarUnidad(UnidadPeticion p) {
+        Validacion v = new Validacion();
+        UnidadPeticion q = p == null ? new UnidadPeticion(null, null) : p;
+        String titulo = v.linea("titulo", q.titulo(), "el título de la unidad", 3, 120);
+        String descripcion = v.parrafo("descripcion", q.descripcion(), "la descripción", 0, 1000, false);
+        v.comprobar();
+        return new DatosUnidad(titulo, descripcion);
+    }
 
     private DatosCurso validarCurso(CursoPeticion p, boolean alta) {
         Validacion v = new Validacion();
@@ -366,15 +572,16 @@ class ProfesorServicio {
 
     private DatosClase validarClase(ClasePeticion p) {
         Validacion v = new Validacion();
-        ClasePeticion q = p == null ? new ClasePeticion(null, null, null, null, null) : p;
+        ClasePeticion q = p == null ? new ClasePeticion(null, null, null, null, null, null) : p;
         String titulo = v.linea("titulo", q.titulo(), "el título", 3, 120);
-        String descripcion = v.parrafo("descripcion", q.descripcion(), "la descripción", 0, 2000, false);
-        String videoId = v.videoYoutube("videoUrl", q.videoUrl());
+        String descripcion = v.parrafo("descripcion", q.descripcion(), "el texto de la clase", 0, MAX_TEXTO_CLASE, false);
+        String objetivos = v.parrafo("objetivos", q.objetivos(), "los objetivos", 0, 1000, false);
+        String videoId = v.videoOpcional("videoUrl", q.videoUrl());
         Integer duracion = v.duracion("duracionMin", q.duracionMin());
         String acceso = q.acceso() == null || q.acceso().isBlank() ? null
                 : v.opcion("acceso", q.acceso(), Validacion.ACCESOS, "El acceso debe ser GRATIS, SUSCRIPTORES o el del curso.");
         v.comprobar();
-        return new DatosClase(titulo, descripcion, videoId, duracion, acceso);
+        return new DatosClase(titulo, descripcion, objetivos, videoId, duracion, acceso);
     }
 
     /** Identificadores cortos que cumplen el formato de las rutas: prefijo y 10 letras o cifras. */
@@ -388,10 +595,15 @@ class ProfesorServicio {
     }
 
     private static UUID uuid(String s) {
+        return uuidDe(s).orElseThrow(() -> noExiste("No existe ese material."));
+    }
+
+    /** Un id con forma de UUID; si no la tiene, vacío (y quien llama responde 404, como si no existiera). */
+    private static Optional<UUID> uuidDe(String s) {
         try {
-            return UUID.fromString(s);
+            return Optional.of(UUID.fromString(s));
         } catch (IllegalArgumentException e) {
-            throw noExiste("No existe ese material.");
+            return Optional.empty();
         }
     }
 

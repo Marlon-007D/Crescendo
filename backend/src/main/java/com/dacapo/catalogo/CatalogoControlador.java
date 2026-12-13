@@ -3,6 +3,7 @@ package com.dacapo.catalogo;
 import com.dacapo.catalogo.Respuestas.Catalogo;
 import com.dacapo.catalogo.Respuestas.ClaseEnContexto;
 import com.dacapo.catalogo.Respuestas.InstrumentoConCursos;
+import com.dacapo.catalogo.Respuestas.PlanCurso;
 import com.dacapo.cuentas.Actores;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,6 +41,12 @@ class CatalogoControlador {
     @GetMapping("/instrumentos/{slug}")
     InstrumentoConCursos instrumento(@PathVariable @Pattern(regexp = ID, message = MENSAJE) String slug) {
         return servicio.instrumento(slug);
+    }
+
+    /** El plan del curso por unidades; con sesión, también el progreso, y con acceso al curso, la reunión. */
+    @GetMapping("/cursos/{id}/plan")
+    PlanCurso plan(@PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @AuthenticationPrincipal Jwt jwt) {
+        return servicio.plan(id, actores.activo(jwt));
     }
 
     /** Con o sin sesión: sin ella, el token es null y solo se puede ver la primera clase de cada curso. */

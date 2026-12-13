@@ -265,10 +265,13 @@ class CursosApiTest {
                 "https://youtube.com.evil.test/watch?v=aqz-KE-bpKQ", "https://evilyoutube.com/watch?v=aqz-KE-bpKQ",
                 "javascript:alert(1)", "https://www.youtube.com/watch?v=corto", "https://www.youtube.com/watch?v=aqz-KE-bpKQX",
                 "https://www.youtube.com/watch", "https://usuario@www.youtube.com/watch?v=aqz-KE-bpKQ",
-                "https://www.youtube.com:8443/watch?v=aqz-KE-bpKQ", "aqz-KE-bpKQ", "")) {
+                "https://www.youtube.com:8443/watch?v=aqz-KE-bpKQ", "aqz-KE-bpKQ")) {
             JsonNode e = errores(post("/api/profesor/cursos/" + id + "/clases", clase("Mala", malo), a.token));
             assertThat(e.has("videoUrl")).as(malo).isTrue();
         }
+        // desde V9 el video es opcional: vacío vale (la clase queda sin video)
+        JsonNode sinVideo = json(post("/api/profesor/cursos/" + id + "/clases", clase("Sin video", ""), a.token), HttpStatus.CREATED);
+        assertThat(sinVideo.get("clases").get(sinVideo.get("clases").size() - 1).get("videoId").isNull()).isTrue();
     }
 
     @Test

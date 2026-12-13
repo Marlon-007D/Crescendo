@@ -59,7 +59,7 @@ export class MarcoPublico {
     const scroller = inject(ViewportScroller);
     scroller.setOffset(() => {
       const el = destino(router.url);
-      return [0, el ? parseFloat(getComputedStyle(el).scrollMarginTop) || 0 : 0];
+      return [0, el ? Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0 : 0];
     });
     const sub = router.events.subscribe((e) => {
       if (!(e instanceof NavigationEnd) || e.id === 1 || !e.urlAfterRedirects.includes('#')) return;

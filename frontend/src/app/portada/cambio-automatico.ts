@@ -113,12 +113,14 @@ export class CambioAutomatico {
     if (this.esperandoFotos) return;
     this.pendiente = true;
     this.esperandoFotos = true;
-    this.o.fotosListas().then(() => {
+    const seguir = () => {
       this.esperandoFotos = false;
       if (this.estado() !== 'contando' || this.causas.size > 0) return; // sigue pendiente
       this.pendiente = false;
       this.o.avanzar();
       this.ciclo(0);
-    });
+    };
+    // si la espera de las fotos falla, se sigue como si estuvieran listas: la portada no se queda parada
+    this.o.fotosListas().then(seguir, seguir);
   }
 }

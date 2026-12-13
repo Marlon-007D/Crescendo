@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Rol, Sesion } from '../../sesion/sesion';
@@ -200,7 +200,7 @@ const ANCHO_TABLA = '(min-width: 900px)';
     </section>
   `,
 })
-export class Admin {
+export class Admin implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly sesion = inject(Sesion);
   private readonly injector = inject(Injector);
@@ -244,6 +244,9 @@ export class Admin {
       this.ancho.removeEventListener('change', alCambiar);
       clearTimeout(this.espera);
     });
+  }
+
+  ngOnInit(): void {
     void this.cargar();
   }
 

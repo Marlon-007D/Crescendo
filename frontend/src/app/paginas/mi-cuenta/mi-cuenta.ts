@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Sesion } from '../../sesion/sesion';
 import { NOMBRES_ROL } from '../admin/admin-api';
 import { MAX_BYTES, MIN_CARACTERES, bytes, caracteres, errorClaveNueva, leerProblema, mensajeEspera, valor } from '../cuenta/formulario';
@@ -119,7 +119,7 @@ type Campo = 'claveActual' | 'claveNueva';
     }
   `,
 })
-export class MiCuenta {
+export class MiCuenta implements OnInit {
   private readonly sesion = inject(Sesion);
   private readonly injector = inject(Injector);
   private readonly aviso = viewChild<ElementRef<HTMLElement>>('aviso');
@@ -159,7 +159,7 @@ export class MiCuenta {
     return quedan <= 12 ? `Longitud correcta. Te quedan ${quedan} bytes de ${MAX_BYTES}.` : 'Longitud correcta.';
   });
 
-  constructor() {
+  ngOnInit(): void {
     // tieneClave al día (p. ej. sesión abierta antes de este cambio); un fallo deja los datos de la sesión
     this.sesion.refrescarUsuario().catch(() => undefined);
   }

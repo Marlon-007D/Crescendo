@@ -27,7 +27,11 @@ export class GoogleListo implements OnInit {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
+    void this.entrar();
+  }
+
+  private async entrar(): Promise<void> {
     const volver = tomarVolverGoogle();
     const dentro = await this.sesion.entrarTrasGoogle();
     if (dentro) await this.router.navigateByUrl(destinoSeguro(volver, this.sesion.usuario()?.rol), { replaceUrl: true });

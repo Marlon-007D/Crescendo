@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError } from 'rxjs';
+import { correoValido, recortarComoJava } from './correo';
 
 /** Mismas reglas que el backend (ValidadorClave y Cuentas.java). */
 export const MIN_CARACTERES = 12;
 export const MAX_BYTES = 72;
-const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const caracteres = (s: string): number => [...s].length;
 export const bytes = (s: string): number => new TextEncoder().encode(s).length;
 
 export function errorCorreo(correo: string): string | null {
+  // los formularios envían correo.trim() y el backend aún le aplica strip(): se valida justo eso
   const c = correo.trim();
-  if (!c) return 'Escribe tu correo.';
-  if (c.length > 254 || !CORREO.test(c)) return 'Escribe un correo válido, como nombre@ejemplo.com.';
+  if (!recortarComoJava(c)) return 'Escribe tu correo.';
+  if (!correoValido(c)) return 'Escribe un correo válido, como nombre@ejemplo.com.';
   return null;
 }
 

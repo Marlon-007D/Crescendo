@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
@@ -187,7 +187,7 @@ import { CursoFila, DatosCurso, NOMBRES_ACCESO, NOMBRES_ESTADO, ProfesorApi } fr
     }
   `,
 })
-export class MisCursos {
+export class MisCursos implements OnInit {
   private readonly api = inject(ProfesorApi);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -218,6 +218,9 @@ export class MisCursos {
       this.anuncio.set(aviso);
       history.replaceState({ ...history.state, aviso: undefined }, '');
     }
+  }
+
+  ngOnInit(): void {
     void this.cargar();
   }
 

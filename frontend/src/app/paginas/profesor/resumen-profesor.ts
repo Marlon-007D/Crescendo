@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
@@ -183,7 +183,7 @@ import { CursoFila, NOMBRES_ESTADO, ProfesorApi } from './profesor-api';
     }
   `,
 })
-export class ResumenProfesor {
+export class ResumenProfesor implements OnInit {
   private readonly api = inject(ProfesorApi);
   private readonly sesion = inject(Sesion);
   protected readonly estados = NOMBRES_ESTADO;
@@ -206,7 +206,7 @@ export class ResumenProfesor {
     [...(this.cursos() ?? [])].sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn)).slice(0, 3),
   );
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 

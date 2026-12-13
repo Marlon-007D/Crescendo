@@ -25,6 +25,10 @@ id_ed25519*
 secrets.*
 credentials.json
 
+# Capturas de referencia (solo en local)
+referencias/*.jpg
+referencias/*.png
+
 # Herramientas locales
 .claude/settings.local.json
 _skill-desactivada/

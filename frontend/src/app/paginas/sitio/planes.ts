@@ -1,11 +1,15 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { DESTINO_CTA } from '../../contenido';
+import { Plan, SuscripcionApi, precio } from '../../datos/suscripcion-api';
+import { disponible } from '../../lanzamiento';
 import { PLANES } from './contenido-sitio';
 
 /**
- * /planes — una suscripción única (todo el catálogo) en tres periodos. Precios y beneficios provisionales,
- * con aviso de que no son definitivos. Sin pasarela de pago ni datos de tarjeta: el botón lleva a /registro.
+ * /planes — la suscripción al plan de piano en sus periodos, leídos de la base (GET /api/planes) con sus
+ * precios configurados: mientras valgan 0 se lee «[precio por definir]», sin cifras inventadas. Todavía no hay
+ * cobro: «Suscribirme» está deshabilitado con «Próximamente». Ni pasarela ni datos de tarjeta en esta página.
  */
 @Component({
   selector: 'app-planes',
@@ -26,18 +30,49 @@ import { PLANES } from './contenido-sitio';
         <strong>Precios no definitivos.</strong> {{ planes.aviso }}
       </p>
 
-      <ul class="periodos" aria-label="Periodos de pago">
-        @for (p of planes.periodos; track p.id) {
-          <li class="periodo superficie">
-            <h2 class="nombre">{{ p.nombre }}</h2>
-            <p class="precio">
-              <span class="cifra">{{ p.precio }}</span>
-              <span class="cada">{{ p.cada }}</span>
-            </p>
-            <p class="detalle texto-suave">{{ p.detalle }}</p>
-          </li>
+      @if (error()) {
+        <div class="estado-planes" role="alert">
+          <p>No se han podido cargar los planes. Comprueba tu conexión.</p>
+          <button type="button" class="boton-secundario" (click)="cargar()">Reintentar</button>
+        </div>
+      } @else if (lista(); as l) {
+        @if (l.length === 0) {
+          <p class="estado-planes">Todavía no hay planes publicados.</p>
+        } @else {
+          <ul class="periodos" aria-label="Periodos de pago">
+            @for (p of l; track p.id) {
+              <li class="periodo superficie">
+                <h2 class="nombre">{{ p.nombre }}</h2>
+                <p class="precio">
+                  <span class="cifra" [class.por-definir]="!p.precioCentavos">{{ precio(p.precioCentavos, p.moneda) }}</span>
+                  <span class="cada">{{ planes.periodos[p.periodicidad].cada }}</span>
+                </p>
+                <p class="detalle texto-suave">{{ planes.periodos[p.periodicidad].detalle }}</p>
+                <dl class="extras">
+                  <div>
+                    <dt>Descuento</dt>
+                    <dd>{{ p.descuentoPorcentaje ? p.descuentoPorcentaje + ' %' : '[por definir]' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Inscripción única</dt>
+                    <dd>{{ p.inscripcionCentavos ? precio(p.inscripcionCentavos, p.moneda) : '[por definir]' }}</dd>
+                  </div>
+                </dl>
+                <button type="button" class="suscribirme" disabled [attr.aria-describedby]="'pronto-' + p.id">
+                  Suscribirme
+                </button>
+                <p class="pronto" [id]="'pronto-' + p.id">Próximamente: el pago en línea todavía no está abierto.</p>
+              </li>
+            }
+          </ul>
+          <p class="moneda texto-suave">Precios en dólares estadounidenses (USD).</p>
         }
-      </ul>
+      } @else {
+        <div class="periodos" aria-hidden="true">
+          @for (n of [1, 2, 3]; track n) { <div class="periodo superficie esqueleto"></div> }
+        </div>
+        <p class="sr-only" role="status">Cargando los planes…</p>
+      }
 
       <div class="incluye">
         <h2 class="titulo-seccion">Todos los periodos incluyen</h2>
@@ -120,6 +155,82 @@ import { PLANES } from './contenido-sitio';
       margin: 0;
       font-size: 16px;
     }
+    .por-definir {
+      font-size: clamp(28px, 3vw, 36px);
+      letter-spacing: -0.02em;
+    }
+    .extras {
+      display: grid;
+      gap: 6px;
+      margin: 4px 0 0;
+      font-size: 16px;
+    }
+    .extras div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding-top: 6px;
+      border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    }
+    .extras dt {
+      font-weight: 600;
+    }
+    .extras dd {
+      margin: 0;
+    }
+    /* deshabilitado hasta conectar el cobro: se ve apagado, con su motivo en texto debajo */
+    .suscribirme {
+      min-height: 56px;
+      margin-top: 8px;
+      padding: 0 26px;
+      border: 2px dashed currentColor;
+      border-radius: 999px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    .pronto {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .moneda {
+      margin: 16px 0 0;
+      font-size: 15px;
+    }
+    .estado-planes {
+      display: grid;
+      justify-items: start;
+      gap: 16px;
+      margin: 40px 0 0;
+      font-size: 18px;
+    }
+    .estado-planes p {
+      margin: 0;
+    }
+    .boton-secundario {
+      min-height: 56px;
+      padding: 0 26px;
+      border: 2px solid currentColor;
+      border-radius: 999px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .boton-secundario:focus-visible {
+      outline: 3px solid var(--dc-ambar);
+      outline-offset: 2px;
+    }
+    .esqueleto {
+      min-height: 320px;
+      opacity: 0.5;
+    }
     .incluye {
       display: grid;
       justify-items: start;
@@ -173,7 +284,28 @@ import { PLANES } from './contenido-sitio';
     }
   `,
 })
-export class Planes {
+export class Planes implements OnInit {
+  private readonly api = inject(SuscripcionApi);
   protected readonly planes = PLANES;
   protected readonly destino = DESTINO_CTA;
+  protected readonly precio = precio;
+  /** null mientras carga */
+  protected readonly lista = signal<Plan[] | null>(null);
+  protected readonly error = signal(false);
+
+  ngOnInit(): void {
+    void this.cargar();
+  }
+
+  protected async cargar(): Promise<void> {
+    this.error.set(false);
+    this.lista.set(null);
+    try {
+      const { planes } = await firstValueFrom(this.api.planes());
+      // solo los instrumentos abiertos (lanzamiento.ts): hoy, el piano
+      this.lista.set(planes.filter((p) => disponible(p.instrumento) && p.periodicidad in PLANES.periodos));
+    } catch {
+      this.error.set(true);
+    }
+  }
 }

@@ -12,6 +12,8 @@ export interface PlanClase {
   libre: boolean;
   /** solo con sesión */
   vista?: boolean;
+  /** con sesión y sin acceso: pide una suscripción vigente (el título se ve, la clase no se abre) */
+  bloqueada?: true;
 }
 
 export interface PlanUnidad {
@@ -34,8 +36,10 @@ export interface PlanCurso {
   unidades: PlanUnidad[];
   /** solo con sesión en un curso publicado; "continuar" es null si las vio todas */
   progreso?: { vistas: number; porcentaje: number; completado: boolean; continuar: { id: string; titulo: string } | null };
-  /** solo para quien tiene acceso al curso */
+  /** solo para quien tiene una suscripción vigente (o es su docente o administración) */
   reunion?: { url: string; horario: string; zona: string };
+  /** con sesión: el curso tiene reunión pero hace falta la suscripción para verla (sin enlace ni horario) */
+  reunionSoloSuscriptores?: true;
 }
 
 /** GET /api/cursos/{id}/plan (con o sin sesión: el token lo pone el interceptor si lo hay). */

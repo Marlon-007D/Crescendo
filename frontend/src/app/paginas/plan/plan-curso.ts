@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ENLACES } from '../../datos/enlaces';
@@ -19,7 +20,7 @@ import { leerProblema } from '../cuenta/formulario';
 @Component({
   selector: 'app-plan-curso',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   template: `
     <section class="pagina plan">
       @if (cargando() && !plan()) {
@@ -86,7 +87,9 @@ import { leerProblema } from '../cuenta/formulario';
                 </div>
                 <p class="texto-suave">{{ a.vistas }} de {{ p.totalClases }} clases vistas</p>
               </section>
-              @if (a.continuar; as c) {
+              @if (a.continuar && bloqueadas().has(a.continuar.id)) {
+                <ng-container *ngTemplateOutlet="conSuscripcion" />
+              } @else if (a.continuar; as c) {
                 <a class="continuar" [routerLink]="enlaces.clase(c.id)">
                   <span class="continuar-texto">
                     <span class="continuar-etiqueta">{{ a.vistas === 0 ? 'Empieza por aquí' : 'Continuar donde lo dejaste' }}</span>
@@ -122,7 +125,8 @@ import { leerProblema } from '../cuenta/formulario';
                     </dd>
                   </div>
                 </dl>
-                @if (r.zona !== miZona && miZona) {
+                <!-- solo si la hora cambia de verdad: Lima y Guayaquil son zonas distintas con la misma hora -->
+                @if (miZona && r.zona !== miZona && desfase(r.zona) !== desfase(miZona)) {
                   <p class="nota-zona texto-suave">Tu dispositivo usa otra zona ({{ ciudadDeZona(miZona) }}{{ desfase(miZona) ? ', ' + desfase(miZona) : '' }}): calcula la diferencia de hora.</p>
                 }
                 @if (enlaceValido(r.url)) {
@@ -133,7 +137,30 @@ import { leerProblema } from '../cuenta/formulario';
                   <p class="texto-suave servicio">En {{ servicio(r.url) }}</p>
                 }
               </section>
+            } @else if (p.reunionSoloSuscriptores) {
+              <section class="reunion superficie cerrada" aria-labelledby="titulo-reunion">
+                <h2 id="titulo-reunion" class="reunion-titulo">Reunión de seguimiento</h2>
+                <p class="reunion-texto">Una videollamada cada semana con tu docente para resolver dudas y revisar el avance.</p>
+                <p class="con-suscripcion"><svg class="candado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>Con la suscripción al plan de {{ p.instrumento.nombre.toLowerCase() }}</p>
+                <!-- si también hay clases con candado, el enlace a los planes va una sola vez, en su aviso -->
+                @if (!bloqueadas().size) {
+                  <a class="boton-secundario" routerLink="/planes" [state]="{ publico: true }">Ver los planes</a>
+                }
+              </section>
             }
+            @if (bloqueadas().size && !(avance()?.continuar && bloqueadas().has(avance()!.continuar!.id))) {
+              <ng-container *ngTemplateOutlet="conSuscripcion" />
+            }
+            <ng-template #conSuscripcion>
+              <section class="suscripcion superficie" aria-labelledby="titulo-suscripcion">
+                <h2 id="titulo-suscripcion" class="reunion-titulo"><svg class="candado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>Clases con suscripción</h2>
+                <p class="reunion-texto">
+                  Las clases con candado son para quienes tienen la suscripción al plan de {{ p.instrumento.nombre.toLowerCase() }}.
+                  Puedes abrir las demás. La suscripción todavía no está disponible en la web.
+                </p>
+                <a class="boton-secundario" routerLink="/planes" [state]="{ publico: true }">Ver los planes</a>
+              </section>
+            </ng-template>
           </div>
 
           <section class="unidades" aria-labelledby="titulo-unidades">
@@ -176,6 +203,18 @@ import { leerProblema } from '../cuenta/formulario';
                     <ol class="clases">
                       @for (k of u.clases; track k.id; let i = $index) {
                         <li>
+                          @if (k.bloqueada) {
+                            <div class="clase bloqueada">
+                              <span class="marca" aria-hidden="true"><svg class="candado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg></span>
+                              <span class="clase-titulo">{{ k.titulo }}</span>
+                              <span class="clase-meta">
+                                <span class="estado">Con suscripción</span>
+                                @if (k.duracionMin) {
+                                  <span class="texto-suave">{{ k.duracionMin }} min</span>
+                                }
+                              </span>
+                            </div>
+                          } @else {
                           <a class="clase" [routerLink]="enlaces.clase(k.id)" [class.vista]="k.vista"
                              [attr.aria-current]="k.id === siguienteId() ? 'step' : null">
                             <span class="marca" aria-hidden="true">{{ k.vista ? '✓' : i + 1 }}</span>
@@ -191,6 +230,7 @@ import { leerProblema } from '../cuenta/formulario';
                               }
                             </span>
                           </a>
+                          }
                         </li>
                       }
                     </ol>
@@ -618,6 +658,56 @@ import { leerProblema } from '../cuenta/formulario';
     .estado {
       font-weight: 700;
     }
+    /* sin acceso: no es un enlace; el candado y «Con suscripción» lo dicen en texto, no solo con color */
+    .clase.bloqueada {
+      color: var(--tema-superficie-suave);
+    }
+    .clase.bloqueada .marca {
+      border-style: dashed;
+    }
+    .clase.bloqueada .marca .candado {
+      margin: 0;
+    }
+    .candado {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      flex: none;
+      margin-right: 8px;
+      vertical-align: -1px;
+    }
+    .con-suscripcion {
+      font-weight: 700;
+    }
+    /* enlace de segundo nivel (Ver los planes): borde, 56 px de alto */
+    .boton-secundario {
+      display: inline-flex;
+      align-items: center;
+      min-height: 56px;
+      padding: 0 26px;
+      border: 2px solid currentColor;
+      border-radius: 999px;
+      color: inherit;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .boton-secundario:focus-visible {
+      outline: 3px solid var(--dc-ambar);
+      outline-offset: 2px;
+    }
+    .suscripcion {
+      display: grid;
+      justify-items: start;
+      gap: 12px;
+      padding: 28px;
+    }
+    .suscripcion p,
+    .cerrada p {
+      margin: 0;
+    }
+    .cerrada {
+      justify-items: start;
+    }
 
     /* tableta y celular: avance, «Continuar» y reunión antes de las unidades */
     @media (max-width: 1023px) {
@@ -692,6 +782,12 @@ export class PlanCursoPagina implements OnInit {
   /** El avance solo lo trae el servidor con sesión; en la vista previa del profesor no se enseña. */
   protected readonly avance = computed(() => (this.esPrevia ? null : this.plan()?.progreso ?? null));
   protected readonly siguienteId = computed(() => this.avance()?.continuar?.id ?? null);
+  /** clases que esta cuenta no puede abrir (con sesión y sin suscripción vigente) */
+  protected readonly bloqueadas = computed(() => {
+    const s = new Set<string>();
+    for (const u of this.plan()?.unidades ?? []) for (const k of u.clases) if (k.bloqueada) s.add(k.id);
+    return s;
+  });
   protected readonly primera = computed(() => {
     for (const u of this.plan()?.unidades ?? []) if (u.clases.length) return u.clases[0];
     return null;

@@ -43,13 +43,25 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
           </ol>
         </nav>
         <div class="restringida superficie">
-          <p class="etiqueta">Clase con cuenta</p>
-          <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
-          <p class="restringida-texto">Inicia sesión para ver esta clase. Crear la cuenta es gratis y después volverás aquí.</p>
-          <div class="restringida-acciones">
-            <a class="boton-principal" routerLink="/ingresar" [queryParams]="{ volver: '/clases/' + r.clase.id }">Ingresar</a>
-            <a class="boton-borde" routerLink="/registro" [queryParams]="{ volver: '/clases/' + r.clase.id }">Crear cuenta</a>
-          </div>
+          @if (r.motivo === 'suscripcion') {
+            <p class="etiqueta"><svg class="candado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>Clase con suscripción</p>
+            <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
+            <p class="restringida-texto">
+              Esta clase es para quienes tienen la suscripción al plan de {{ r.instrumento.nombre.toLowerCase() }}.
+              Todavía no se puede suscribir desde la web: lo anunciaremos en Planes.
+            </p>
+            <div class="restringida-acciones">
+              <a class="boton-principal" routerLink="/planes" [state]="{ publico: true }">Ver los planes</a>
+            </div>
+          } @else {
+            <p class="etiqueta">Clase con cuenta</p>
+            <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
+            <p class="restringida-texto">Inicia sesión para ver esta clase. Crear la cuenta es gratis y después volverás aquí.</p>
+            <div class="restringida-acciones">
+              <a class="boton-principal" routerLink="/ingresar" [queryParams]="{ volver: '/clases/' + r.clase.id }">Ingresar</a>
+              <a class="boton-borde" routerLink="/registro" [queryParams]="{ volver: '/clases/' + r.clase.id }">Crear cuenta</a>
+            </div>
+          }
           <p class="restringida-libre">
             La primera clase del curso es abierta:
             <a [routerLink]="['/clases', r.primeraClase.id]">{{ r.primeraClase.titulo }}</a>
@@ -295,6 +307,13 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       color: inherit;
       font-weight: 600;
       text-decoration: none;
+    }
+    .candado {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      vertical-align: -1px;
     }
     .restringida-libre a,
     .sin-material {
@@ -818,7 +837,7 @@ export class ClasePagina {
         this.titulo.setTitle(`${c.datos.clase.titulo} · ${c.datos.instrumento.nombre} · Da Capo`);
         if (esInstrumento(c.datos.instrumento.slug)) this.tema.elegir(c.datos.instrumento.slug);
       } else if (c.estado === 'restringida') {
-        this.titulo.setTitle(`${c.info.clase.titulo} · Ingresa para verla · Da Capo`);
+        this.titulo.setTitle(`${c.info.clase.titulo} · ${c.info.motivo === 'suscripcion' ? 'Con suscripción' : 'Ingresa para verla'} · Da Capo`);
         if (esInstrumento(c.info.instrumento.slug)) this.tema.elegir(c.info.instrumento.slug);
       } else if (c.estado === 'no-existe') {
         this.titulo.setTitle('Clase no encontrada · Da Capo');

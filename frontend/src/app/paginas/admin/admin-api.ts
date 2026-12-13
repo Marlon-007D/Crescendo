@@ -41,7 +41,7 @@ export interface Semana {
   cantidad: number;
 }
 
-/** GET /api/admin/resumen: solo totales, ningún dato personal. Aún no hay ingresos: no vienen. */
+/** GET /api/admin/resumen: solo totales, ningún dato personal. Aún no hay pasarela ni ingresos: no vienen. */
 export interface ResumenAdmin {
   cuentas: {
     total: number;
@@ -57,6 +57,51 @@ export interface ResumenAdmin {
   /** las últimas 12 semanas, de la más antigua a la actual */
   altasPorSemana: Semana[];
   actividad: { cuentasConUso7Dias: number; cuentasConUso30Dias: number; sesionesPorSemana: Semana[] };
+  /** vigentes ahora (activas y dentro de sus fechas), en total y por origen */
+  suscripciones: { vigentes: number; manuales: number; pasarela: number };
+}
+
+export type EstadoSuscripcionAdmin = 'vigente' | 'programada' | 'vencida' | 'cancelada' | 'pendiente';
+
+/** Un plan en el panel (con si está activo para nuevas suscripciones). */
+export interface PlanAdmin {
+  id: string;
+  instrumento: string;
+  nombre: string;
+  meses: number;
+  activo?: boolean;
+}
+
+/** Una fila de GET /api/admin/suscripciones (ningún dato de pago). */
+export interface SuscripcionAdmin {
+  id: string;
+  cuenta: { id: string; nombre: string; correo: string };
+  plan: { id: string; nombre: string; instrumento: string };
+  estado: EstadoSuscripcionAdmin;
+  inicio: string;
+  fin: string;
+  origen: 'MANUAL' | 'PASARELA';
+  referenciaExterna?: string;
+  creadaEn: string;
+  creadaPor?: { id?: string; nombre: string };
+  canceladaEn?: string;
+  canceladaPor?: { id?: string; nombre: string };
+  cancelable: boolean;
+}
+
+export interface PaginaSuscripciones {
+  suscripciones: SuscripcionAdmin[];
+  pagina: number;
+  tamano: number;
+  totalElementos: number;
+  totalPaginas: number;
+}
+
+export interface FiltroSuscripciones {
+  estado: EstadoSuscripcionAdmin | '';
+  plan: string;
+  /** desde 0 */
+  pagina: number;
 }
 
 export const NOMBRES_ROL: Record<Rol, string> = { ESTUDIANTE: 'Estudiante', PROFESOR: 'Docente', ADMIN: 'Administración' };
@@ -88,6 +133,27 @@ export class AdminApi {
 
   cambiarEstado(id: string, activo: boolean): Promise<CuentaAdmin> {
     return this.pedir(this.http.patch<CuentaAdmin>(`${this.api}/api/admin/usuarios/${encodeURIComponent(id)}/estado`, { activo }));
+  }
+
+  // --- suscripciones (10 por página, fijo en la API) ----------------------------------------------
+
+  planes(): Promise<{ planes: PlanAdmin[] }> {
+    return this.pedir(this.http.get<{ planes: PlanAdmin[] }>(`${this.api}/api/admin/planes`));
+  }
+
+  suscripciones(filtro: FiltroSuscripciones): Promise<PaginaSuscripciones> {
+    let params = new HttpParams().set('pagina', filtro.pagina);
+    if (filtro.estado) params = params.set('estado', filtro.estado);
+    if (filtro.plan) params = params.set('plan', filtro.plan);
+    return this.pedir(this.http.get<PaginaSuscripciones>(`${this.api}/api/admin/suscripciones`, { params }));
+  }
+
+  activarSuscripcion(correo: string, plan: string): Promise<SuscripcionAdmin> {
+    return this.pedir(this.http.post<SuscripcionAdmin>(`${this.api}/api/admin/suscripciones`, { correo, plan }));
+  }
+
+  cancelarSuscripcion(id: string): Promise<SuscripcionAdmin> {
+    return this.pedir(this.http.post<SuscripcionAdmin>(`${this.api}/api/admin/suscripciones/${encodeURIComponent(id)}/cancelar`, {}));
   }
 
   private pedir<T>(o: import('rxjs').Observable<T>): Promise<T> {

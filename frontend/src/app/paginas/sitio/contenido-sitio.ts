@@ -7,12 +7,13 @@
 /** Planes: una suscripción al plan de piano (lanzamiento solo con piano, lanzamiento.ts), en tres periodos. */
 export const PLANES = {
   resumen: 'Una suscripción al plan de piano: todas sus clases, sus materiales y la reunión semanal.',
-  aviso: 'Los precios todavía no son definitivos y pueden cambiar antes del lanzamiento.',
-  periodos: [
-    { id: 'mensual', nombre: 'Mensual', precio: '[0,00]', cada: 'al mes', detalle: '[Pagas mes a mes]' },
-    { id: 'trimestral', nombre: 'Trimestral', precio: '[0,00]', cada: 'cada 3 meses', detalle: '[Ahorro frente al pago mensual]' },
-    { id: 'anual', nombre: 'Anual', precio: '[0,00]', cada: 'al año', detalle: '[Mayor ahorro frente al pago mensual]' },
-  ],
+  aviso: 'Los precios todavía no están definidos. La suscripción se podrá contratar aquí cuando abramos el pago en línea.',
+  /** texto de cada periodo, por la periodicidad del plan (los planes y sus precios vienen de la base) */
+  periodos: {
+    MENSUAL: { cada: 'al mes', detalle: '[Pagas mes a mes]' },
+    TRIMESTRAL: { cada: 'cada 3 meses', detalle: '[Ahorro frente al pago mensual]' },
+    ANUAL: { cada: 'al año', detalle: '[Mayor ahorro frente al pago mensual]' },
+  },
   incluye: [
     '[Todo el plan de piano, unidad por unidad]',
     '[Clases nuevas a medida que se publican]',

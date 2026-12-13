@@ -32,13 +32,20 @@ export class CatalogoHttpRepositorio extends CatalogoRepositorio {
     return this.pedir<InstrumentoConCursos>(`/api/instrumentos/${encodeURIComponent(slug)}`).pipe(nuloSiNoExiste);
   }
 
-  /** Sin sesión, las clases que no son la primera de su curso dan 401: se lanza AccesoRestringido. */
+  /**
+   * Las clases que no son la primera de su curso dan 401 sin sesión y 403 sin suscripción vigente (si son
+   * "solo suscriptores"): las dos traen el título y la primera clase, y se lanza AccesoRestringido.
+   */
   clase(id: string): Observable<ClaseEnContexto | null> {
     return this.pedir<ClaseEnContexto>(`/api/clases/${encodeURIComponent(id)}`).pipe(
       catchError((e: unknown) => {
-        const info = e instanceof HttpErrorResponse && e.status === 401 ? (e.error as Partial<ClaseRestringida> | null) : null;
+        const estado = e instanceof HttpErrorResponse ? e.status : 0;
+        const info = estado === 401 || estado === 403 ? ((e as HttpErrorResponse).error as Partial<ClaseRestringida> | null) : null;
         return throwError(() => (info?.primeraClase && info.curso && info.clase && info.instrumento
-          ? new AccesoRestringido(info as ClaseRestringida)
+          ? new AccesoRestringido({
+              motivo: estado === 401 ? 'sesion' : 'suscripcion',
+              clase: info.clase, curso: info.curso, instrumento: info.instrumento, primeraClase: info.primeraClase,
+            })
           : e));
       }),
       nuloSiNoExiste,

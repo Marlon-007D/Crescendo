@@ -12,7 +12,8 @@ interface Parte {
 /**
  * /admin (Resumen, inicio del módulo de administración): el negocio y las cuentas, no el contenido.
  * Cuentas (total, activas y desactivadas, por rol y por forma de entrar), altas recientes, altas y sesiones
- * por semana, y el espacio de Ingresos vacío hasta que existan los planes y los pagos: ninguna cifra inventada.
+ * por semana, las suscripciones vigentes de verdad (manuales o de la pasarela) y el espacio de Ingresos vacío
+ * hasta que se conecte la pasarela de pago: ninguna cifra inventada.
  */
 @Component({
   selector: 'app-admin-resumen',
@@ -102,10 +103,36 @@ interface Parte {
           </dl>
         </section>
 
+        <section class="bloque" aria-labelledby="t-suscripciones">
+          <div class="cabeza-bloque">
+            <h2 class="titulo-bloque" id="t-suscripciones">Suscripciones</h2>
+            <a class="enlace-bloque" routerLink="/admin/suscripciones">Ver y gestionar las suscripciones</a>
+          </div>
+          <div class="rejilla">
+            <article class="tarjeta superficie principal">
+              <p class="rotulo">Suscripciones activas</p>
+              <p class="cifra-grande">{{ n(d.suscripciones.vigentes) }}</p>
+              <p class="nota">Vigentes hoy: activas y dentro de sus fechas.</p>
+            </article>
+            <article class="tarjeta superficie">
+              <h3 class="titulo-tarjeta">Por origen</h3>
+              <ul class="partes">
+                @for (p of porOrigen(d); track p.nombre) {
+                  <li>
+                    <span class="parte-nombre">{{ p.nombre }}</span>
+                    <span class="parte-cifra">{{ n(p.cantidad) }}</span>
+                    <span class="parte-barra" aria-hidden="true"><span [style.width.%]="pct(p.cantidad, d.suscripciones.vigentes)"></span></span>
+                  </li>
+                }
+              </ul>
+            </article>
+          </div>
+        </section>
+
         <section class="bloque" aria-labelledby="t-ingresos">
           <h2 class="titulo-bloque" id="t-ingresos">Ingresos</h2>
           <div class="ingresos">
-            <p class="vacio-ingresos">Se activará cuando estén los planes y los pagos.</p>
+            <p class="vacio-ingresos">Se activará cuando esté conectada la pasarela de pago.</p>
             <ul class="rejilla pendientes">
               @for (p of pendientes; track p) {
                 <li class="pendiente"><span class="rotulo">{{ p }}</span><span class="sin-dato">Sin datos todavía</span></li>
@@ -269,6 +296,29 @@ interface Parte {
     .uso dd {
       margin: 4px 0 0;
     }
+    .cabeza-bloque {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+    .enlace-bloque {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: inherit;
+      font-weight: 700;
+      text-underline-offset: 4px;
+    }
+    .enlace-bloque:focus-visible {
+      outline: 3px solid var(--dc-ambar);
+      outline-offset: 2px;
+    }
+    .nota {
+      margin: 0;
+      color: var(--tema-superficie-suave);
+    }
     .ingresos {
       display: grid;
       gap: 16px;
@@ -333,7 +383,7 @@ export class AdminResumen implements OnInit {
   protected readonly datos = signal<ResumenAdmin | null>(null);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly pendientes = ['Ingresos del mes', 'Suscripciones activas', 'Cancelaciones del mes', 'Plan más elegido'];
+  protected readonly pendientes = ['Ingresos del mes', 'Ingresos del año', 'Cobros fallidos', 'Reembolsos'];
   private readonly numero = new Intl.NumberFormat('es');
 
   ngOnInit(): void {
@@ -359,6 +409,13 @@ export class AdminResumen implements OnInit {
       { nombre: 'Estudiantes', cantidad: d.cuentas.estudiantes },
       { nombre: 'Docentes', cantidad: d.cuentas.profesores },
       { nombre: 'Administración', cantidad: d.cuentas.admins },
+    ];
+  }
+
+  protected porOrigen(d: ResumenAdmin): Parte[] {
+    return [
+      { nombre: 'Manuales (activadas en el panel)', cantidad: d.suscripciones.manuales },
+      { nombre: 'De la pasarela de pago', cantidad: d.suscripciones.pasarela },
     ];
   }
 

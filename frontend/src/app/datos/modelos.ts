@@ -87,6 +87,8 @@ export interface ClaseEnContexto {
 
 /** Lo que llega con el 401 de una clase que exige sesión (títulos públicos y la primera clase, que es libre). */
 export interface ClaseRestringida {
+  /** sesion: sin cuenta (401); suscripcion: con cuenta pero sin suscripción vigente (403) */
+  motivo: 'sesion' | 'suscripcion';
   clase: { id: string; titulo: string };
   curso: { id: string; titulo: string };
   instrumento: { slug: string; nombre: string };

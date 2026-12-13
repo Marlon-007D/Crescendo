@@ -16,6 +16,11 @@ export const RUTAS_PROFESOR: Routes = rutasDeModulo('profesor', [
     loadComponent: () => import('../paginas/profesor/mis-cursos').then((m) => m.MisCursos),
   },
   {
+    // el título lo pone la página con el del curso
+    path: 'cursos/:id/alumnos',
+    loadComponent: () => import('../paginas/profesor/alumnos-curso').then((m) => m.AlumnosCurso),
+  },
+  {
     // el título lo pone el editor con el del curso
     path: 'cursos/:id',
     loadComponent: () => import('../paginas/profesor/editor-curso').then((m) => m.EditorCurso),

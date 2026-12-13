@@ -3,15 +3,16 @@
 Registro vivo del proyecto. Cada fase del plan termina actualizando esta tabla.
 Estados: **pendiente**, **en curso**, **hecho**. Fechas en AAAA-MM-DD.
 
-Última revisión: 2026-12-12, sobre la rama `develop` (commit `71b9125`).
+Última revisión: 2026-12-13, rama `claude/crescendo-fase-2` (sale de `develop`, commit `71b9125`).
 
 ## Stack real del repo
 
 - **Frontend:** Angular 21 standalone, signals, rutas en diferido, Tailwind 4, GSAP. Carpeta `frontend/`.
 - **Backend:** Spring Boot 4.2 (Java 24), Spring Security 7, JWT + cookie de renovación, Flyway. Carpeta `backend/`.
-- **Base de datos:** PostgreSQL (migraciones V1 a V5: instrumento, curso, clase, material, progreso, usuario,
-  sesión de renovación, intentos, identidad externa).
-- **Videos:** YouTube embebido sin cookies. **Materiales:** enlaces https (todavía no se suben archivos).
+- **Base de datos:** PostgreSQL (migraciones V1 a V6: instrumento, curso, clase, material, progreso, usuario,
+  sesión de renovación, intentos, identidad externa; V6 añade archivos a los materiales).
+- **Videos:** YouTube embebido sin cookies. **Materiales:** enlaces https o archivos subidos (PDF, PNG, JPG, MP3)
+  guardados en disco, en la carpeta `DACAPO_ARCHIVOS_DIR` (por defecto `backend/almacen/`, fuera de git).
 
 Nota: el plan de módulos proponía Supabase. El repo ya usa Spring Boot + PostgreSQL, así que las fases siguientes
 se adaptan a ese stack.
@@ -32,8 +33,8 @@ se adaptan a ese stack.
 | Estudiante: reproductor de clases | hecho | 2026-12-11 | Video, materiales, anterior/siguiente, marcar como vista. No guarda el segundo del video |
 | Estudiante: progreso y cuenta | en curso | 2026-12-11 | % por curso y cambio de contraseña hechos; falta una pantalla de progreso con más detalle (racha, historial) |
 | Profesor: cursos y editor | hecho | 2026-12-11 | Crear, editar, ordenar clases por teclado, publicar (exige al menos una clase), borrar solo borradores |
-| Profesor: subir material | en curso | 2026-12-11 | Materiales como enlaces https; falta subir archivos (PDF, partituras, audio, video propio) |
-| Profesor: alumnos | pendiente | | No hay lista de alumnos por curso |
+| Profesor: subir material | hecho | 2026-12-13 | Enlace https o archivo PDF, PNG, JPG o MP3 de hasta 20 MB. El tipo se comprueba por el contenido, no por el nombre. La descarga sigue los mismos permisos que la clase. Video propio queda fuera (sigue YouTube) |
+| Profesor: alumnos | hecho | 2026-12-13 | `/profesor/cursos/:id/alumnos`: nombre, clases vistas, % de avance y última vista; no muestra correos |
 | Admin: usuarios y roles | hecho | 2026-12-10 | Buscar, paginar, crear PROFESOR/ADMIN, cambiar rol, activar/desactivar |
 | Admin: cursos | hecho | 2026-12-11 | Todos los cursos con su profesor; despublicar |
 | Admin: planes y pagos | pendiente | | Los cursos ya tienen acceso GRATIS o SUSCRIPTORES, pero no hay planes, suscripciones ni pagos |
@@ -57,11 +58,43 @@ Hecha en un entorno limpio con PostgreSQL local y el backend en marcha:
   clase de prueba) y confirmar en tu equipo con Java 24.
 - No se sacaron capturas: el entorno de la revisión no tenía navegador.
 
+## Fase 2 del 2026-12-13: alumnos y subida de archivos
+
+Rama `claude/crescendo-fase-2`, sin unir a `develop`.
+
+- **Nuevas rutas de la API:** `GET /api/profesor/cursos/{id}/alumnos`, `POST /api/profesor/clases/{id}/materiales/archivo`
+  (multipart con `titulo` y `archivo`) y `GET /api/materiales/{id}/archivo` (descarga con los permisos de la clase).
+- **Migración V6:** columnas `archivo_*` en `material`.
+- **Configuración nueva:** `DACAPO_ARCHIVOS_DIR` en `.env` (opcional).
+- **Frontend:**
+  - El editor tiene un selector Enlace/Archivo y un enlace "Alumnos".
+  - Hay una página nueva de alumnos.
+  - En la clase, los archivos se descargan con un botón.
+- **Arreglo de las pruebas 429:** `GoogleApiTest` levantaba un segundo contexto que vaciaba el esquema compartido y
+  cambiaba la clave del ADMIN. Ahora usa su propio esquema (`pruebas_google`), y `CursosApiTest` y la prueba nueva
+  usan `pruebas_cursos`. Resultado: **74 de 74 pruebas pasan**.
+- **Probado con la app levantada** (backend y `ng serve`):
+  - Subir un PDF funciona; un HTML disfrazado de PDF se rechaza y un archivo de 25 MB recibe 413.
+  - Un estudiante no puede subir, y no puede descargar mientras el curso es borrador.
+  - Con el curso publicado, descarga con sesión y recibe 401 sin ella.
+  - La lista de alumnos muestra el 50 %.
+- **Revisión con skills:** code-review, security-review, angular-developer, springboot-patterns y verification-loop.
+  Se corrigieron 7 puntos:
+  - Un archivo podía borrarse después de guardarse.
+  - Una elección de archivo quedaba al cambiar a enlace.
+  - Una subida grande cortaba la conexión en vez de dar 413.
+  - El archivo se escribía antes de comprobar el límite de materiales.
+  - El mensaje del 413 tenía el tamaño fijo en el código.
+  - Las cuentas desactivadas salían en la lista de alumnos.
+  - La página de alumnos podía mostrar datos de otro curso al cambiar rápido.
+- **Pendiente:**
+  - No hay límite de subidas por tiempo ni cuota de disco, más allá de 20 materiales por clase. Conviene añadirlo
+    antes de producción, junto con un almacenamiento externo (S3 o similar).
+  - No se sacaron capturas, porque el entorno no tenía navegador.
+
 ## Próximos pasos sugeridos
 
-1. Arreglar las pruebas que chocan con el límite de intentos (429).
-2. Lista de alumnos por curso para el profesor (con su % de avance).
-3. Subida de archivos para materiales (almacenamiento a definir: disco local en desarrollo, S3 o similar en producción).
-4. Página de precios y modelo de planes y suscripciones (tablas, admin de planes, acceso SUSCRIPTORES).
-5. Guardar el segundo del video para retomar la clase.
-6. Pagos en línea (pasarela que funcione en Ecuador) y despliegue.
+1. Página de precios y modelo de planes y suscripciones (tablas, admin de planes, acceso SUSCRIPTORES).
+2. Guardar el segundo del video para retomar la clase.
+3. Límite de subidas y almacenamiento externo de archivos para producción.
+4. Pagos en línea (pasarela que funcione en Ecuador) y despliegue.

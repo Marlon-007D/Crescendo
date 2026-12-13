@@ -52,7 +52,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(properties = {
         "dacapo.google.client-id=cliente-${random.uuid}",
-        "dacapo.google.client-secret=${random.uuid}"})
+        "dacapo.google.client-secret=${random.uuid}",
+        // Con estas propiedades Spring arranca un segundo contexto, que al empezar vacía su esquema y crea su
+        // propio ADMIN con otra contraseña aleatoria. En el esquema compartido "pruebas" eso dejaba a las
+        // demás clases con una contraseña de ADMIN que ya no valía (401 y, al quinto fallo, 429).
+        "spring.flyway.schemas=pruebas_google",
+        "spring.datasource.hikari.schema=pruebas_google"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)

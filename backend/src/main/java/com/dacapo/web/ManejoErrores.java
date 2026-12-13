@@ -1,8 +1,10 @@
 package com.dacapo.web;
 
+import com.dacapo.archivos.ArchivosPropiedades;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +17,14 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -32,6 +36,12 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class ManejoErrores extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ManejoErrores.class);
+
+    private final ArchivosPropiedades archivos;
+
+    ManejoErrores(ArchivosPropiedades archivos) {
+        this.archivos = archivos;
+    }
 
     @ExceptionHandler(NoEncontrado.class)
     ProblemDetail noEncontrado(NoEncontrado e, HttpServletRequest request) {
@@ -106,6 +116,23 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
                         .map(err -> "«%s» %s.".formatted(r.getArgument(), err.getDefaultMessage())))
                 .findFirst().orElse("Petición no válida.");
         return respuesta(problema(HttpStatus.BAD_REQUEST, "Petición no válida", detalle), headers, status, request, e);
+    }
+
+    /** Un archivo que pasa del límite de subida (spring.servlet.multipart). */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detalle = "El archivo puede ocupar como máximo %d MB.".formatted(archivos.maximo().toMegabytes());
+        ProblemDetail p = problema(HttpStatus.PAYLOAD_TOO_LARGE, "Archivo demasiado grande", detalle);
+        p.setProperty("errores", Map.of("archivo", detalle));
+        return respuesta(p, headers, HttpStatus.PAYLOAD_TOO_LARGE, request, e);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return respuesta(problema(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Formato no admitido",
+                "La petición no tiene el formato que espera esta ruta."), headers, status, request, e);
     }
 
     private ResponseEntity<Object> respuesta(ProblemDetail cuerpo, HttpHeaders headers, HttpStatusCode status,

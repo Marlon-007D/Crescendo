@@ -1,4 +1,5 @@
 import { InstrumentoId } from '../temas';
+import type { ArchivoMaterial } from './archivos';
 
 /** Forma de los datos que verán las pantallas. La API de Spring Boot devolverá lo mismo. */
 
@@ -10,10 +11,11 @@ export interface Video {
   id: string;
 }
 
-/** Los nuevos tienen título y enlace https; los de prueba (V2), tipo y descripción sin enlace. */
+/** Los nuevos tienen título y enlace https, o título y archivo; los de prueba (V2), tipo y descripción. */
 export interface Material {
   titulo: string;
   url?: string;
+  archivo?: ArchivoMaterial;
   tipo?: 'Ejercicio' | 'Partitura' | 'Lectura';
   descripcion?: string;
 }

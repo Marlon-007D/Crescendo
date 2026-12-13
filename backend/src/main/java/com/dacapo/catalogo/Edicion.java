@@ -42,7 +42,14 @@ final class Edicion {
             String profesor,
             @JsonFormat(shape = JsonFormat.Shape.STRING) Instant actualizadoEn) {}
 
-    record MaterialEdicion(UUID id, String titulo, String url, String tipo, String descripcion) {}
+    record MaterialEdicion(UUID id, String titulo, String url, String tipo, String descripcion,
+            Respuestas.ArchivoDto archivo) {}
+
+    /** Lista de alumnos de un curso para su profesor: solo nombre y avance. */
+    record Alumnos(String cursoId, String cursoTitulo, int totalClases, List<AlumnoFila> alumnos) {}
+
+    record AlumnoFila(String nombre, int vistas, int porcentaje,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) Instant ultimaVista) {}
 
     record ClaseEdicion(
             String id,

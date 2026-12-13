@@ -46,9 +46,12 @@ public final class Respuestas {
 
     public record Video(String proveedor, String id) {}
 
-    /** Los de V2 tienen tipo y descripción; los nuevos, título y enlace https. */
+    /** Los de V2 tienen tipo y descripción; los nuevos, título y enlace https, o título y archivo. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record MaterialDto(String titulo, String tipo, String descripcion, String url) {}
+    public record MaterialDto(String titulo, String tipo, String descripcion, String url, ArchivoDto archivo) {}
+
+    /** Un archivo subido: la ruta de la API que lo descarga (con la sesión), su nombre, tipo y bytes. */
+    public record ArchivoDto(String url, String nombre, String tipo, long tamano) {}
 
     public record ClaseVecina(String id, String titulo) {}
 

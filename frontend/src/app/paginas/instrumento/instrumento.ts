@@ -57,6 +57,9 @@ import { FotoInstrumento } from '../foto-instrumento';
               <h3 [id]="'curso-' + c.id" class="curso-titulo">{{ c.titulo }}</h3>
               <p class="texto-suave">{{ c.descripcion }}</p>
               <p class="curso-datos">{{ c.clases.length }} clases · {{ duracion(minutos(c)) }}</p>
+              @if (enlaces.plan; as plan) {
+                <a class="ver-plan" [routerLink]="plan(c.id)">Ver el plan de estudio<span class="sr-only"> de {{ c.titulo }}</span></a>
+              }
               <ol class="clases">
                 @for (k of c.clases; track k.id; let i = $index) {
                   <li>
@@ -140,6 +143,15 @@ import { FotoInstrumento } from '../foto-instrumento';
     }
     .curso-datos {
       font-weight: 600;
+    }
+    .ver-plan {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      min-height: 44px;
+      color: inherit;
+      font-weight: 700;
+      text-underline-offset: 4px;
     }
     .clases {
       margin: 12px 0 0;

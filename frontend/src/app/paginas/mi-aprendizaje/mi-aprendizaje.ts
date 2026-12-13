@@ -81,6 +81,7 @@ import { leerProblema } from '../cuenta/formulario';
                 } @else {
                   <p class="completo"><span aria-hidden="true">✓</span> Curso completado</p>
                 }
+                <a class="ver-plan" [routerLink]="['/estudiante/cursos', c.id]">Ver el plan de estudio<span class="sr-only"> de {{ c.titulo }}</span></a>
               </li>
             }
           </ul>
@@ -256,6 +257,15 @@ import { leerProblema } from '../cuenta/formulario';
     .completo {
       margin-top: auto !important;
       font-weight: 700;
+    }
+    .ver-plan {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      text-underline-offset: 4px;
     }
     .terminados {
       margin: 0;

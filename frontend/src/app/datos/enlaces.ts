@@ -13,6 +13,8 @@ export interface Enlaces {
   catalogo: string;
   instrumento: (slug: string) => string[];
   clase: (id: string) => string[];
+  /** el plan de un curso (unidades y avance); null donde no hay pantalla de plan (sitio público) */
+  plan: ((cursoId: string) => string[]) | null;
 }
 
 export const ENLACES_PUBLICOS: Enlaces = {
@@ -20,6 +22,7 @@ export const ENLACES_PUBLICOS: Enlaces = {
   catalogo: '/instrumentos',
   instrumento: (slug) => ['/instrumentos', slug],
   clase: (id) => ['/clases', id],
+  plan: null,
 };
 
 export const ENLACES_ESTUDIANTE: Enlaces = {
@@ -27,6 +30,7 @@ export const ENLACES_ESTUDIANTE: Enlaces = {
   catalogo: '/estudiante/explorar',
   instrumento: (slug) => ['/estudiante/explorar', slug],
   clase: (id) => ['/estudiante/clases', id],
+  plan: (id) => ['/estudiante/cursos', id],
 };
 
 /** En la vista previa el catálogo no forma parte del área: se vuelve a "Mis cursos". */
@@ -35,6 +39,7 @@ export const ENLACES_VISTA_PREVIA: Enlaces = {
   catalogo: '/profesor/cursos',
   instrumento: () => ['/profesor/cursos'],
   clase: (id) => ['/profesor/clases', id],
+  plan: (id) => ['/profesor/cursos', id, 'plan'],
 };
 
 export const ENLACES = new InjectionToken<Enlaces>('enlaces', { providedIn: 'root', factory: () => ENLACES_PUBLICOS });

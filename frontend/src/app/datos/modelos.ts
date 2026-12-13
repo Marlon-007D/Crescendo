@@ -31,8 +31,12 @@ export interface ClaseResumen {
 
 /** La clase completa: solo llega en GET /api/clases/{id}. */
 export interface Clase extends ClaseResumen {
+  /** el texto de la clase (texto plano; los saltos de línea separan párrafos) */
   descripcion?: string;
-  video: Video;
+  /** uno por línea */
+  objetivos?: string;
+  /** opcional: una clase puede ser solo texto y material */
+  video?: Video;
   material: Material[];
 }
 

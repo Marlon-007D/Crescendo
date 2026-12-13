@@ -18,6 +18,11 @@ export const RUTAS_ESTUDIANTE: Routes = rutasDeModulo('estudiante', [
     loadComponent: () => import('../paginas/mi-aprendizaje/mi-aprendizaje').then((m) => m.MiAprendizaje),
   },
   {
+    // el plan de un curso: unidades, avance, "Continuar" y la reunión semanal (el título lo pone la página)
+    path: 'cursos/:id',
+    loadComponent: () => import('../paginas/plan/plan-curso').then((m) => m.PlanCursoPagina),
+  },
+  {
     // el catálogo, dentro del marco: los enlaces llevan a /estudiante/explorar y /estudiante/clases
     path: 'explorar',
     title: 'Explorar · Mi aprendizaje · Da Capo',

@@ -1,23 +1,32 @@
 /** Textos confirmados (docs/plan.md, sección 3). Lo que falta se marca como pendiente. */
 
-/** Texto del botón principal. Vive solo aquí: más adelante pasará a "Empezar". */
+/** Texto del botón de la lista de espera (portada y sección "Lista de espera"). */
 export const TEXTO_CTA = 'Únete a la lista de espera';
 /** Provisional: con registro propio el botón lleva a /registro (plan, sección 7, pregunta 7). */
 export const DESTINO_CTA = '/registro';
+/** Botón destacado de la barra pública: lleva a crear la cuenta. */
+export const TEXTO_EMPEZAR = 'Empezar';
 
 export interface EnlaceBarra {
   texto: string;
   ruta: string;
-  fragmento?: string;
 }
 
-/** Los 5 enlaces confirmados. Los 4 últimos van a secciones de inicio aún sin construir. */
+/** Barra del sitio público: cada enlace lleva a una página propia (las secciones de inicio, al pie). */
 export const ENLACES_BARRA: readonly EnlaceBarra[] = [
   { texto: 'Instrumentos', ruta: '/instrumentos' },
-  { texto: 'Cómo funciona', ruta: '/', fragmento: 'como-funciona' },
-  { texto: 'Para quién es', ruta: '/', fragmento: 'para-quien-es' },
-  { texto: 'Quiénes somos', ruta: '/', fragmento: 'quienes-somos' },
-  { texto: 'Contacto', ruta: '/', fragmento: 'contacto' },
+  { texto: 'Planes', ruta: '/planes' },
+  { texto: 'Profesores', ruta: '/profesores' },
+  { texto: 'Recursos', ruta: '/recursos' },
+  { texto: 'Ayuda', ruta: '/ayuda' },
+];
+
+/** Secciones de la portada enlazadas desde el pie (/#ancla). */
+export const SECCIONES_INICIO: readonly { texto: string; ancla: string }[] = [
+  { texto: 'Cómo funciona', ancla: 'como-funciona' },
+  { texto: 'Para quién es', ancla: 'para-quien-es' },
+  { texto: 'Quiénes somos', ancla: 'quienes-somos' },
+  { texto: 'Lista de espera', ancla: 'lista-de-espera' },
 ];
 
 /** Frase de la portada (confirmada 2026-12-09). Una oración por línea en escritorio. */

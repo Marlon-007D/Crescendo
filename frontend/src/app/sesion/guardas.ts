@@ -18,8 +18,9 @@ export const sinSesion: CanActivateFn = async (ruta) => {
 };
 
 /**
- * La portada es para visitantes: con sesión lleva al inicio del módulo del rol, salvo que se llegue desde
- * "Ver sitio público" (estado de navegación { publico: true }).
+ * La portada y las páginas informativas (planes, profesores, recursos, ayuda) son para visitantes: con
+ * sesión llevan al inicio del módulo del rol, salvo que se llegue desde "Ver sitio público" o desde un enlace
+ * de la barra o del pie mientras se ve el sitio público (estado de navegación { publico: true }).
  */
 export const portada: CanActivateFn = async () => {
   const sesion = inject(Sesion);

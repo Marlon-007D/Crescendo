@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -61,7 +62,17 @@ class SeguridadConfig {
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(roles))
                 .authenticationEntryPoint(respuestas)
                 .accessDeniedHandler(respuestas))
-            .exceptionHandling(e -> e.authenticationEntryPoint(respuestas).accessDeniedHandler(respuestas));
+            .exceptionHandling(e -> e.authenticationEntryPoint(respuestas).accessDeniedHandler(respuestas))
+            // Cabeceras de la API (Spring añade además X-Frame-Options y Cache-Control: no-store).
+            // HSTS solo sale en peticiones https: en producción, detrás del proxy (X-Forwarded-Proto).
+            .headers(h -> h
+                .contentTypeOptions(c -> {})
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+                .permissionsPolicyHeader(pp -> pp.policy(
+                        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
+                // la API solo devuelve JSON y descargas; la descarga pone la suya (sandbox) y esta no la pisa
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")));
         return http.build();
     }
 

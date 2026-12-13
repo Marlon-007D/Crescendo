@@ -1,7 +1,22 @@
-# Producción: activar con SPRING_PROFILES_ACTIVE=prod. Todo sale de variables de entorno.
+# Producción: activar con SPRING_PROFILES_ACTIVE=prod. Todo sale de variables de entorno y, si falta una
+# obligatoria, no arranca (com.dacapo.ComprobacionProduccion dice cuál, sin enseñar valores).
 spring:
   datasource:
-    url: ${DACAPO_DB_URL}   # sin valor por defecto: obligatorio en producción
+    url: ${DACAPO_DB_URL:}   # sin valor por defecto: obligatorio en producción
+
+server:
+  # Detrás del proxy de la plataforma (TLS termina allí): Tomcat toma la IP del cliente y el https de
+  # X-Forwarded-For / X-Forwarded-Proto, pero solo si la conexión llega de un proxy de confianza. De la lista
+  # X-Forwarded-For se queda con la última dirección que no es de confianza (la que añadió el proxy), así que
+  # lo que el cliente escriba delante no cuenta.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # Proxies de confianza: los de Spring Boot por defecto (redes privadas, CGNAT y localhost, desde donde
+      # conectan los balanceadores de las plataformas habituales). Para otros, la variable
+      # SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES con una expresión regular de sus IP.
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
 
 management:
   endpoint:
@@ -10,12 +25,13 @@ management:
 
 dacapo:
   seguridad:
-    cookie:
-      same-site: Strict   # web y API en el mismo dominio (ver README); None no se admite
+    cookie:             # cookie de renovación: solo por https y solo desde el mismo sitio
+      same-site: Strict # web y API bajo el mismo dominio registrable (docs/despliegue.md); None no se admite
+      secure: true
   google:
-    frontend-url: ${DACAPO_FRONTEND_URL:}   # vacío: la web está en el mismo dominio que la API
+    frontend-url: ${DACAPO_FRONTEND_URL:}
   cors:
-    # Orígenes separados por comas (p. ej. https://dacapo.example). Vacío: sin CORS.
+    # Orígenes separados por comas (p. ej. https://www.TU-DOMINIO). Obligatorio en producción.
     origenes: ${DACAPO_CORS_ORIGENES:}
 
 logging:

@@ -1,0 +1,11 @@
+# Solo pom.xml y src/ entran en la imagen. Nada de secretos, compilados ni archivos subidos.
+*
+!pom.xml
+!src/
+src/test/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

@@ -12,6 +12,12 @@ spring:
     url: ${DACAPO_DB_URL:jdbc:postgresql://127.0.0.1:5432/dacapo}
     username: ${DACAPO_DB_USUARIO}
     password: ${DACAPO_DB_CLAVE}
+    hikari:                 # pool pequeño: un servicio gestionado gratuito suele admitir pocas conexiones
+      maximum-pool-size: ${DACAPO_DB_POOL_MAX:10}
+      minimum-idle: 2
+      connection-timeout: 10000   # milisegundos: 10 s
+      idle-timeout: 600000        # 10 min
+      max-lifetime: 1800000       # 30 min, por debajo del tiempo con que los proxies de la base cortan conexiones quietas
   jpa:
     open-in-view: false
     hibernate:
@@ -30,6 +36,18 @@ spring:
 # Sesión de servidor: solo la usa el ingreso con Google, entre la ida a Google y la vuelta (state, nonce
 # y verificador PKCE). Su cookie solo viaja a /login/oauth2 y caduca pronto; la API no tiene sesión.
 server:
+  port: ${PORT:8080}        # PORT lo ponen muchos servicios de despliegue; 8080 en local
+  compression:              # JSON comprimido (gzip) desde 1 KB: el catálogo y la edición de cursos pesan
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB
+  error:                    # el error por defecto de Spring (fuera de ManejoErrores), sin detalles internos
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
   tomcat:
     # Leer hasta 100 MB de un cuerpo que se rechaza (p. ej. un archivo de más de 20 MB) para poder responder 413
     # en JSON; con el valor por defecto (2 MB) Tomcat corta la conexión y el navegador solo ve un fallo de red.
@@ -44,17 +62,27 @@ server:
         secure: true
         same-site: lax   # la vuelta desde Google es una navegación de otro sitio: Strict no la enviaría
 
-management:
+management:                  # solo /actuator/health, de lectura; el resto ni existe
   endpoints:
+    access:
+      default: none
     web:
       exposure:
         include: health
+      discovery:
+        enabled: false
+    jmx:
+      exposure:
+        exclude: "*"
+  endpoint:
+    health:
+      access: read-only
 
 dacapo:
   # Mientras el catálogo sea de prueba; vacío para quitar "_aviso" de /api/catalogo.
   aviso: "DATOS DE PRUEBA. No es contenido real: sustituir por la API de Spring Boot (fase 9)."
   cors:
-    origenes: http://localhost:4200
+    origenes: ${DACAPO_CORS_ORIGENES:http://localhost:4200}   # separados por comas
   seguridad:
     jwt:
       secreto: ${DACAPO_JWT_SECRETO:}           # obligatorio: sin él no arranca
@@ -77,8 +105,19 @@ dacapo:
       correo: ${DACAPO_ADMIN_CORREO:}
       clave: ${DACAPO_ADMIN_CLAVE:}
   archivos:                                      # materiales subidos por el profesorado (fuera de git)
-    directorio: ${DACAPO_ARCHIVOS_DIR:almacen}
+    almacen: ${DACAPO_ALMACEN:local}             # local (disco) o s3 (R2, Supabase Storage…)
+    directorio: ${DACAPO_ARCHIVOS_DIR:almacen}   # solo con almacen=local
     maximo: 20MB
+    s3:                                          # solo con almacen=s3; las claves, solo por variables de entorno
+      endpoint: ${DACAPO_S3_ENDPOINT:}
+      bucket: ${DACAPO_S3_BUCKET:}
+      region: ${DACAPO_S3_REGION:}
+      clave-acceso: ${DACAPO_S3_CLAVE_ACCESO:}
+      clave-secreta: ${DACAPO_S3_CLAVE_SECRETA:}
+    limite:
+      max-subidas: ${DACAPO_SUBIDAS_MAX:30}      # por cuenta y ventana
+      ventana: ${DACAPO_SUBIDAS_VENTANA:1h}
+      cuota-profesor: ${DACAPO_CUOTA_PROFESOR:500MB}   # espacio total de los archivos de sus cursos
   google:                                        # sin las dos credenciales, el ingreso con Google está desactivado
     client-id: ${DACAPO_GOOGLE_CLIENT_ID:}
     client-secret: ${DACAPO_GOOGLE_CLIENT_SECRET:}

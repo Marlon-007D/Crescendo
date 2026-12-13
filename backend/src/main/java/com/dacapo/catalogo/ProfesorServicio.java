@@ -1,6 +1,7 @@
 package com.dacapo.catalogo;
 
 import com.dacapo.archivos.Archivos;
+import com.dacapo.archivos.LimiteSubidas;
 import com.dacapo.catalogo.Contenido.Archivo;
 import com.dacapo.catalogo.Contenido.FilaAlumno;
 import com.dacapo.catalogo.Contenido.FilaClase;
@@ -57,16 +58,18 @@ class ProfesorServicio {
     private final Clock reloj;
     private final TransactionTemplate tx;
     private final Archivos archivos;
+    private final LimiteSubidas limiteSubidas;
     private final SecureRandom azar = new SecureRandom();
 
     ProfesorServicio(Contenido contenido, PermisoDeContenido permiso, Actores actores, Clock reloj,
-            PlatformTransactionManager tm, Archivos archivos) {
+            PlatformTransactionManager tm, Archivos archivos, LimiteSubidas limiteSubidas) {
         this.contenido = contenido;
         this.permiso = permiso;
         this.actores = actores;
         this.reloj = reloj;
         this.tx = new TransactionTemplate(tm);
         this.archivos = archivos;
+        this.limiteSubidas = limiteSubidas;
     }
 
     /** PROFESOR o ADMIN activo según la base (si no, 403 aunque el token diga otra cosa). */
@@ -238,24 +241,29 @@ class ProfesorServicio {
     }
 
     /**
-     * Sube un archivo como material. Primero se guarda en disco (fuera de la transacción, que no debe
+     * Sube un archivo como material. Primero se guarda en el almacén (fuera de la transacción, que no debe
      * esperar a la subida); si después la base lo rechaza (sin permiso, límite de materiales…), se borra.
+     * Límites: subidas por cuenta y ventana (429) y espacio total de los cursos del profesor (413).
      */
     CursoEdicion anadirArchivo(Jwt jwt, String claseId, String tituloPedido, MultipartFile archivo) {
         Actor a = docente(jwt);
-        // Antes de tocar el disco: que la clase exista y sea suya, y que el título valga.
+        // Antes de tocar el almacén: que la clase exista y sea suya, y que el título valga.
         FilaClase k = contenido.clase(claseId).orElseThrow(() -> noExiste("No existe esa clase."));
-        editable(a, contenido.curso(k.cursoId()), k.cursoId());
+        FilaCurso del = editable(a, contenido.curso(k.cursoId()), k.cursoId());
         Validacion v = new Validacion();
         String titulo = v.linea("titulo", tituloPedido, "el título del material", 2, 120);
         v.comprobar();
-        if (contenido.contarMateriales(claseId) >= MAX_MATERIALES) throw demasiadosMateriales(); // antes de escribir en disco
+        if (contenido.contarMateriales(claseId) >= MAX_MATERIALES) throw demasiadosMateriales(); // antes de escribir
+        limiteSubidas.anotar(a.id());
+        UUID dueno = del.profesorId() != null ? del.profesorId() : a.id(); // el espacio cuenta para el dueño del curso
+        if (archivo != null) limiteSubidas.comprobarCuota(dueno, archivo.getSize()); // aviso pronto, sin escribir nada
         Archivos.Guardado g = archivos.guardar(archivo);
         String cursoId;
         try {
             cursoId = tx.execute(s -> {
                 FilaCurso c = cursoDeClase(a, claseId);
                 if (contenido.contarMateriales(claseId) >= MAX_MATERIALES) throw demasiadosMateriales(); // el que vale
+                limiteSubidas.comprobarCuota(c.profesorId() != null ? c.profesorId() : a.id(), g.tamano()); // el que vale
                 contenido.insertarMaterialArchivo(UUID.randomUUID(), claseId, titulo,
                         new Archivo(g.ruta(), g.tipo().mime, g.tamano(), g.nombre()));
                 contenido.tocar(c.id(), reloj.instant());

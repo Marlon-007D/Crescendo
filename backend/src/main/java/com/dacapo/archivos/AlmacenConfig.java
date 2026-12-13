@@ -15,7 +15,7 @@ class AlmacenConfig {
 
     @Bean
     Almacen almacen(ArchivosPropiedades p, Clock reloj, ObjectProvider<ClienteS3> otroCliente) {
-        if (p.almacen().equals(ArchivosPropiedades.S3)) {
+        if (p.almacen().equals(ArchivosPropiedades.ALMACEN_S3)) {
             log.info("Archivos de material en un almacén S3 (bucket {})", p.s3().bucket());
             // las pruebas ponen un doble en memoria; en marcha, el cliente HTTP firmado
             return new AlmacenS3(otroCliente.getIfAvailable(() -> new ClienteS3Http(p.s3(), reloj)));

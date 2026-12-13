@@ -35,6 +35,13 @@ class ClienteS3HttpTest {
     }
 
     @Test
+    void quitaEspaciosYVariasBarrasFinalesDelEndpoint() {
+        var c = new ClienteS3Http(new ArchivosPropiedades.S3("  http://localhost:9000/ruta/// ", "b", "auto", "a", "s"), RELOJ);
+        HttpRequest r = c.peticion("GET", "materiales/x.png", null, Map.of());
+        assertThat(r.uri().toString()).isEqualTo("http://localhost:9000/ruta/b/materiales/x.png");
+    }
+
+    @Test
     void sinCuerpoFirmaElHashVacioYConservaElPuerto() {
         var c = new ClienteS3Http(new ArchivosPropiedades.S3("http://localhost:9000", "b", "auto", "a", "s"), RELOJ);
         HttpRequest r = c.peticion("GET", "materiales/x.png", null, Map.of());

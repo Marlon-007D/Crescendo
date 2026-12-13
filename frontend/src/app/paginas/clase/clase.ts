@@ -745,5 +745,8 @@ export class ClasePagina {
 function urlSegura(v: Video, s: DomSanitizer): SafeResourceUrl | null {
   if (v.proveedor !== 'youtube' || !ID_YOUTUBE.test(v.id)) return null;
   // Confianza solo tras validar el identificador: el dominio y la ruta son fijos.
+  // Es seguro porque el id son exactamente 11 caracteres de [A-Za-z0-9_-] (expresión anclada y de longitud
+  // fija, sin vuelta atrás): no puede llevar «/», «?», «#», «%», «:» ni «.», así que no cambia el
+  // dominio, no sale de /embed/ ni añade parámetros. Además, la CSP solo deja abrir youtube-nocookie.com.
   return s.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${v.id}?rel=0`);
 }

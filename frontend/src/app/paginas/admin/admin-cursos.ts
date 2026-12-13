@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Confirmar } from '../confirmar';
 import { leerProblema } from '../cuenta/formulario';
@@ -139,7 +139,7 @@ import { AdminApi } from './admin-api';
     }
   `,
 })
-export class AdminCursos {
+export class AdminCursos implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly injector = inject(Injector);
   protected readonly estados = NOMBRES_ESTADO;
@@ -150,7 +150,7 @@ export class AdminCursos {
   private readonly anuncioEl = viewChild.required<ElementRef<HTMLElement>>('anuncioEl');
   private readonly confirmar = viewChild.required<Confirmar>('confirmar');
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 

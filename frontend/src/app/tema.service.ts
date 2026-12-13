@@ -22,8 +22,11 @@ export class TemaService {
   private tween?: gsap.core.Tween;
 
   constructor() {
-    // Primer pintado ya con el tema guardado, sin animación.
-    gsap.set(document.documentElement, { ...this.tema().colores });
+    // Primer pintado ya con el tema guardado, sin animación. Se escriben las variables a mano
+    // (lo mismo que hacía gsap.set) porque un tween de GSAP tiene then() y el constructor de un
+    // servicio no tiene ngOnInit al que llevarlo: así no queda nada asíncrono aquí.
+    const estilo = document.documentElement.style;
+    for (const [variable, valor] of Object.entries(this.tema().colores)) estilo.setProperty(variable, valor);
   }
 
   /** Elección de la persona: se muestra y se guarda. */

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AprendizajeApi, MiAprendizajeDatos } from '../../datos/aprendizaje-api';
 import { Sesion } from '../../sesion/sesion';
@@ -290,7 +290,7 @@ import { leerProblema } from '../cuenta/formulario';
     }
   `,
 })
-export class MiAprendizaje {
+export class MiAprendizaje implements OnInit {
   private readonly api = inject(AprendizajeApi);
   private readonly sesion = inject(Sesion);
   /** 'inicio' o 'cursos' (data.vista de la ruta) */
@@ -306,7 +306,7 @@ export class MiAprendizaje {
   });
   protected readonly completados = computed(() => (this.datos()?.cursos ?? []).filter((c) => c.completado).length);
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 

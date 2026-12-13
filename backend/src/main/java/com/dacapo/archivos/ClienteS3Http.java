@@ -1,5 +1,6 @@
 package com.dacapo.archivos;
 
+import com.dacapo.Textos;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -39,7 +40,7 @@ public class ClienteS3Http implements ClienteS3 {
 
     ClienteS3Http(HttpClient http, ArchivosPropiedades.S3 c, Clock reloj) {
         this.http = http;
-        URI endpoint = URI.create(c.endpoint().strip().replaceAll("/+$", ""));
+        URI endpoint = URI.create(Textos.sinBarrasFinales(c.endpoint().strip()));
         this.base = endpoint;
         this.host = endpoint.getPort() == -1 ? endpoint.getHost() : endpoint.getHost() + ":" + endpoint.getPort();
         String ruta = endpoint.getRawPath() == null ? "" : endpoint.getRawPath();

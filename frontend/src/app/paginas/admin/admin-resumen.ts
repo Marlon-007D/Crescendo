@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { leerProblema } from '../cuenta/formulario';
 import { AdminApi, ResumenAdmin } from './admin-api';
@@ -249,7 +249,7 @@ import { AdminApi, ResumenAdmin } from './admin-api';
     }
   `,
 })
-export class AdminResumen {
+export class AdminResumen implements OnInit {
   private readonly api = inject(AdminApi);
   protected readonly datos = signal<ResumenAdmin | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -263,7 +263,7 @@ export class AdminResumen {
     return `Registros por semana. ${partes.join('; ')}.`;
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 

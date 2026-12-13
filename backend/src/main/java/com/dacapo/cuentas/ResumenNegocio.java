@@ -4,6 +4,7 @@ import com.dacapo.cuentas.Cuentas.ResumenAccesos;
 import com.dacapo.cuentas.Cuentas.ResumenActividad;
 import com.dacapo.cuentas.Cuentas.ResumenAdmin;
 import com.dacapo.cuentas.Cuentas.ResumenCuentas;
+import com.dacapo.cuentas.Cuentas.ResumenSuscripciones;
 import com.dacapo.cuentas.Cuentas.Semana;
 import java.time.Clock;
 import java.time.Duration;
@@ -15,7 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Totales del resumen de administración, todos calculados en la base y sin ningún dato personal.
- * No hay ingresos ni suscripciones porque todavía no existen sus tablas: el resumen no se los inventa.
+ * Las suscripciones son las vigentes de verdad (tabla suscripcion). No hay ingresos porque todavía no hay pasarela
+ * de pago: el resumen no se los inventa.
  */
 @Component
 class ResumenNegocio {
@@ -84,7 +86,14 @@ class ResumenNegocio {
                 """).param("hace7", hace7).param("hace30", hace30)
                 .query((rs, n) -> new ResumenActividad(rs.getLong(1), rs.getLong(2), sesiones)).single();
 
-        return new ResumenAdmin(cuentas, accesos, altas, actividad);
+        var ahoraSql = Fechas.sql(ahora);
+        ResumenSuscripciones suscripciones = db.sql("""
+                SELECT count(*), count(*) FILTER (WHERE origen = 'MANUAL'), count(*) FILTER (WHERE origen = 'PASARELA')
+                FROM suscripcion WHERE estado = 'ACTIVA' AND inicio <= :ahora AND fin > :ahora
+                """).param("ahora", ahoraSql)
+                .query((rs, n) -> new ResumenSuscripciones(rs.getLong(1), rs.getLong(2), rs.getLong(3))).single();
+
+        return new ResumenAdmin(cuentas, accesos, altas, actividad, suscripciones);
     }
 
     /**

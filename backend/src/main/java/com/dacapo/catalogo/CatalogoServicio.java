@@ -113,7 +113,8 @@ public class CatalogoServicio {
 
     /**
      * El plan del curso por unidades. Los títulos salen para quien puede ver el curso (como en el catálogo);
-     * el progreso, solo con sesión y en un curso publicado; la reunión, solo con acceso al curso. Nada del
+     * el progreso, solo con sesión y en un curso publicado; la reunión, solo a quien la ve según
+     * PermisoDeContenido (con sesión, "bloqueada" marca las clases que no puede abrir). Nada del
      * contenido de las clases (texto, objetivos, video, material) sale aquí.
      */
     public PlanCurso plan(String id, Optional<Actor> actor) {
@@ -123,6 +124,7 @@ public class CatalogoServicio {
         List<FilaClase> clases = contenido.clasesDe(List.of(curso.id()));
         String primera = clases.isEmpty() ? null : clases.getFirst().id();
         boolean conProgreso = actor.isPresent() && curso.publicado();
+        PermisoDeContenido.Llaves llaves = permiso.llaves(curso, actor);
         Set<String> vistas = conProgreso ? new HashSet<>(progresos.vistasEn(actor.get().id(), List.of(curso.id()))) : Set.of();
 
         Map<UUID, List<FilaClase>> porUnidad = clases.stream()
@@ -132,7 +134,8 @@ public class CatalogoServicio {
             FilaUnidad u = unidades.get(i);
             List<FilaClase> suyas = porUnidad.getOrDefault(u.id(), List.of());
             List<PlanClase> filas = suyas.stream().map(k -> new PlanClase(k.id(), k.titulo(), k.duracionMin(),
-                    k.id().equals(primera), conProgreso ? vistas.contains(k.id()) : null)).toList();
+                    k.id().equals(primera), conProgreso ? vistas.contains(k.id()) : null,
+                    actor.isPresent() && !permiso.abre(llaves, curso, k, primera) ? Boolean.TRUE : null)).toList();
             int vistasUnidad = (int) suyas.stream().filter(k -> vistas.contains(k.id())).count();
             lista.add(new PlanUnidad(u.id().toString(), i + 1, u.titulo(), u.descripcion(), filas,
                     conProgreso ? vistasUnidad : null,
@@ -147,12 +150,13 @@ public class CatalogoServicio {
                     !clases.isEmpty() && siguiente == null, vecina(siguiente));
         }
         Reunion r = curso.reunion();
-        ReunionPlan reunion = r != null && permiso.tieneAccesoAlCurso(curso, actor)
-                ? new ReunionPlan(r.url(), r.horario(), r.zona()) : null;
+        boolean veReunion = r != null && permiso.veReunion(llaves);
+        ReunionPlan reunion = veReunion ? new ReunionPlan(r.url(), r.horario(), r.zona()) : null;
+        Boolean reunionSoloSuscriptores = r != null && actor.isPresent() && !veReunion ? Boolean.TRUE : null;
         FilaInstrumento instrumento = contenido.instrumento(curso.instrumento()).orElseThrow();
         return new PlanCurso(new PlanCursoDatos(curso.id(), curso.titulo(), curso.nivel(), curso.descripcion()),
                 new InstrumentoDto(instrumento.slug(), instrumento.nombre(), instrumento.resumen()),
-                curso.publicado() ? null : Boolean.TRUE, clases.size(), lista, progreso, reunion);
+                curso.publicado() ? null : Boolean.TRUE, clases.size(), lista, progreso, reunion, reunionSoloSuscriptores);
     }
 
     // --- ayudas -----------------------------------------------------------------------------------

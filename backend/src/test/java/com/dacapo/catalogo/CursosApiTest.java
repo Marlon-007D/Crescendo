@@ -157,12 +157,16 @@ class CursosApiTest {
             assertThat(p.get("curso").get("id").asString()).isEqualTo(id);
             assertThat(cuerpo(r)).doesNotContain("aqz-KE-bpKQ");
         }
-        // con cualquier sesión, todas (todavía no hay suscripciones)
+        // con cualquier sesión, todas: el curso es "gratis"
         String t = estudiante();
         for (String k : List.of(k1, k2, k3)) assertThat(get("/api/clases/" + k, t)).as(k).hasStatusOk();
-        // aunque el curso sea "solo suscriptores"
+        // "solo suscriptores": sin suscripción vigente, 403 (salvo la primera); con ella, todas (SuscripcionesApiTest
+        // prueba el resto de casos)
         assertThat(patch("/api/profesor/cursos/" + id, curso("Curso con tres clases", "guitarra", "SUSCRIPTORES"), a.token))
                 .hasStatusOk();
+        assertThat(get("/api/clases/" + k1, t)).hasStatusOk();
+        assertThat(get("/api/clases/" + k3, t)).hasStatus(HttpStatus.FORBIDDEN);
+        suscribir(t, "guitarra");
         assertThat(get("/api/clases/" + k3, t)).hasStatusOk();
         assertThat(get("/api/clases/" + k3, null)).hasStatus(HttpStatus.UNAUTHORIZED);
         // el catálogo y el temario nunca llevan el video de las demás
@@ -412,6 +416,16 @@ class CursosApiTest {
         c.token = json(post("/api/auth/ingresar", Map.of("correo", correo, "clave", clave), null), HttpStatus.OK)
                 .get("token").asString();
         return c;
+    }
+
+    /** Le da a esa cuenta una suscripción vigente a un plan del instrumento (creado aquí si no existe). */
+    private void suscribir(String token, String instrumento) throws Exception {
+        String id = json(get("/api/auth/yo", token), HttpStatus.OK).get("id").asString();
+        db.sql("INSERT INTO plan (id, instrumento_slug, nombre, periodicidad, orden) VALUES (?, ?, 'Plan de pruebas', 'MENSUAL', 99) "
+                + "ON CONFLICT (id) DO NOTHING").params(instrumento + "-pruebas", instrumento).update();
+        db.sql("INSERT INTO suscripcion (usuario_id, plan_id, estado, inicio, fin, origen) "
+                + "VALUES (?::uuid, ?, 'ACTIVA', now() - interval '1 day', now() + interval '30 days', 'MANUAL')")
+                .params(id, instrumento + "-pruebas").update();
     }
 
     private String estudiante() throws Exception {

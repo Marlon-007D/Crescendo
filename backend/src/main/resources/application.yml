@@ -118,6 +118,11 @@ dacapo:
       max-subidas: ${DACAPO_SUBIDAS_MAX:30}      # por cuenta y ventana
       ventana: ${DACAPO_SUBIDAS_VENTANA:1h}
       cuota-profesor: ${DACAPO_CUOTA_PROFESOR:500MB}   # espacio total de los archivos de sus cursos
+  pagos:                                         # pasarela de pago (Merchant of Record): todavía sin conectar
+    webhook:                                     # POST /api/pagos/eventos; desactivado responde 404
+      activo: ${DACAPO_PAGOS_WEBHOOK_ACTIVO:false}
+      secreto: ${DACAPO_PAGOS_WEBHOOK_SECRETO:}  # firma HMAC-SHA256; solo por variable de entorno o backend/.env
+      tolerancia: ${DACAPO_PAGOS_WEBHOOK_TOLERANCIA:5m}
   google:                                        # sin las dos credenciales, el ingreso con Google está desactivado
     client-id: ${DACAPO_GOOGLE_CLIENT_ID:}
     client-secret: ${DACAPO_GOOGLE_CLIENT_SECRET:}

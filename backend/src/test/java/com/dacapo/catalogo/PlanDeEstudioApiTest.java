@@ -362,7 +362,7 @@ class PlanDeEstudioApiTest {
 
     /**
      * Sin sesión ni el progreso ni la reunión salen en la respuesta; tampoco nada del contenido de las clases.
-     * Con sesión, el estudiante ve su avance y la reunión. Un borrador no existe para él.
+     * Con sesión, el estudiante ve su avance, y la reunión si tiene suscripción. Un borrador no existe para él.
      */
     @Test
     void elPlanSoloEnsenaLaReunionYElAvanceAQuienTieneAcceso() throws Exception {
@@ -395,7 +395,15 @@ class PlanDeEstudioApiTest {
                 .doesNotContain("meet.google.com").doesNotContain("reunion").doesNotContain("progreso").doesNotContain("vista")
                 .doesNotContain("solo-para-alumnos").doesNotContain("/api/materiales/").doesNotContain("Partitura privada");
 
+        // con sesión ve su avance; la reunión, solo con suscripción vigente (el curso es gratis, la reunión no)
+        JsonNode sinSuscripcion = json(get("/api/cursos/" + curso + "/plan", alumno), HttpStatus.OK);
+        assertThat(sinSuscripcion.has("reunion")).isFalse();
+        assertThat(sinSuscripcion.get("reunionSoloSuscriptores").asBoolean()).isTrue();
+        assertThat(sinSuscripcion.get("progreso").get("vistas").asInt()).isZero();
+        assertThat(cuerpo(get("/api/cursos/" + curso + "/plan", alumno))).doesNotContain("meet.google.com");
+        suscribir(alumno, "guitarra");
         JsonNode conSesion = json(get("/api/cursos/" + curso + "/plan", alumno), HttpStatus.OK);
+        assertThat(conSesion.has("reunionSoloSuscriptores")).isFalse();
         assertThat(conSesion.get("reunion").get("url").asString()).isEqualTo(MEET);
         assertThat(conSesion.get("reunion").get("zona").asString()).isEqualTo("America/Lima");
         assertThat(conSesion.get("reunion").get("horario").asString()).isEqualTo("Jueves 19:00");
@@ -471,6 +479,17 @@ class PlanDeEstudioApiTest {
         c.token = json(post("/api/auth/ingresar", Map.of("correo", correo, "clave", clave), null), HttpStatus.OK)
                 .get("token").asString();
         return c;
+    }
+
+    /** Le da a esa cuenta una suscripción vigente a un plan del instrumento (creado aquí si no existe). */
+    private void suscribir(String token, String instrumento) throws Exception {
+        String id = json(get("/api/auth/yo", token), HttpStatus.OK).get("id").asString();
+        JdbcClient db = JdbcClient.create(fuente);
+        db.sql("INSERT INTO plan (id, instrumento_slug, nombre, periodicidad, orden) VALUES (?, ?, 'Plan de pruebas', 'MENSUAL', 99) "
+                + "ON CONFLICT (id) DO NOTHING").params(instrumento + "-pruebas", instrumento).update();
+        db.sql("INSERT INTO suscripcion (usuario_id, plan_id, estado, inicio, fin, origen) "
+                + "VALUES (?::uuid, ?, 'ACTIVA', now() - interval '1 day', now() + interval '30 days', 'MANUAL')")
+                .params(id, instrumento + "-pruebas").update();
     }
 
     private String estudiante() throws Exception {

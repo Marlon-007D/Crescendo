@@ -86,7 +86,9 @@ public final class Respuestas {
             int totalClases,
             List<PlanUnidad> unidades,
             @JsonInclude(JsonInclude.Include.NON_NULL) Progreso progreso,
-            @JsonInclude(JsonInclude.Include.NON_NULL) ReunionPlan reunion) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) ReunionPlan reunion,
+            /** true si el curso tiene reunión semanal y quien pide (con sesión) no la ve por no estar suscrito. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean reunionSoloSuscriptores) {}
 
     public record PlanCursoDatos(String id, String titulo, String nivel, String descripcion) {}
 
@@ -105,7 +107,9 @@ public final class Respuestas {
             String titulo,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer duracionMin,
             boolean libre,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean vista) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean vista,
+            /** Con sesión: true si esta cuenta no puede abrirla (hace falta suscripción). Sin sesión no sale: "libre" ya lo dice. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean bloqueada) {}
 
     /** "continuar": la primera clase que aún no ha visto (null si las vio todas). */
     public record Progreso(int vistas, int porcentaje, boolean completado, ClaseVecina continuar) {}

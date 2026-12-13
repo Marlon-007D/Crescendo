@@ -109,9 +109,12 @@ public final class Cuentas {
      */
     public record ResumenActividad(long cuentasConUso7Dias, long cuentasConUso30Dias, List<Semana> sesionesPorSemana) {}
 
+    /** Suscripciones vigentes ahora (estado ACTIVA y dentro de sus fechas), en total y por origen. */
+    public record ResumenSuscripciones(long vigentes, long manuales, long pasarela) {}
+
     /** Las semanas van de la más antigua a la actual (12). */
     public record ResumenAdmin(ResumenCuentas cuentas, ResumenAccesos accesos, List<Semana> altasPorSemana,
-            ResumenActividad actividad) {}
+            ResumenActividad actividad, ResumenSuscripciones suscripciones) {}
 
     public record CambioRolPeticion(
             @NotNull(message = "Indica el rol.")

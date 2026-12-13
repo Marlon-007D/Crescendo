@@ -2,8 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, lastValueFrom, timeout } from 'rxjs';
 import { API_URL } from '../../datos/api';
+import type { ArchivoMaterial } from '../../datos/archivos';
 
 const ESPERA_MS = 8_000;
+/** una subida de hasta 20 MB necesita más que una petición normal */
+const ESPERA_SUBIDA_MS = 180_000;
 
 export type EstadoCurso = 'BORRADOR' | 'PUBLICADO';
 export type Acceso = 'GRATIS' | 'SUSCRIPTORES';
@@ -31,6 +34,22 @@ export interface MaterialEdicion {
   url: string | null;
   tipo: string | null;
   descripcion: string | null;
+  /** solo en los materiales subidos como archivo */
+  archivo?: ArchivoMaterial | null;
+}
+
+export interface AlumnoFila {
+  nombre: string;
+  vistas: number;
+  porcentaje: number;
+  ultimaVista: string;
+}
+
+export interface Alumnos {
+  cursoId: string;
+  cursoTitulo: string;
+  totalClases: number;
+  alumnos: AlumnoFila[];
 }
 
 export interface ClaseEdicion {
@@ -131,6 +150,18 @@ export class ProfesorApi {
     return this.pedir(this.http.post<CursoEdicion>(this.url(`/clases/${encodeURIComponent(claseId)}/materiales`), d));
   }
 
+  anadirArchivo(claseId: string, titulo: string, archivo: File): Promise<CursoEdicion> {
+    const datos = new FormData();
+    datos.append('titulo', titulo);
+    datos.append('archivo', archivo, archivo.name);
+    return this.pedir(this.http.post<CursoEdicion>(this.url(`/clases/${encodeURIComponent(claseId)}/materiales/archivo`), datos),
+      ESPERA_SUBIDA_MS);
+  }
+
+  alumnos(cursoId: string): Promise<Alumnos> {
+    return this.pedir(this.http.get<Alumnos>(this.url(`/cursos/${encodeURIComponent(cursoId)}/alumnos`)));
+  }
+
   quitarMaterial(id: string): Promise<CursoEdicion> {
     return this.pedir(this.http.delete<CursoEdicion>(this.url(`/materiales/${encodeURIComponent(id)}`)));
   }
@@ -139,8 +170,8 @@ export class ProfesorApi {
     return `${this.api}/api/profesor${ruta}`;
   }
 
-  private pedir<T>(o: Observable<T>): Promise<T> {
-    return lastValueFrom(o.pipe(timeout(ESPERA_MS)), { defaultValue: undefined as T });
+  private pedir<T>(o: Observable<T>, espera = ESPERA_MS): Promise<T> {
+    return lastValueFrom(o.pipe(timeout(espera)), { defaultValue: undefined as T });
   }
 }
 

@@ -39,7 +39,14 @@ class Contenido {
         }
     }
 
-    record FilaMaterial(UUID id, String claseId, int orden, String titulo, String tipo, String descripcion, String url) {}
+    record FilaMaterial(UUID id, String claseId, int orden, String titulo, String tipo, String descripcion, String url,
+            Archivo archivo) {}
+
+    /** Archivo subido de un material: nombre en disco, tipo MIME, tamaño en bytes y nombre original. */
+    record Archivo(String ruta, String tipo, long tamano, String nombre) {}
+
+    /** Un alumno de un curso según lo que ha marcado como visto. */
+    record FilaAlumno(UUID id, String nombre, int vistas, Instant ultimaVista) {}
 
     private final JdbcClient db;
 
@@ -200,13 +207,13 @@ class Contenido {
     List<FilaMaterial> materialesDe(Collection<String> clases) {
         if (clases.isEmpty()) return List.of();
         return db.sql("""
-                SELECT id, clase_id, orden, titulo, tipo, descripcion, url FROM material
+                SELECT id, clase_id, orden, titulo, tipo, descripcion, url, archivo_ruta, archivo_tipo, archivo_tamano, archivo_nombre FROM material
                 WHERE clase_id IN (:clases) ORDER BY clase_id, orden
                 """).param("clases", clases).query(Contenido::material).list();
     }
 
     Optional<FilaMaterial> material(UUID id) {
-        return db.sql("SELECT id, clase_id, orden, titulo, tipo, descripcion, url FROM material WHERE id = ?").param(id)
+        return db.sql("SELECT id, clase_id, orden, titulo, tipo, descripcion, url, archivo_ruta, archivo_tipo, archivo_tamano, archivo_nombre FROM material WHERE id = ?").param(id)
                 .query(Contenido::material).optional();
     }
 
@@ -219,6 +226,44 @@ class Contenido {
                 INSERT INTO material (id, clase_id, orden, titulo, url)
                 VALUES (?, ?, (SELECT COALESCE(MAX(orden), 0) + 1 FROM material WHERE clase_id = ?), ?, ?)
                 """).params(id, clase, clase, titulo, url).update();
+    }
+
+    void insertarMaterialArchivo(UUID id, String clase, String titulo, Archivo a) {
+        db.sql("""
+                INSERT INTO material (id, clase_id, orden, titulo, archivo_ruta, archivo_tipo, archivo_tamano, archivo_nombre)
+                VALUES (?, ?, (SELECT COALESCE(MAX(orden), 0) + 1 FROM material WHERE clase_id = ?), ?, ?, ?, ?, ?)
+                """).params(id, clase, clase, titulo, a.ruta(), a.tipo(), a.tamano(), a.nombre()).update();
+    }
+
+    /** Los archivos de los materiales de un curso (para borrarlos del disco cuando se borra el curso o una clase). */
+    List<String> archivosDeCurso(String curso) {
+        return db.sql("""
+                SELECT m.archivo_ruta FROM material m JOIN clase k ON k.id = m.clase_id
+                WHERE k.curso_id = ? AND m.archivo_ruta IS NOT NULL
+                """).param(curso).query(String.class).list();
+    }
+
+    List<String> archivosDeClase(String clase) {
+        return db.sql("SELECT archivo_ruta FROM material WHERE clase_id = ? AND archivo_ruta IS NOT NULL").param(clase)
+                .query(String.class).list();
+    }
+
+    // --- alumnos ----------------------------------------------------------------------------------
+
+    /**
+     * Quien ha marcado alguna clase del curso como vista, con cuántas y la última vez. No hay matrícula:
+     * un alumno del curso es quien ha empezado a seguirlo. No cuentan el dueño del curso ni las cuentas desactivadas.
+     */
+    List<FilaAlumno> alumnosDe(String curso, UUID dueno) {
+        return db.sql("""
+                SELECT u.id, u.nombre, count(*) AS vistas, max(p.completado_en) AS ultima
+                FROM progreso p JOIN clase k ON k.id = p.clase_id JOIN usuario u ON u.id = p.usuario_id
+                WHERE k.curso_id = :curso AND u.activo AND (CAST(:dueno AS UUID) IS NULL OR u.id <> CAST(:dueno AS UUID))
+                GROUP BY u.id, u.nombre
+                ORDER BY ultima DESC, u.nombre
+                """).param("curso", curso).param("dueno", dueno)
+                .query((rs, n) -> new FilaAlumno(rs.getObject("id", UUID.class), rs.getString("nombre"), rs.getInt("vistas"),
+                        leer(rs, "ultima"))).list();
     }
 
     void borrarMaterial(UUID id) {
@@ -243,8 +288,11 @@ class Contenido {
     }
 
     private static FilaMaterial material(ResultSet rs, int n) throws SQLException {
+        String ruta = rs.getString("archivo_ruta");
+        Archivo archivo = ruta == null ? null
+                : new Archivo(ruta, rs.getString("archivo_tipo"), rs.getLong("archivo_tamano"), rs.getString("archivo_nombre"));
         return new FilaMaterial(rs.getObject("id", UUID.class), rs.getString("clase_id"), rs.getInt("orden"),
-                rs.getString("titulo"), rs.getString("tipo"), rs.getString("descripcion"), rs.getString("url"));
+                rs.getString("titulo"), rs.getString("tipo"), rs.getString("descripcion"), rs.getString("url"), archivo);
     }
 
     static OffsetDateTime sql(Instant t) {

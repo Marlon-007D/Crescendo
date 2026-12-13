@@ -1,8 +1,13 @@
 package com.dacapo.catalogo;
 
+import com.dacapo.archivos.Archivos;
+import com.dacapo.catalogo.Contenido.Archivo;
+import com.dacapo.catalogo.Contenido.FilaAlumno;
 import com.dacapo.catalogo.Contenido.FilaClase;
 import com.dacapo.catalogo.Contenido.FilaCurso;
 import com.dacapo.catalogo.Contenido.FilaMaterial;
+import com.dacapo.catalogo.Edicion.AlumnoFila;
+import com.dacapo.catalogo.Edicion.Alumnos;
 import com.dacapo.catalogo.Edicion.ClaseEdicion;
 import com.dacapo.catalogo.Edicion.ClasePeticion;
 import com.dacapo.catalogo.Edicion.CursoEdicion;
@@ -16,6 +21,7 @@ import com.dacapo.cuentas.Actores.Actor;
 import com.dacapo.web.ErrorApi;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +36,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Área de profesor. Cada operación comprueba en la base que quien la pide es un PROFESOR o ADMIN activo
@@ -49,15 +56,17 @@ class ProfesorServicio {
     private final Actores actores;
     private final Clock reloj;
     private final TransactionTemplate tx;
+    private final Archivos archivos;
     private final SecureRandom azar = new SecureRandom();
 
     ProfesorServicio(Contenido contenido, PermisoDeContenido permiso, Actores actores, Clock reloj,
-            PlatformTransactionManager tm) {
+            PlatformTransactionManager tm, Archivos archivos) {
         this.contenido = contenido;
         this.permiso = permiso;
         this.actores = actores;
         this.reloj = reloj;
         this.tx = new TransactionTemplate(tm);
+        this.archivos = archivos;
     }
 
     /** PROFESOR o ADMIN activo según la base (si no, 403 aunque el token diga otra cosa). */
@@ -134,11 +143,14 @@ class ProfesorServicio {
 
     void borrarCurso(Jwt jwt, String id) {
         Actor a = docente(jwt);
-        tx.executeWithoutResult(s -> {
+        List<String> sueltos = tx.execute(s -> {
             FilaCurso c = editable(a, contenido.cursoParaActualizar(id), id);
             if (c.publicado()) throw conflicto("Despublica el curso antes de borrarlo.");
+            List<String> rutas = contenido.archivosDeCurso(c.id());
             contenido.borrarCurso(c.id());
+            return rutas;
         });
+        archivos.borrar(sueltos); // después de confirmar: si la base falla, los archivos siguen ahí
         log.info("Cuenta {} borró el curso {}", a.id(), id);
     }
 
@@ -173,17 +185,20 @@ class ProfesorServicio {
 
     CursoEdicion borrarClase(Jwt jwt, String claseId) {
         Actor a = docente(jwt);
+        List<String> sueltos = new ArrayList<>();
         String cursoId = tx.execute(s -> {
             FilaCurso c = cursoDeClase(a, claseId);
             if (c.publicado() && contenido.contarClases(c.id()) <= 1) {
                 throw conflicto("Un curso publicado necesita al menos una clase: despublícalo antes de borrar la última.");
             }
+            sueltos.addAll(contenido.archivosDeClase(claseId));
             contenido.borrarClase(claseId);
             List<String> resto = contenido.clasesDe(List.of(c.id())).stream().map(FilaClase::id).toList();
             contenido.ordenar(c.id(), resto); // sin huecos: 1, 2, 3…
             contenido.tocar(c.id(), reloj.instant());
             return c.id();
         });
+        archivos.borrar(sueltos);
         return edicion(cursoId);
     }
 
@@ -222,17 +237,72 @@ class ProfesorServicio {
         return edicion(cursoId);
     }
 
+    /**
+     * Sube un archivo como material. Primero se guarda en disco (fuera de la transacción, que no debe
+     * esperar a la subida); si después la base lo rechaza (sin permiso, límite de materiales…), se borra.
+     */
+    CursoEdicion anadirArchivo(Jwt jwt, String claseId, String tituloPedido, MultipartFile archivo) {
+        Actor a = docente(jwt);
+        // Antes de tocar el disco: que la clase exista y sea suya, y que el título valga.
+        FilaClase k = contenido.clase(claseId).orElseThrow(() -> noExiste("No existe esa clase."));
+        editable(a, contenido.curso(k.cursoId()), k.cursoId());
+        Validacion v = new Validacion();
+        String titulo = v.linea("titulo", tituloPedido, "el título del material", 2, 120);
+        v.comprobar();
+        if (contenido.contarMateriales(claseId) >= MAX_MATERIALES) throw demasiadosMateriales(); // antes de escribir en disco
+        Archivos.Guardado g = archivos.guardar(archivo);
+        String cursoId;
+        try {
+            cursoId = tx.execute(s -> {
+                FilaCurso c = cursoDeClase(a, claseId);
+                if (contenido.contarMateriales(claseId) >= MAX_MATERIALES) throw demasiadosMateriales(); // el que vale
+                contenido.insertarMaterialArchivo(UUID.randomUUID(), claseId, titulo,
+                        new Archivo(g.ruta(), g.tipo().mime, g.tamano(), g.nombre()));
+                contenido.tocar(c.id(), reloj.instant());
+                return c.id();
+            });
+        } catch (RuntimeException e) {
+            archivos.borrar(List.of(g.ruta())); // solo si la base no lo guardó
+            throw e;
+        }
+        log.info("Cuenta {} subió un archivo {} de {} bytes a la clase {}", a.id(), g.tipo(), g.tamano(), claseId);
+        return edicion(cursoId);
+    }
+
+    private static ErrorApi demasiadosMateriales() {
+        return conflicto("Una clase puede tener como máximo %d materiales.".formatted(MAX_MATERIALES));
+    }
+
     CursoEdicion quitarMaterial(Jwt jwt, String materialId) {
         Actor a = docente(jwt);
         UUID id = uuid(materialId);
+        FilaMaterial[] quitado = new FilaMaterial[1];
         String cursoId = tx.execute(s -> {
             FilaMaterial m = contenido.material(id).orElseThrow(() -> noExiste("No existe ese material."));
             FilaCurso c = cursoDeClase(a, m.claseId());
             contenido.borrarMaterial(id);
             contenido.tocar(c.id(), reloj.instant());
+            quitado[0] = m;
             return c.id();
         });
+        if (quitado[0].archivo() != null) archivos.borrar(List.of(quitado[0].archivo().ruta()));
         return edicion(cursoId);
+    }
+
+    // --- alumnos ----------------------------------------------------------------------------------
+
+    /**
+     * Quién sigue el curso y cuánto lleva. Solo nombre y avance: el correo no hace falta para esto.
+     * Mismo permiso que editarlo (su profesor o un ADMIN).
+     */
+    Alumnos alumnos(Jwt jwt, String cursoId) {
+        Actor a = docente(jwt);
+        FilaCurso c = editable(a, contenido.curso(cursoId), cursoId);
+        int total = contenido.contarClases(c.id());
+        List<FilaAlumno> filas = contenido.alumnosDe(c.id(), c.profesorId());
+        List<AlumnoFila> lista = filas.stream().map(f -> new AlumnoFila(f.nombre(), f.vistas(),
+                total == 0 ? 0 : Math.min(100, Math.round(f.vistas() * 100f / total)), f.ultimaVista())).toList();
+        return new Alumnos(c.id(), c.titulo(), total, lista);
     }
 
     // --- ayudas -----------------------------------------------------------------------------------
@@ -260,7 +330,8 @@ class ProfesorServicio {
                 "https://www.youtube.com/watch?v=" + k.videoId(), k.videoId(), k.duracionMin(), k.acceso(),
                 PermisoDeContenido.accesoEfectivo(c, k),
                 materiales.getOrDefault(k.id(), List.of()).stream()
-                        .map(m -> new MaterialEdicion(m.id(), m.titulo(), m.url(), m.tipo(), m.descripcion())).toList()))
+                        .map(m -> new MaterialEdicion(m.id(), m.titulo(), m.url(), m.tipo(), m.descripcion(),
+                                CatalogoServicio.archivoDto(m))).toList()))
                 .toList();
         return new CursoEdicion(c.id(), c.titulo(), c.descripcion(), new InstrumentoRef(c.instrumento(), c.instrumentoNombre()),
                 c.nivel(), c.estado(), c.acceso(), c.profesorNombre(), c.creadoEn(), c.actualizadoEn(), lista);

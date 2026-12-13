@@ -40,3 +40,6 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# Archivos subidos en local (backend/almacen)
+almacen/

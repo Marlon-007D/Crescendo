@@ -3,6 +3,7 @@ import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser'
 import { RouterLink } from '@angular/router';
 import { NEVER } from 'rxjs';
 import { AprendizajeApi } from '../../datos/aprendizaje-api';
+import { ArchivoMaterial, DescargaArchivos, mensajeDescarga, nombreTipo, tamanoLegible } from '../../datos/archivos';
 import { cargaPorParametro, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { ENLACES } from '../../datos/enlaces';
@@ -159,7 +160,16 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
               <ul>
                 @for (m of d.clase.material; track $index) {
                   <li class="pieza superficie">
-                    @if (m.url) {
+                    @if (m.archivo; as a) {
+                      <button type="button" class="enlace-material boton-archivo" [attr.aria-disabled]="descargando() === a.url"
+                              (click)="descargar(a)">
+                        <span class="pieza-titulo">{{ m.titulo }}</span>
+                        <span class="texto-suave dominio">
+                          {{ descargando() === a.url ? 'Descargando…' : 'Descargar' }} · {{ nombreTipo(a.tipo) }} · {{ tamanoLegible(a.tamano) }}
+                          <span aria-hidden="true">↓</span>
+                        </span>
+                      </button>
+                    } @else if (m.url) {
                       <a class="enlace-material" [href]="m.url" target="_blank" rel="noopener noreferrer">
                         <span class="pieza-titulo">{{ m.titulo }}</span>
                         <span class="texto-suave dominio">{{ dominio(m.url) }} <span aria-hidden="true">↗</span>
@@ -178,6 +188,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
                 }
               </ul>
             }
+            <p class="aviso-descarga" role="status" [hidden]="!errorDescarga()">{{ errorDescarga() }}</p>
           </section>
 
           <nav class="pasos" aria-label="Clases anterior y siguiente">
@@ -355,6 +366,25 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       min-height: 44px;
       color: inherit;
       text-decoration: none;
+    }
+    .boton-archivo {
+      border: 0;
+      padding: 0;
+      background: none;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .boton-archivo[aria-disabled='true'] {
+      cursor: progress;
+    }
+    .boton-archivo:focus-visible {
+      outline: 3px solid var(--dc-ambar);
+      outline-offset: 4px;
+    }
+    .aviso-descarga {
+      margin-top: 12px;
+      font-weight: 600;
     }
     .pieza-titulo {
       font-size: 20px;
@@ -639,6 +669,12 @@ export class ClasePagina {
     return !!d && !d.borrador && d.vistas !== undefined && this.sesion.usuario()?.rol === 'ESTUDIANTE';
   });
   protected readonly marcando = signal(false);
+  private readonly descargas = inject(DescargaArchivos);
+  protected readonly nombreTipo = nombreTipo;
+  protected readonly tamanoLegible = tamanoLegible;
+  /** url del archivo que se está bajando (evita pedirlo dos veces) */
+  protected readonly descargando = signal<string | null>(null);
+  protected readonly errorDescarga = signal('');
   protected readonly mensajeVista = signal('');
 
   constructor() {
@@ -659,6 +695,7 @@ export class ClasePagina {
       this.id();
       this.vistasMarcadas.set(null);
       this.mensajeVista.set('');
+      this.errorDescarga.set('');
     });
   }
 
@@ -679,6 +716,19 @@ export class ClasePagina {
       this.mensajeVista.set(`No se ha podido guardar. ${leerProblema(e).mensaje}`);
     } finally {
       this.marcando.set(false);
+    }
+  }
+
+  protected async descargar(a: ArchivoMaterial): Promise<void> {
+    if (this.descargando()) return;
+    this.descargando.set(a.url);
+    this.errorDescarga.set('');
+    try {
+      await this.descargas.descargar(a);
+    } catch (e) {
+      this.errorDescarga.set(mensajeDescarga(e));
+    } finally {
+      this.descargando.set(null);
     }
   }
 

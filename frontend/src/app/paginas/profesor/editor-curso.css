@@ -200,6 +200,50 @@
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
 }
+.enlace-archivo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.modo-material {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.modo-material legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.modo-material label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.modo-material input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--dc-ambar);
+}
+.campo input[type='file'] {
+  padding: 10px;
+  cursor: pointer;
+}
 .url {
   font-size: 14px;
   overflow-wrap: anywhere;

@@ -5,6 +5,7 @@ import com.dacapo.catalogo.Contenido.FilaClase;
 import com.dacapo.catalogo.Contenido.FilaCurso;
 import com.dacapo.catalogo.Contenido.FilaInstrumento;
 import com.dacapo.catalogo.Contenido.FilaMaterial;
+import com.dacapo.catalogo.Respuestas.ArchivoDto;
 import com.dacapo.catalogo.Respuestas.Catalogo;
 import com.dacapo.catalogo.Respuestas.ClaseDto;
 import com.dacapo.catalogo.Respuestas.ClaseEnContexto;
@@ -121,8 +122,14 @@ public class CatalogoServicio {
         return new CursoDto(c.id(), c.titulo(), c.nivel(), c.descripcion(), clases.stream().map(resumen).toList());
     }
 
+    static ArchivoDto archivoDto(FilaMaterial m) {
+        if (m.archivo() == null) return null;
+        return new ArchivoDto("/api/materiales/%s/archivo".formatted(m.id()), m.archivo().nombre(), m.archivo().tipo(),
+                m.archivo().tamano());
+    }
+
     static MaterialDto materialDto(FilaMaterial m) {
-        return new MaterialDto(m.titulo(), m.tipo(), m.descripcion(), m.url());
+        return new MaterialDto(m.titulo(), m.tipo(), m.descripcion(), m.url(), archivoDto(m));
     }
 
     private static int indice(List<FilaClase> lista, String id) {

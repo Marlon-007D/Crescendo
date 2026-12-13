@@ -1,0 +1,86 @@
+# Análisis de SonarQube Cloud: pruebas del backend con cobertura (JaCoCo) y análisis de backend y frontend.
+# Se ve en la pestaña Actions y en los pull requests. Configuración del análisis: sonar-project.properties.
+# Explicación completa: docs/sonarqube.md.
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+# Mínimo para el GITHUB_TOKEN: leer el código. SonarQube Cloud comenta los pull requests con su propia
+# aplicación de GitHub, no con este token.
+permissions:
+  contents: read
+
+# Un solo análisis por rama o pull request: uno nuevo cancela el anterior
+concurrency:
+  group: sonar-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analisis:
+    name: Pruebas y análisis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # PostgreSQL solo para las pruebas de integración (cada clase usa su propio esquema, que Flyway crea).
+    # Credenciales de prueba que solo existen aquí y en este contenedor efímero: no son las de ningún entorno.
+    services:
+      postgres:
+        image: postgres:18.1@sha256:1090bc3a8ccfb0b55f78a494d76f8d603434f7e4553543d6e807bc7bd6bbd17f
+        env:
+          POSTGRES_DB: dacapo
+          POSTGRES_USER: dacapo_ci
+          POSTGRES_PASSWORD: dacapo_ci_pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dacapo_ci -d dacapo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    # Lo que leen las pruebas del backend (application.yml): la base de datos. El secreto JWT y el ADMIN de
+    # prueba los genera el perfil "test" en cada ejecución, y sin backend/.env (no está en git) no hay más.
+    env:
+      DACAPO_DB_URL: jdbc:postgresql://127.0.0.1:5432/dacapo
+      DACAPO_DB_USUARIO: dacapo_ci
+      DACAPO_DB_CLAVE: dacapo_ci_pruebas
+
+    steps:
+      - name: Código con todo el historial (Sonar lo usa para el código nuevo y la autoría)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Java 24 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '24'
+          cache: maven
+
+      - name: Node 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Pruebas del backend con cobertura (deja target/site/jacoco/jacoco.xml)
+        working-directory: backend
+        run: mvn -B -ntp test
+
+      # El frontend aún no tiene pruebas: se instalan las dependencias para que Sonar resuelva los tipos de
+      # TypeScript. Cuando haya pruebas, aquí irá "npx ng test --watch=false --coverage" (ver docs/sonarqube.md).
+      - name: Dependencias del frontend
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Análisis de SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

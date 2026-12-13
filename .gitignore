@@ -5,6 +5,14 @@ dist/
 out-tsc/
 coverage/
 
+# Análisis de SonarQube y cobertura (se generan en cada ejecución)
+.scannerwork/
+.sonar/
+lcov.info
+*.lcov
+jacoco*.exec
+.nyc_output/
+
 # Backend (Spring Boot, más adelante)
 target/
 build/

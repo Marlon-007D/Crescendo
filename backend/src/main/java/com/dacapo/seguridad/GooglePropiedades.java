@@ -1,5 +1,6 @@
 package com.dacapo.seguridad;
 
+import com.dacapo.Textos;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -13,7 +14,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record GooglePropiedades(String clientId, String clientSecret, String frontendUrl) {
 
     public GooglePropiedades {
-        frontendUrl = frontendUrl == null ? "" : frontendUrl.strip().replaceAll("/+$", "");
+        frontendUrl = frontendUrl == null ? "" : Textos.sinBarrasFinales(frontendUrl.strip());
         if (!frontendUrl.isEmpty() && !frontendUrl.matches("https?://[^/\\s?#]+")) {
             throw new IllegalStateException("DACAPO_FRONTEND_URL debe ser un origen como http://localhost:4200 (sin ruta).");
         }

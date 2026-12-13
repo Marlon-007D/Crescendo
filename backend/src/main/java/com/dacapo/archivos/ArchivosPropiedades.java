@@ -21,19 +21,19 @@ import org.springframework.util.unit.DataSize;
 @ConfigurationProperties("dacapo.archivos")
 public record ArchivosPropiedades(String almacen, Path directorio, DataSize maximo, S3 s3, Limite limite) {
 
-    public static final String LOCAL = "local";
-    public static final String S3 = "s3";
+    public static final String ALMACEN_LOCAL = "local";
+    public static final String ALMACEN_S3 = "s3";
 
     public ArchivosPropiedades {
-        almacen = almacen == null || almacen.isBlank() ? LOCAL : almacen.strip().toLowerCase(Locale.ROOT);
-        if (!almacen.equals(LOCAL) && !almacen.equals(S3)) {
+        almacen = almacen == null || almacen.isBlank() ? ALMACEN_LOCAL : almacen.strip().toLowerCase(Locale.ROOT);
+        if (!almacen.equals(ALMACEN_LOCAL) && !almacen.equals(ALMACEN_S3)) {
             throw new IllegalArgumentException("DACAPO_ALMACEN tiene que ser \"local\" o \"s3\".");
         }
         directorio = directorio == null ? Path.of("almacen") : directorio;
         maximo = maximo == null ? DataSize.ofMegabytes(20) : maximo;
         s3 = s3 == null ? new S3(null, null, null, null, null) : s3;
         limite = limite == null ? new Limite(0, null, null) : limite;
-        if (almacen.equals(S3)) s3.comprobar();
+        if (almacen.equals(ALMACEN_S3)) s3.comprobar();
     }
 
     /**

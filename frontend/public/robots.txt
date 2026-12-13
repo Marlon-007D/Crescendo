@@ -1,0 +1,13 @@
+# __DACAPO_SITIO__ lo sustituye scripts/compilar-produccion.mjs (DACAPO_SITIO_URL).
+User-agent: *
+Disallow: /estudiante
+Disallow: /profesor
+Disallow: /admin
+Disallow: /acceso-denegado
+Disallow: /mi-cuenta
+Disallow: /mi-aprendizaje
+Disallow: /ingresar
+Disallow: /registro
+Disallow: /auth/
+
+Sitemap: __DACAPO_SITIO__/sitemap.xml

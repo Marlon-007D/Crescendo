@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, effect, inject, untracked } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { vigilarSeo } from './seo';
 import { INICIO_DE, Rol, Sesion, destinoSeguro } from './sesion/sesion';
 
 /**
@@ -14,6 +15,8 @@ import { INICIO_DE, Rol, Sesion, destinoSeguro } from './sesion/sesion';
  * Y al cambiar de página (no en la primera carga ni al saltar a una sección con #ancla) lleva el foco al
  * título de la página nueva, o al contenido principal (#contenido, en los dos marcos) si no lo tiene: el
  * lector de pantalla la anuncia y el Tab sigue desde ahí, no desde el enlace que se pulsó.
+ *
+ * Y mantiene la descripción y el noindex de cada página (seo.ts).
  */
 @Component({
   selector: 'app-root',
@@ -27,6 +30,7 @@ export class App {
 
   constructor() {
     this.enfocarAlNavegar();
+    inject(DestroyRef).onDestroy(vigilarSeo());
     effect(() => {
       const usuario = this.sesion.usuario();
       if (this.sesion.estado() !== 'con-sesion' || !usuario) return;

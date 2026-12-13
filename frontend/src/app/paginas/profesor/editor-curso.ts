@@ -577,6 +577,7 @@ export class EditorCurso {
       const p = leerProblema(err);
       const campos = { ...(p.campos as { titulo?: string; url?: string; archivo?: string }) };
       if (p.estado === 413 && !campos.archivo) campos.archivo = p.mensaje;
+      if (p.estado === 429 && archivo && p.detalle) p.mensaje = p.detalle;
       this.materialServidor.set(campos);
       if (campos.titulo) this.matTitulo()?.nativeElement.focus();
       else if (campos.url) this.matUrl()?.nativeElement.focus();

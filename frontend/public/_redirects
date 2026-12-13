@@ -1,0 +1,3 @@
+# SPA: cualquier ruta que no sea un archivo existente sirve index.html (200, no redirección) y Angular
+# decide qué pantalla mostrar. Formato de Cloudflare Pages y Netlify.
+/*    /index.html    200

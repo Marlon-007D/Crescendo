@@ -9,18 +9,21 @@ import { claseEnModulo, portada, sinSesion } from './sesion/guardas';
  * - El de la aplicación, uno por módulo (estudiante, profesor, admin) con su guarda de rol y su menú.
  *   Ninguno descarga el código del otro (ver modulos/modulo.ts).
  */
+/** Fuera de los buscadores (meta robots noindex, ver seo.ts): módulos con sesión, cuentas y 404. */
+const SIN_INDEXAR = { indexar: false };
+
 export const routes: Routes = [
   // --- Módulos de la aplicación (marco, guarda de rol y pantallas, todo en diferido) ----------------
-  { path: 'estudiante', loadChildren: () => import('./modulos/estudiante.routes').then((m) => m.RUTAS_ESTUDIANTE) },
+  { path: 'estudiante', data: SIN_INDEXAR, loadChildren: () => import('./modulos/estudiante.routes').then((m) => m.RUTAS_ESTUDIANTE) },
   // un ADMIN también puede entrar a ver el de profesor
-  { path: 'profesor', loadChildren: () => import('./modulos/profesor.routes').then((m) => m.RUTAS_PROFESOR) },
-  { path: 'admin', loadChildren: () => import('./modulos/admin.routes').then((m) => m.RUTAS_ADMIN) },
+  { path: 'profesor', data: SIN_INDEXAR, loadChildren: () => import('./modulos/profesor.routes').then((m) => m.RUTAS_PROFESOR) },
+  { path: 'admin', data: SIN_INDEXAR, loadChildren: () => import('./modulos/admin.routes').then((m) => m.RUTAS_ADMIN) },
   // con sesión pero sin el rol de la pantalla pedida: dentro del marco del rol propio
-  { path: 'acceso-denegado', loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_ACCESO_DENEGADO) },
+  { path: 'acceso-denegado', data: SIN_INDEXAR, loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_ACCESO_DENEGADO) },
 
   // --- Rutas antiguas: siguen funcionando (enlaces guardados, ?volver tras Google) ------------------
   { path: 'mi-aprendizaje', redirectTo: '/estudiante' },
-  { path: 'mi-cuenta', loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_MI_CUENTA) },
+  { path: 'mi-cuenta', data: SIN_INDEXAR, loadChildren: () => import('./modulos/modulo').then((m) => m.RUTAS_MI_CUENTA) },
 
   // --- Sitio público -------------------------------------------------------------------------------
   {
@@ -32,6 +35,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'Da Capo',
+        data: { descripcion: 'Aprende guitarra, piano o violín con clases en video y materiales para practicar a tu ritmo.' },
         canActivate: [portada],
         // la foto del tema guardado empieza a bajar a la vez que el código de inicio
         loadComponent: () => {
@@ -42,28 +46,33 @@ export const routes: Routes = [
       {
         path: 'instrumentos',
         title: 'Instrumentos · Da Capo',
+        data: { descripcion: 'Elige instrumento y mira sus cursos: guitarra, piano y violín, por niveles.' },
         loadComponent: () => import('./paginas/catalogo/catalogo').then((m) => m.Catalogo),
       },
       {
         // el título lo pone la propia pantalla con el nombre del instrumento
         path: 'instrumentos/:slug',
+        data: { descripcion: 'Cursos y clases en video de este instrumento, del nivel inicial en adelante.' },
         loadComponent: () => import('./paginas/instrumento/instrumento').then((m) => m.InstrumentoPagina),
       },
       {
         // con sesión, a la misma clase dentro del módulo del rol
         path: 'clases/:id',
+        data: { descripcion: 'Una clase en video de Da Capo, con sus materiales para practicar.' },
         canActivate: [claseEnModulo],
         loadComponent: () => import('./paginas/clase/clase').then((m) => m.ClasePagina),
       },
       {
         path: 'ingresar',
         title: 'Ingresar · Da Capo',
+        data: SIN_INDEXAR,
         canActivate: [sinSesion],
         loadComponent: () => import('./paginas/cuenta/ingresar').then((m) => m.Ingresar),
       },
       {
         path: 'registro',
         title: 'Crea tu cuenta · Da Capo',
+        data: SIN_INDEXAR,
         canActivate: [sinSesion],
         loadComponent: () => import('./paginas/cuenta/registro').then((m) => m.Registro),
       },
@@ -71,6 +80,7 @@ export const routes: Routes = [
         // vuelta del ingreso con Google (el backend redirige aquí tras poner la cookie)
         path: 'auth/google/listo',
         title: 'Entrando · Da Capo',
+        data: SIN_INDEXAR,
         loadComponent: () => import('./paginas/cuenta/google-listo').then((m) => m.GoogleListo),
       },
       {
@@ -83,6 +93,7 @@ export const routes: Routes = [
       {
         path: '**',
         title: 'Página no encontrada · Da Capo',
+        data: SIN_INDEXAR,
         loadComponent: () => import('./paginas/no-encontrada').then((m) => m.NoEncontrada),
       },
     ],

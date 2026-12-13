@@ -5,7 +5,13 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withNavigationErrorHandler,
+} from '@angular/router';
+import { recargarSiFaltaVersion } from './nueva-version';
 import { routes } from './app.routes';
 import { CatalogoRepositorio } from './datos/catalogo.repositorio';
 import { CatalogoHttpRepositorio } from './datos/catalogo-http.repositorio';
@@ -20,6 +26,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      withNavigationErrorHandler(recargarSiFaltaVersion),
     ),
     provideHttpClient(withFetch(), withInterceptors([autenticacion])),
     // Datos: la API de Spring Boot. Para volver al JSON de prueba: useClass: CatalogoJsonRepositorio.

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Sesion, destinoSeguro } from '../../sesion/sesion';
+import { VentajasCuenta, type Ventaja } from './ventajas-cuenta';
 import { BotonGoogle, tomarVolverGoogle } from './boton-google';
 import { errorCorreo, leerProblema, mensajeEspera, valor } from './formulario';
 
@@ -17,14 +18,18 @@ const ERRORES_GOOGLE: Record<string, string> = {
 @Component({
   selector: 'app-ingresar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BotonGoogle],
+  imports: [RouterLink, BotonGoogle, VentajasCuenta],
   styleUrl: './cuenta.css',
   template: `
-    <section class="pagina">
+    <section class="pagina pagina-cuenta">
       <div class="cuenta">
         <div class="cabeza">
-          <p class="etiqueta">Cuenta</p>
+          <div class="linea">
+            <p class="etiqueta">Cuenta</p>
+            <span class="insignia-prueba">[texto provisional]</span>
+          </div>
           <h1 class="titulo-gigante">Ingresar</h1>
+          <p class="promesa">Qué bien verte de nuevo. Tus cursos siguen donde los dejaste.</p>
         </div>
 
         <form class="formulario superficie" novalidate (submit)="enviar($event)" aria-labelledby="titulo-form">
@@ -71,11 +76,19 @@ const ERRORES_GOOGLE: Record<string, string> = {
           </button>
           <p class="cambio">¿Aún no tienes cuenta? <a routerLink="/registro" [queryParams]="volverParam()">Crea una</a></p>
         </form>
+
+        <app-ventajas-cuenta [ventajas]="ventajas" etiqueta="Lo que te espera al ingresar" />
       </div>
     </section>
   `,
 })
 export class Ingresar implements OnInit {
+  protected readonly ventajas: readonly Ventaja[] = [
+    { icono: 'retomar', texto: 'Retoma la clase donde la dejaste' },
+    { icono: 'progreso', texto: 'Mira cuánto llevas de cada curso' },
+    { icono: 'materiales', texto: 'Ten a mano los materiales de tus clases' },
+  ];
+
   /** ?volver=/ruta (desde la guarda), ?motivo=caducada (desde el interceptor) y ?error=google (desde Google) */
   readonly volver = input<string>();
   readonly motivo = input<string>();

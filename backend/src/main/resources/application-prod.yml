@@ -1,0 +1,24 @@
+# Producción: activar con SPRING_PROFILES_ACTIVE=prod. Todo sale de variables de entorno.
+spring:
+  datasource:
+    url: ${DACAPO_DB_URL}   # sin valor por defecto: obligatorio en producción
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+dacapo:
+  seguridad:
+    cookie:
+      same-site: Strict   # web y API en el mismo dominio (ver README); None no se admite
+  google:
+    frontend-url: ${DACAPO_FRONTEND_URL:}   # vacío: la web está en el mismo dominio que la API
+  cors:
+    # Orígenes separados por comas (p. ej. https://dacapo.example). Vacío: sin CORS.
+    origenes: ${DACAPO_CORS_ORIGENES:}
+
+logging:
+  level:
+    root: warn
+    com.dacapo: info

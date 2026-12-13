@@ -1,0 +1,283 @@
+@import "tailwindcss";
+
+/* Tokens de docs/marca.md */
+@theme {
+  --color-bosque: #284e3c;
+  --color-bosque-profundo: #1f3e2f;
+  --color-musgo: #416e5a;
+  --color-tinta: #14281d;
+  --color-crema: #f8f4e9;
+  --color-crema-suave: #c9d6cb;
+  --color-terracota: #c4763a;
+  --color-ambar: #d8843f;
+  --color-ambar-claro: #e29449;
+  --color-terracota-sombra: #8e4c22;
+
+  --font-sans: "Rubik Variable", "Rubik", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+}
+
+/*
+  Variables del tema de la portada. Los valores iniciales son los de la guitarra;
+  GSAP las anima en <html> al cambiar de instrumento.
+*/
+:root {
+  --dc-bosque: #284e3c;
+  --dc-bosque-profundo: #1f3e2f;
+  --dc-musgo: #416e5a;
+  --dc-tinta: #14281d;
+  --dc-crema: #f8f4e9;
+  --dc-crema-suave: #c9d6cb;
+  --dc-terracota: #c4763a;
+  --dc-ambar: #d8843f;
+  --dc-ambar-claro: #e29449;
+  --dc-terracota-sombra: #8e4c22;
+
+  --tema-bg: #284e3c;
+  --tema-letras: #f8f4e9;
+  --tema-texto: #f8f4e9;
+  --tema-forma: #c4763a;
+  --tema-forma-claro: #d8843f;
+  --tema-superficie: #1f3e2f;
+  --tema-superficie-texto: #f8f4e9;
+  --tema-superficie-suave: #c9d6cb;
+  --tema-linea: #416e5a;
+
+  /* barra: variante clara */
+  --barra-bg: #f8f4e9;
+  --barra-texto: #14281d;
+  --boton-bg: #14281d;
+  --boton-texto: #f8f4e9;
+  --punto: #d8843f;
+
+  color-scheme: light;
+}
+
+html {
+  background: var(--tema-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--tema-texto);
+}
+
+:focus-visible {
+  outline: 3px solid var(--dc-ambar);
+  outline-offset: 3px;
+}
+
+/* --- Pantallas de la SPA: piezas comunes ---------------------------------- */
+.pagina {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 136px 40px 112px;
+  color: var(--tema-texto);
+}
+.titulo-gigante {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(44px, 12.5vw, 160px);
+  line-height: 0.86;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.045em;
+  color: var(--tema-letras);
+}
+.titulo-seccion {
+  margin: 0;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--tema-letras);
+}
+.etiqueta {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.superficie {
+  background: var(--tema-superficie);
+  color: var(--tema-superficie-texto);
+  border-radius: 32px;
+}
+.texto-suave {
+  color: var(--tema-superficie-suave);
+}
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.insignia-prueba {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1.5px dashed currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.boton-principal {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--dc-ambar);
+  color: var(--dc-tinta);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+@media (hover: hover) {
+  .boton-principal:hover {
+    transform: translateY(-2px);
+  }
+}
+.boton-principal:active {
+  transform: scale(0.98);
+}
+.migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.migas li + li::before {
+  content: "/";
+  margin-right: 8px;
+  opacity: 0.7;
+}
+.migas a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+/* Responsive de las piezas comunes */
+@media (max-width: 1023px) {
+  .pagina {
+    padding: 112px 32px 88px;
+  }
+  .titulo-seccion {
+    font-size: 34px;
+  }
+}
+@media (max-width: 767px) {
+  .pagina {
+    padding: 100px 20px 72px;
+  }
+  .titulo-seccion {
+    font-size: 30px;
+  }
+  .superficie {
+    border-radius: 24px;
+  }
+}
+
+/* --- Secciones de inicio (6.5): bloques de una sola tinta a todo el ancho ---- */
+.seccion-inicio {
+  position: relative;
+  padding: clamp(96px, 10vw, 168px) 40px;
+  scroll-margin-top: 0;
+}
+.seccion-inicio > .contenedor {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+.cabeza-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+}
+.titular-inicio {
+  margin: 0;
+  max-width: 15ch;
+  font-weight: 900;
+  font-size: clamp(44px, 7.2vw, 116px);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.titular-inicio em,
+.cursiva {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+/* Entrada al aparecer en pantalla (solo transform y opacity; ver inicio/aparece.ts) */
+.aparece {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.aparece.visto {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--retraso, 0s);
+}
+@media (max-width: 1023px) {
+  .seccion-inicio {
+    padding-inline: 32px;
+  }
+}
+@media (max-width: 767px) {
+  .seccion-inicio {
+    padding: 88px 20px;
+  }
+}
+
+/* --- Marco de la aplicación (módulos por rol) ---------------------------------------------- */
+/* Las páginas, junto al menú lateral: sin el hueco de la barra flotante pública y alineadas a la izquierda. */
+.marco-app .pagina {
+  max-width: 1200px;
+  margin: 0;
+  padding: 24px 40px 96px;
+}
+/* Títulos algo más contenidos que en el sitio público (comparten componente con él). */
+.marco-app .titulo-gigante {
+  font-size: clamp(38px, 5vw, 72px) !important;
+}
+@media (max-width: 1023px) {
+  .marco-app .pagina {
+    padding: 16px 32px 80px;
+  }
+}
+@media (max-width: 767px) {
+  .marco-app .pagina {
+    padding: 12px 20px 72px;
+  }
+}
+/* Panel modal abierto: la página no se desplaza debajo (y conserva su posición). */
+html.sin-desplazamiento {
+  overflow: hidden;
+}
+/* Al cambiar de página el foco va al título (marcos/foco.ts): sin anillo, el lector ya lo anuncia. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}

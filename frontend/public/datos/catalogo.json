@@ -1,0 +1,487 @@
+{
+  "_aviso": "DATOS DE PRUEBA. No es contenido real: sustituir por la API de Spring Boot (fase 9).",
+  "instrumentos": [
+    {
+      "slug": "guitarra",
+      "nombre": "Guitarra",
+      "resumen": "[Descripción pendiente]",
+      "cursos": [
+        {
+          "id": "guitarra-primeros-pasos",
+          "titulo": "Primeros pasos con la guitarra",
+          "nivel": "Inicial",
+          "descripcion": "Curso de prueba para empezar desde cero.",
+          "clases": [
+            {
+              "id": "g1-1",
+              "titulo": "Postura y cómo sujetar la guitarra",
+              "duracionMin": 8,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Guía de postura",
+                  "tipo": "Lectura",
+                  "descripcion": "Puntos que revisar antes de tocar."
+                }
+              ]
+            },
+            {
+              "id": "g1-2",
+              "titulo": "Afinar la guitarra",
+              "duracionMin": 10,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Afinación cuerda a cuerda",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Repite el proceso tres veces seguidas."
+                }
+              ]
+            },
+            {
+              "id": "g1-3",
+              "titulo": "Tus primeros acordes: Mi menor y La menor",
+              "duracionMin": 12,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Diagramas de Mi menor y La menor",
+                  "tipo": "Partitura",
+                  "descripcion": "Posición de los dedos en cada acorde."
+                },
+                {
+                  "titulo": "Cambio entre los dos acordes",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Un cambio cada cuatro pulsos."
+                }
+              ]
+            },
+            {
+              "id": "g1-4",
+              "titulo": "Ritmo simple con púa",
+              "duracionMin": 11,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Rasgueo hacia abajo",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Cuatro pulsos por compás, despacio."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guitarra-acordes-abiertos",
+          "titulo": "Acordes abiertos y canciones",
+          "nivel": "Básico",
+          "descripcion": "Curso de prueba para encadenar acordes.",
+          "clases": [
+            {
+              "id": "g2-1",
+              "titulo": "Do, Sol y Re",
+              "duracionMin": 13,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Diagramas de Do, Sol y Re",
+                  "tipo": "Partitura",
+                  "descripcion": "Tres acordes que se usan juntos a menudo."
+                }
+              ]
+            },
+            {
+              "id": "g2-2",
+              "titulo": "Cambios limpios entre acordes",
+              "duracionMin": 12,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Cambios con metrónomo",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Empieza lento y sube poco a poco."
+                }
+              ]
+            },
+            {
+              "id": "g2-3",
+              "titulo": "Rasgueo con subidas y bajadas",
+              "duracionMin": 10,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Patrón abajo-arriba",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Mantén la mano en movimiento constante."
+                }
+              ]
+            },
+            {
+              "id": "g2-4",
+              "titulo": "Usar la cejilla",
+              "duracionMin": 9,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Qué hace la cejilla",
+                  "tipo": "Lectura",
+                  "descripcion": "Cambia el tono sin cambiar las posiciones."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "violin",
+      "nombre": "Violín",
+      "resumen": "[Descripción pendiente]",
+      "cursos": [
+        {
+          "id": "violin-primeros-pasos",
+          "titulo": "Primeros pasos con el violín",
+          "nivel": "Inicial",
+          "descripcion": "Curso de prueba para empezar desde cero.",
+          "clases": [
+            {
+              "id": "v1-1",
+              "titulo": "Cómo sujetar el violín",
+              "duracionMin": 9,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Guía de postura",
+                  "tipo": "Lectura",
+                  "descripcion": "Hombro, mentón y brazo izquierdo."
+                }
+              ]
+            },
+            {
+              "id": "v1-2",
+              "titulo": "Cómo sujetar el arco",
+              "duracionMin": 10,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Agarre del arco",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Practica el agarre sin tocar las cuerdas."
+                }
+              ]
+            },
+            {
+              "id": "v1-3",
+              "titulo": "Colofonia y cuidado del arco",
+              "duracionMin": 7,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Cuándo poner colofonia",
+                  "tipo": "Lectura",
+                  "descripcion": "Señales de que el arco la necesita."
+                }
+              ]
+            },
+            {
+              "id": "v1-4",
+              "titulo": "Cuerdas al aire",
+              "duracionMin": 12,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Arcos largos en cada cuerda",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Cuatro pulsos por arco."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "violin-primeras-notas",
+          "titulo": "Primeras notas y escalas",
+          "nivel": "Básico",
+          "descripcion": "Curso de prueba para empezar a usar los dedos.",
+          "clases": [
+            {
+              "id": "v2-1",
+              "titulo": "Primer dedo en la cuerda La",
+              "duracionMin": 11,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Notas con el primer dedo",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Comprueba la afinación con la cuerda al aire."
+                }
+              ]
+            },
+            {
+              "id": "v2-2",
+              "titulo": "Escala de Re mayor",
+              "duracionMin": 13,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Escala de Re mayor",
+                  "tipo": "Partitura",
+                  "descripcion": "Una octava, subiendo y bajando."
+                }
+              ]
+            },
+            {
+              "id": "v2-3",
+              "titulo": "Afinación con el diapasón",
+              "duracionMin": 8,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "El La de referencia",
+                  "tipo": "Lectura",
+                  "descripcion": "Cómo usar el diapasón para afinar."
+                }
+              ]
+            },
+            {
+              "id": "v2-4",
+              "titulo": "Una melodía corta",
+              "duracionMin": 12,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Melodía de práctica",
+                  "tipo": "Partitura",
+                  "descripcion": "Ocho compases con lo aprendido."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "piano",
+      "nombre": "Piano",
+      "resumen": "[Descripción pendiente]",
+      "cursos": [
+        {
+          "id": "piano-primeros-pasos",
+          "titulo": "Primeros pasos con el piano",
+          "nivel": "Inicial",
+          "descripcion": "Curso de prueba para empezar desde cero.",
+          "clases": [
+            {
+              "id": "p1-1",
+              "titulo": "Postura frente al teclado",
+              "duracionMin": 8,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Guía de postura",
+                  "tipo": "Lectura",
+                  "descripcion": "Altura del banco y posición de las manos."
+                }
+              ]
+            },
+            {
+              "id": "p1-2",
+              "titulo": "Encontrar las notas en el teclado",
+              "duracionMin": 10,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Grupos de dos y tres teclas negras",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Localiza cada Do del teclado."
+                }
+              ]
+            },
+            {
+              "id": "p1-3",
+              "titulo": "Cinco dedos, cinco notas",
+              "duracionMin": 11,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Do-Re-Mi-Fa-Sol",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Mano derecha y luego mano izquierda."
+                }
+              ]
+            },
+            {
+              "id": "p1-4",
+              "titulo": "Pulso con metrónomo",
+              "duracionMin": 9,
+              "nivel": "Inicial",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Notas largas y cortas",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Toca siguiendo el clic del metrónomo."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "piano-dos-manos",
+          "titulo": "Las dos manos juntas",
+          "nivel": "Básico",
+          "descripcion": "Curso de prueba para coordinar las manos.",
+          "clases": [
+            {
+              "id": "p2-1",
+              "titulo": "Mano izquierda: notas graves",
+              "duracionMin": 10,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Do y Sol en la izquierda",
+                  "tipo": "Ejercicio",
+                  "descripcion": "Notas largas mientras cuentas en voz alta."
+                }
+              ]
+            },
+            {
+              "id": "p2-2",
+              "titulo": "Primeros acordes de tres notas",
+              "duracionMin": 12,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Acordes de Do, Fa y Sol",
+                  "tipo": "Partitura",
+                  "descripcion": "Posición cerrada en la mano izquierda."
+                }
+              ]
+            },
+            {
+              "id": "p2-3",
+              "titulo": "Melodía y acompañamiento",
+              "duracionMin": 14,
+              "nivel": "Básico",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Pieza de práctica",
+                  "tipo": "Partitura",
+                  "descripcion": "Melodía en la derecha, acordes en la izquierda."
+                }
+              ]
+            },
+            {
+              "id": "p2-4",
+              "titulo": "El pedal derecho",
+              "duracionMin": 9,
+              "nivel": "Intermedio",
+              "video": {
+                "proveedor": "youtube",
+                "id": "aqz-KE-bpKQ"
+              },
+              "material": [
+                {
+                  "titulo": "Cuándo levantar el pedal",
+                  "tipo": "Lectura",
+                  "descripcion": "Cambia el pedal con cada acorde."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

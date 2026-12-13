@@ -4,9 +4,9 @@
  * Vive aparte de contenido.ts para que estas páginas no pesen en la portada ni en la barra.
  */
 
-/** Planes: una única suscripción con acceso a todo el catálogo, en tres periodos. */
+/** Planes: una suscripción al plan de piano (lanzamiento solo con piano, lanzamiento.ts), en tres periodos. */
 export const PLANES = {
-  resumen: 'Una sola suscripción con acceso a todo el catálogo: todos los instrumentos, cursos y clases.',
+  resumen: 'Una suscripción al plan de piano: todas sus clases, sus materiales y la reunión semanal.',
   aviso: 'Los precios todavía no son definitivos y pueden cambiar antes del lanzamiento.',
   periodos: [
     { id: 'mensual', nombre: 'Mensual', precio: '[0,00]', cada: 'al mes', detalle: '[Pagas mes a mes]' },
@@ -14,7 +14,7 @@ export const PLANES = {
     { id: 'anual', nombre: 'Anual', precio: '[0,00]', cada: 'al año', detalle: '[Mayor ahorro frente al pago mensual]' },
   ],
   incluye: [
-    '[Todos los cursos de guitarra, violín y piano]',
+    '[Todo el plan de piano, unidad por unidad]',
     '[Clases nuevas a medida que se publican]',
     '[Materiales de cada clase para descargar]',
     '[Tu progreso guardado en todos tus dispositivos]',
@@ -38,7 +38,7 @@ export const PREGUNTAS: readonly { id: string; pregunta: string; respuesta: stri
   {
     id: 'que-incluye',
     pregunta: '¿Qué incluye la suscripción?',
-    respuesta: '[Acceso a todo el catálogo: todos los instrumentos, cursos y clases, con sus materiales.]',
+    respuesta: '[Acceso al plan de piano: todas sus clases con sus materiales y la reunión semanal de seguimiento.]',
   },
   {
     id: 'principiantes',

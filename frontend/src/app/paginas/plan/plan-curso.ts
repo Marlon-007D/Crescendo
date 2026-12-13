@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ENLACES } from '../../datos/enlaces';
 import { PlanApi, PlanCurso, PlanUnidad } from '../../datos/plan-api';
-import { ciudadDeZona, esEnlaceReunion, zonaLocal } from '../../datos/reunion';
+import { ciudadDeZona, desfaseDeZona, esEnlaceReunion, zonaLocal } from '../../datos/reunion';
 import { TemaService } from '../../tema.service';
 import { esInstrumento } from '../../temas';
 import { leerProblema } from '../cuenta/formulario';
@@ -111,12 +111,19 @@ import { leerProblema } from '../cuenta/formulario';
               <section class="reunion superficie" aria-labelledby="titulo-reunion">
                 <h2 id="titulo-reunion" class="reunion-titulo">Reunión de seguimiento</h2>
                 <p class="reunion-texto">Una videollamada cada semana con tu docente para resolver dudas y revisar el avance.</p>
+                <!-- día, hora y zona juntos: la hora no se entiende sin su zona -->
                 <dl class="reunion-datos">
-                  <div><dt>Cuándo</dt><dd>{{ r.horario }}</dd></div>
-                  <div><dt>Zona horaria</dt><dd>Hora de {{ ciudadDeZona(r.zona) }} <span class="texto-suave">({{ r.zona }})</span></dd></div>
+                  <div>
+                    <dt>Cuándo</dt>
+                    <dd>
+                      <span class="horario">{{ r.horario }}</span>
+                      <span class="zona">hora de {{ ciudadDeZona(r.zona) }}{{ desfase(r.zona) ? ' (' + desfase(r.zona) + ')' : '' }}</span>
+                      <span class="zona-id texto-suave">{{ r.zona }}</span>
+                    </dd>
+                  </div>
                 </dl>
                 @if (r.zona !== miZona && miZona) {
-                  <p class="nota-zona texto-suave">Tu dispositivo usa otra zona ({{ ciudadDeZona(miZona) }}): calcula la diferencia de hora.</p>
+                  <p class="nota-zona texto-suave">Tu dispositivo usa otra zona ({{ ciudadDeZona(miZona) }}{{ desfase(miZona) ? ', ' + desfase(miZona) : '' }}): calcula la diferencia de hora.</p>
                 }
                 @if (enlaceValido(r.url)) {
                   <a class="boton-principal reunion-boton" [href]="r.url" target="_blank" rel="noopener noreferrer">
@@ -427,6 +434,20 @@ import { leerProblema } from '../cuenta/formulario';
       display: grid;
       gap: 2px;
     }
+    .reunion-datos dd {
+      display: grid;
+      margin: 0;
+    }
+    .horario {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .zona {
+      font-weight: 600;
+    }
+    .zona-id {
+      font-size: 14px;
+    }
     .reunion-datos dt {
       font-size: 14px;
       font-weight: 700;
@@ -658,6 +679,7 @@ export class PlanCursoPagina implements OnInit {
   protected readonly enlaces = inject(ENLACES);
   protected readonly esPrevia = this.enlaces.modo === 'vista-previa';
   protected readonly ciudadDeZona = ciudadDeZona;
+  protected readonly desfase = (zona: string) => desfaseDeZona(zona);
   protected readonly miZona = zonaLocal();
 
   protected readonly plan = signal<PlanCurso | null>(null);

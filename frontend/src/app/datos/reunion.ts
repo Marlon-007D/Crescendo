@@ -65,3 +65,16 @@ export function ciudadDeZona(zona: string): string {
   const partes = zona.split('/');
   return (partes.at(-1) ?? zona).replaceAll('_', ' ');
 }
+
+/**
+ * Desfase de la zona respecto a UTC en la fecha dada, como lo escribe el navegador: "GMT-5", "GMT+1".
+ * Cambia con el horario de verano, por eso depende de la fecha. Cadena vacía si la zona no es válida.
+ */
+export function desfaseDeZona(zona: string, fecha: Date = new Date()): string {
+  try {
+    const partes = new Intl.DateTimeFormat('es', { timeZone: zona, timeZoneName: 'shortOffset' }).formatToParts(fecha);
+    return partes.find((p) => p.type === 'timeZoneName')?.value ?? '';
+  } catch {
+    return '';
+  }
+}

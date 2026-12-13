@@ -1,17 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { of } from 'rxjs';
 import { cargaPorParametro, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { ENLACES } from '../../datos/enlaces';
 import { Curso } from '../../datos/modelos';
+import { NOMBRE_INSTRUMENTO } from '../../datos/profesores';
+import { INSTRUMENTOS_DISPONIBLES, disponible } from '../../lanzamiento';
 import { Sesion } from '../../sesion/sesion';
 import { TemaService } from '../../tema.service';
-import { esInstrumento } from '../../temas';
+import { InstrumentoId, esInstrumento } from '../../temas';
 import { EstadoCarga } from '../estado-carga';
 import { FotoInstrumento } from '../foto-instrumento';
 
-/** /instrumentos/:slug — cursos del instrumento con sus clases. Entrar aquí elige ese tema. */
+/**
+ * /instrumentos/:slug — cursos del instrumento con sus clases. Entrar aquí elige ese tema.
+ * Un instrumento que existe pero no está disponible (lanzamiento.ts) muestra "Próximamente", sin pedir ni
+ * enlazar sus cursos.
+ */
 @Component({
   selector: 'app-instrumento',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,11 +30,26 @@ import { FotoInstrumento } from '../foto-instrumento';
           <li><a [routerLink]="enlaces.catalogo">{{ enlaces.modo === 'estudiante' ? 'Explorar' : 'Instrumentos' }}</a></li>
           @if (datos(); as d) {
             <li><span aria-current="page">{{ d.nombre }}</span></li>
+          } @else if (cerrado(); as nombre) {
+            <li><span aria-current="page">{{ nombre }}</span></li>
           }
         </ol>
       </nav>
 
-      @if (pendiente(); as e) {
+      @if (cerrado(); as nombre) {
+        <header class="cabecera">
+          <div class="texto">
+            <span class="insignia">Próximamente</span>
+            <h1 class="titulo-gigante">{{ nombre }}</h1>
+            <p class="resumen">Todavía no hay cursos de {{ nombre.toLocaleLowerCase('es') }} abiertos. Empezamos con el piano.</p>
+            @if (primerDisponible; as p) {
+              <a class="boton-principal" [routerLink]="enlaces.instrumento(p)">Ver los cursos de {{ nombreDe(p) }}</a>
+            }
+          </div>
+          <app-foto-instrumento class="foto apagada" [class]="'foto apagada foto-' + slug()" [instrumento]="instrumentoCerrado()!"
+                                [alt]="''" sizes="(max-width: 1023px) 70vw, 34vw" [prioridad]="true" />
+        </header>
+      } @else if (pendiente(); as e) {
         <app-estado-carga [estado]="e" que="este instrumento" forma="instrumento" [esTitulo]="true" (reintentar)="carga.reintentar()" />
       } @else if (carga().estado === 'no-existe') {
         <h1 class="titulo-seccion espacio">No encontramos ese instrumento</h1>
@@ -113,6 +135,10 @@ import { FotoInstrumento } from '../foto-instrumento';
     }
     .foto-violin {
       height: 330px;
+    }
+    .apagada {
+      filter: saturate(0.45);
+      opacity: 0.85;
     }
     .cursos {
       display: grid;
@@ -264,7 +290,23 @@ export class InstrumentoPagina {
   private readonly titulo = inject(Title);
   protected readonly duracion = duracion;
 
-  protected readonly carga = cargaPorParametro(this.slug, (s) => this.repo.instrumento(s));
+  /** Instrumento conocido pero todavía no disponible: no se piden sus cursos. */
+  protected readonly instrumentoCerrado = computed(() => {
+    const s = this.slug();
+    return esInstrumento(s) && !disponible(s) ? s : null;
+  });
+  protected readonly cerrado = computed(() => {
+    const s = this.instrumentoCerrado();
+    return s ? NOMBRE_INSTRUMENTO[s] : null;
+  });
+  protected readonly primerDisponible = INSTRUMENTOS_DISPONIBLES[0] ?? null;
+  protected nombreDe(s: InstrumentoId): string {
+    return NOMBRE_INSTRUMENTO[s].toLocaleLowerCase('es');
+  }
+
+  protected readonly carga = cargaPorParametro(this.slug, (s) =>
+    esInstrumento(s) && !disponible(s) ? of(null) : this.repo.instrumento(s),
+  );
   protected readonly pendiente = computed(() => pendiente(this.carga()));
   protected readonly datos = computed(() => {
     const c = this.carga();
@@ -275,6 +317,12 @@ export class InstrumentoPagina {
 
   constructor() {
     effect(() => {
+      const cerrado = this.instrumentoCerrado();
+      if (cerrado) {
+        this.titulo.setTitle(`${NOMBRE_INSTRUMENTO[cerrado]} (próximamente) · Da Capo`);
+        this.tema.elegir(cerrado);
+        return;
+      }
       const c = this.carga();
       if (c.estado === 'listo') {
         this.titulo.setTitle(`${c.datos.nombre} · Da Capo`);

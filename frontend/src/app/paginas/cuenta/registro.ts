@@ -27,7 +27,7 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
             <span class="insignia-prueba">[texto provisional]</span>
           </div>
           <h1 class="titulo-gigante">Crea tu cuenta</h1>
-          <p class="promesa">Elige tu instrumento y empieza hoy con la primera clase.</p>
+          <p class="promesa">Empieza hoy con la primera clase de piano.</p>
         </div>
 
         <form class="formulario superficie" novalidate (submit)="enviar($event)" aria-labelledby="titulo-form">

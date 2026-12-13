@@ -35,9 +35,12 @@ export const FRASE_PORTADA: readonly string[] = [
   'Y las personas cambian el mundo.',
 ];
 
-/** Cinta de texto bajo la portada (aprobada 2026-12-09). Dos filas que se mueven en sentidos opuestos. */
+/**
+ * Cinta de texto bajo la portada (aprobada 2026-12-09). Dos filas que se mueven en sentidos opuestos.
+ * Lanzamiento solo con piano (lanzamiento.ts): la primera fila ya no nombra guitarra ni violín.
+ */
 export const CINTA: readonly (readonly string[])[] = [
-  ['Guitarra', 'Violín', 'Piano', 'Desde cero', 'En español'],
+  ['Piano', 'Desde cero', 'En español', 'A tu ritmo'],
   ['Da capo', 'Volver al principio', 'Practicar', 'Repetir'],
 ];
 
@@ -48,7 +51,8 @@ export const CINTA: readonly (readonly string[])[] = [
 export const COMO_FUNCIONA = {
   titular: ['Empezar de nuevo también es ', 'avanzar'] as const, // la segunda parte, en Newsreader cursiva
   pasos: [
-    { titulo: 'Elige tu instrumento', texto: 'Guitarra, violín o piano.' },
+    // lanzamiento solo con piano (lanzamiento.ts)
+    { titulo: 'Empieza con el piano', texto: 'Guitarra y violín, más adelante.' },
     { titulo: 'Empieza por la primera clase', texto: 'Sin saber nada.' },
     { titulo: 'Practica a tu ritmo', texto: 'Repite cada clase las veces que quieras.' },
     { titulo: 'Vuelve al principio', texto: 'Da capo: cada vuelta te suena mejor.' },

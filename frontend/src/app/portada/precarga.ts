@@ -2,7 +2,7 @@ import { instrumentoGuardado } from '../tema.service';
 import { InstrumentoId, srcset, temaDe } from '../temas';
 
 /**
- * Precarga la foto grande del instrumento del tema guardado (guitarra si no hay ninguno),
+ * Precarga la foto grande del instrumento del tema guardado (piano si no hay ninguno),
  * con prioridad alta. Se llama al cargar la ruta de la portada, en paralelo con su código:
  * así la foto no espera al JS y las demás rutas (p. ej. /clases/:id) no descargan ninguna.
  * Los otros dos instrumentos los pide la propia portada con prioridad baja.

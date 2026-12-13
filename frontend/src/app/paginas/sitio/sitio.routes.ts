@@ -15,19 +15,19 @@ export const RUTAS_SITIO: Routes = [
   {
     path: 'planes',
     title: 'Planes · Da Capo',
-    data: { descripcion: 'Qué incluye cada plan de Da Capo y cómo empezar gratis.' },
+    data: { descripcion: 'Suscripción al plan de piano de Da Capo: mensual, trimestral o anual.' },
     component: Planes,
   },
   {
     path: 'profesores',
     title: 'Profesores · Da Capo',
-    data: { descripcion: 'Quién enseña en Da Capo: el profesorado de guitarra, piano y violín.' },
+    data: { descripcion: 'Quién enseña piano en Da Capo.' },
     component: ProfesoresPagina,
   },
   {
     path: 'recursos',
     title: 'Recursos · Da Capo',
-    data: { descripcion: 'Partituras, ejercicios y guías para acompañar tus clases de música.' },
+    data: { descripcion: 'Herramientas para practicar entre clase y clase, que llegarán más adelante.' },
     component: Recursos,
   },
   {

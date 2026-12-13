@@ -9,7 +9,7 @@ import { leerProblema } from '../cuenta/formulario';
  * - /estudiante (Inicio): el botón grande lleva a la próxima clase del curso que estaba siguiendo y, debajo,
  *   el avance de los cursos que tiene a medias.
  * - /estudiante/cursos (Mis cursos): todos los que ha empezado, también los terminados.
- * Sin progreso, una invitación a explorar los instrumentos.
+ * Sin progreso, una invitación a empezar con el piano (lanzamiento solo con piano, lanzamiento.ts).
  */
 @Component({
   selector: 'app-mi-aprendizaje',
@@ -46,8 +46,8 @@ import { leerProblema } from '../cuenta/formulario';
         @if (d.cursos.length === 0) {
           <div class="vacio superficie">
             <h2 class="vacio-titulo">Aún no has empezado ningún curso</h2>
-            <p>Elige un instrumento, abre su primera clase y márcala como vista cuando la termines: aquí verás tu avance.</p>
-            <a class="boton-principal" routerLink="/estudiante/explorar">Elegir instrumento</a>
+            <p>Abre la primera clase de piano y márcala como vista cuando la termines: aquí verás tu avance.</p>
+            <a class="boton-principal" routerLink="/estudiante/explorar/piano">Ver los cursos de piano</a>
           </div>
         } @else {
           @if (vista() === 'inicio') {
@@ -89,7 +89,7 @@ import { leerProblema } from '../cuenta/formulario';
             @if (vista() === 'inicio' && completados() > 0) {
               <a routerLink="/estudiante/cursos">Ver todos mis cursos ({{ completados() }} terminados)</a>
             }
-            <a routerLink="/estudiante/explorar">Explorar más instrumentos y cursos</a>
+            <a routerLink="/estudiante/explorar">Explorar los cursos</a>
           </p>
         }
       }

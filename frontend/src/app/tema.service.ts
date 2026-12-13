@@ -61,7 +61,7 @@ export class TemaService {
   }
 }
 
-/** Instrumento guardado en este navegador, o guitarra si no hay ninguno. */
+/** Instrumento guardado en este navegador, o el tema inicial (piano) si no hay ninguno. */
 export function instrumentoGuardado(): InstrumentoId {
   try {
     const v = localStorage.getItem(CLAVE);

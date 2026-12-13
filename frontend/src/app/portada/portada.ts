@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { DESTINO_CTA, FRASE_PORTADA, TEXTO_CTA } from '../contenido';
+import { disponible } from '../lanzamiento';
 import { TemaService } from '../tema.service';
 import { Adorno, FOTOS, InstrumentoId, TEMAS, Tema, srcset, temaDe } from '../temas';
 
@@ -60,8 +61,11 @@ export class Portada {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cancelar = new AbortController();
   /** Cambio automático (no guarda el tema). Solo clic o teclado guardan y lo detienen. */
-  /** El botón existe si hay automático (sin movimiento reducido). Se decide al crear: no aparece de golpe. */
-  protected readonly conAuto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** El cambio automático recorre solo los instrumentos disponibles (lanzamiento.ts): con uno, no hay. */
+  private readonly rotacion = TEMAS.filter((t) => disponible(t.id)).map((t) => t.id);
+  /** El botón existe si hay automático (más de un instrumento disponible y sin movimiento reducido).
+   *  Se decide al crear: no aparece de golpe. */
+  protected readonly conAuto = this.rotacion.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   protected readonly auto = new CambioAutomatico({
     intervalo: INTERVALO,
     inicio: INICIO,
@@ -97,7 +101,7 @@ export class Portada {
             this.auto.detener();
             return;
           }
-          this.auto.iniciar();
+          if (this.conAuto) this.auto.iniciar();
           // flotación lenta de los adornos (se revierte sola si cambia la preferencia)
           el.querySelectorAll<HTMLElement>('.flota').forEach((f, i) => {
             gsap.to(f, {
@@ -162,7 +166,7 @@ export class Portada {
   /** Elección con clic o teclado: guarda el tema, lo anuncia y detiene el automático. */
   protected elegir(id: InstrumentoId): void {
     this.auto.detener();
-    if (id !== this.tema.instrumento()) this.anuncio.set(`Mostrando ${temaDe(id).nombre.toLowerCase()}`);
+    if (id !== this.tema.instrumento()) this.anuncio.set(`Mostrando ${temaDe(id).nombre.toLowerCase()}${disponible(id) ? '' : ' (próximamente)'}`);
     this.tema.elegir(id);
   }
 
@@ -183,8 +187,8 @@ export class Portada {
   }
 
   private siguiente(): InstrumentoId {
-    const i = TEMAS.findIndex((t) => t.id === this.tema.instrumento());
-    return TEMAS[(i + 1) % TEMAS.length].id;
+    const i = this.rotacion.indexOf(this.tema.instrumento());
+    return this.rotacion[(i + 1) % this.rotacion.length] ?? this.tema.instrumento();
   }
 
   /**

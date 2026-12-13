@@ -4,11 +4,16 @@ import { cargaUnica, duracion, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { ENLACES } from '../../datos/enlaces';
 import { InstrumentoResumen } from '../../datos/modelos';
+import { disponible } from '../../lanzamiento';
 import { TemaService } from '../../tema.service';
 import { EstadoCarga } from '../estado-carga';
 import { FotoInstrumento } from '../foto-instrumento';
 
-/** /instrumentos — catálogo: una tarjeta por instrumento con la foto saliéndose del borde. */
+/**
+ * /instrumentos — catálogo: una tarjeta por instrumento con la foto saliéndose del borde. Los disponibles
+ * (lanzamiento.ts) van primero y enlazan a sus cursos; los demás se ven como "Próximamente", sin enlace ni
+ * cifras, para no llevar a cursos que todavía no se ofrecen.
+ */
 @Component({
   selector: 'app-catalogo',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,16 +34,27 @@ import { FotoInstrumento } from '../foto-instrumento';
         <ul class="tarjetas">
           @for (i of lista(); track i.slug; let primera = $first) {
             <li>
-              <a class="tarjeta superficie" [routerLink]="enlaces.instrumento(i.slug)"
-                 [class.elegido]="i.slug === tema.instrumento()">
-                <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
-                                      [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
-                                      sizes="(max-width: 1023px) 60vw, 22vw" />
-                <h2 class="nombre">{{ i.nombre }}</h2>
-                <p class="resumen texto-suave">{{ i.resumen }}</p>
-                <p class="datos">{{ i.cursos }} cursos · {{ i.clases }} clases · {{ duracion(i.minutos) }}</p>
-                <span class="ir" aria-hidden="true">Ver cursos <span class="flecha">→</span></span>
-              </a>
+              @if (disponible(i.slug)) {
+                <a class="tarjeta superficie" [routerLink]="enlaces.instrumento(i.slug)"
+                   [class.elegido]="i.slug === tema.instrumento()">
+                  <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
+                                        [instrumento]="i.slug" [prioridad]="primera" [diferir]="false"
+                                        sizes="(max-width: 1023px) 60vw, 22vw" />
+                  <h2 class="nombre">{{ i.nombre }}</h2>
+                  <p class="resumen texto-suave">{{ i.resumen }}</p>
+                  <p class="datos">{{ i.cursos }} cursos · {{ i.clases }} clases · {{ duracion(i.minutos) }}</p>
+                  <span class="ir" aria-hidden="true">Ver cursos <span class="flecha">→</span></span>
+                </a>
+              } @else {
+                <div class="tarjeta superficie proxima">
+                  <app-foto-instrumento class="foto" [class]="'foto foto-' + i.slug"
+                                        [instrumento]="i.slug" [diferir]="false"
+                                        sizes="(max-width: 1023px) 60vw, 22vw" />
+                  <h2 class="nombre">{{ i.nombre }}</h2>
+                  <p class="pronto"><span class="insignia">Próximamente</span></p>
+                  <p class="texto-suave">Todavía no hay cursos de {{ i.nombre.toLocaleLowerCase('es') }} abiertos. Por ahora, empieza con el piano.</p>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -75,18 +91,26 @@ import { FotoInstrumento } from '../foto-instrumento';
       transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     @media (hover: hover) {
-      .tarjeta:hover {
+      a.tarjeta:hover {
         transform: translateY(-6px);
       }
-      .tarjeta:hover .foto {
+      a.tarjeta:hover .foto {
         transform: translateY(-10px) rotate(-2deg);
       }
-      .tarjeta:hover .flecha {
+      a.tarjeta:hover .flecha {
         transform: translateX(4px);
       }
     }
-    .tarjeta:active {
+    a.tarjeta:active {
       transform: scale(0.98);
+    }
+    /* Próximamente: sin enlace; la foto, algo apagada para que no parezca disponible */
+    .proxima .foto {
+      filter: saturate(0.45);
+      opacity: 0.85;
+    }
+    .pronto {
+      margin: 0;
     }
     .tarjeta.elegido {
       box-shadow: 0 0 0 3px var(--dc-ambar);
@@ -198,8 +222,12 @@ export class Catalogo {
   protected readonly carga = cargaUnica(() => this.repo.instrumentos());
   protected readonly pendiente = computed(() => pendiente(this.carga()));
 
-  protected lista(): InstrumentoResumen[] {
+  protected readonly disponible = disponible;
+
+  /** Los disponibles primero; dentro de cada grupo, el orden de la API. */
+  protected readonly lista = computed<InstrumentoResumen[]>(() => {
     const c = this.carga();
-    return c.estado === 'listo' ? c.datos : [];
-  }
+    if (c.estado !== 'listo') return [];
+    return [...c.datos.filter((i) => disponible(i.slug)), ...c.datos.filter((i) => !disponible(i.slug))];
+  });
 }

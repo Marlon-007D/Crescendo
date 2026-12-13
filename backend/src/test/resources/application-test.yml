@@ -17,3 +17,5 @@ dacapo:
     admin:
       correo: admin@pruebas.test
       clave: ${random.uuid}   # las pruebas la leen del bean SeguridadPropiedades, no de aquí
+  archivos:
+    directorio: target/almacen-pruebas   # se borra con mvn clean

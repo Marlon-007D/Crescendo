@@ -22,10 +22,18 @@ spring:
   web:
     resources:
       add-mappings: false   # solo API: una ruta desconocida da 404 en JSON
+  servlet:
+    multipart:              # archivos de material: 20 MB (dacapo.archivos.maximo) y algo de margen para el resto
+      max-file-size: 20MB
+      max-request-size: 21MB
 
 # Sesión de servidor: solo la usa el ingreso con Google, entre la ida a Google y la vuelta (state, nonce
 # y verificador PKCE). Su cookie solo viaja a /login/oauth2 y caduca pronto; la API no tiene sesión.
 server:
+  tomcat:
+    # Leer hasta 100 MB de un cuerpo que se rechaza (p. ej. un archivo de más de 20 MB) para poder responder 413
+    # en JSON; con el valor por defecto (2 MB) Tomcat corta la conexión y el navegador solo ve un fallo de red.
+    max-swallow-size: 100MB
   servlet:
     session:
       timeout: 10m
@@ -68,6 +76,9 @@ dacapo:
     admin:                                       # primer ADMIN (solo si no hay ninguno)
       correo: ${DACAPO_ADMIN_CORREO:}
       clave: ${DACAPO_ADMIN_CLAVE:}
+  archivos:                                      # materiales subidos por el profesorado (fuera de git)
+    directorio: ${DACAPO_ARCHIVOS_DIR:almacen}
+    maximo: 20MB
   google:                                        # sin las dos credenciales, el ingreso con Google está desactivado
     client-id: ${DACAPO_GOOGLE_CLIENT_ID:}
     client-secret: ${DACAPO_GOOGLE_CLIENT_SECRET:}

@@ -27,7 +27,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Cursos y clases editables, acceso al contenido, progreso y panel del admin (V5), contra el esquema
  * "pruebas". Cada prueba crea sus propias cuentas (@dacapo.test) y cursos.
  */
-@SpringBootTest
+// Esquema propio: estas pruebas publican cursos, y CatalogoApiTest comprueba que el catálogo es solo el de V2.
+// Mismas propiedades que MaterialesYAlumnosApiTest para que compartan contexto.
+@SpringBootTest(properties = {"spring.flyway.schemas=pruebas_cursos", "spring.datasource.hikari.schema=pruebas_cursos"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class CursosApiTest {

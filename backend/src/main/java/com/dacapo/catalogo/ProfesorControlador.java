@@ -3,6 +3,7 @@ package com.dacapo.catalogo;
 import static com.dacapo.catalogo.CatalogoControlador.ID;
 import static com.dacapo.catalogo.CatalogoControlador.MENSAJE;
 
+import com.dacapo.catalogo.Edicion.Alumnos;
 import com.dacapo.catalogo.Edicion.ClasePeticion;
 import com.dacapo.catalogo.Edicion.CursoEdicion;
 import com.dacapo.catalogo.Edicion.CursoFila;
@@ -13,6 +14,7 @@ import com.dacapo.catalogo.Edicion.OrdenPeticion;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,8 +24,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * /api/profesor/**: PROFESOR o ADMIN (SeguridadConfig, y ProfesorServicio lo vuelve a comprobar en la base).
@@ -59,6 +64,12 @@ class ProfesorControlador {
     CursoEdicion editarCurso(@AuthenticationPrincipal Jwt jwt,
             @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody CursoPeticion p) {
         return servicio.editarCurso(jwt, id, p);
+    }
+
+    /** Quién sigue el curso (ha marcado alguna clase como vista) y cuánto lleva. */
+    @GetMapping("/cursos/{id}/alumnos")
+    Alumnos alumnos(@AuthenticationPrincipal Jwt jwt, @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id) {
+        return servicio.alumnos(jwt, id);
     }
 
     @PatchMapping("/cursos/{id}/estado")
@@ -102,6 +113,16 @@ class ProfesorControlador {
     CursoEdicion anadirMaterial(@AuthenticationPrincipal Jwt jwt,
             @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody MaterialPeticion p) {
         return servicio.anadirMaterial(jwt, id, p);
+    }
+
+    /** Multipart: "titulo" y "archivo" (PDF, PNG, JPG o MP3; el tipo se comprueba por su contenido). */
+    @PostMapping(path = "/clases/{id}/materiales/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    CursoEdicion anadirArchivo(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id,
+            @RequestParam(name = "titulo", required = false) String titulo,
+            @RequestPart(name = "archivo", required = false) MultipartFile archivo) {
+        return servicio.anadirArchivo(jwt, id, titulo, archivo);
     }
 
     /** El id es un UUID; si no lo es, 404 como uno que no existe. */

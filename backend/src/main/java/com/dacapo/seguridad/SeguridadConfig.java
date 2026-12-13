@@ -46,6 +46,8 @@ class SeguridadConfig {
             .authorizeHttpRequests(a -> a
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/catalogo", "/api/instrumentos/**", "/api/clases/**").permitAll()
+                // el servicio decide con PermisoDeContenido, igual que para la clase del material
+                .requestMatchers(HttpMethod.GET, "/api/materiales/*/archivo").permitAll()
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/registro", "/api/auth/ingresar", "/api/auth/renovar", "/api/auth/salir").permitAll()
                 .requestMatchers("/actuator/health").permitAll()

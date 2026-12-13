@@ -3,6 +3,9 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
+import {
+  ACEPTA_ARCHIVOS, ArchivoMaterial, DescargaArchivos, errorArchivo, mensajeDescarga, nombreTipo, tamanoLegible,
+} from '../../datos/archivos';
 import { Confirmar } from '../confirmar';
 import { leerProblema, valor } from '../cuenta/formulario';
 import { FormClase } from './form-clase';
@@ -69,6 +72,7 @@ type Panel = { id: string; modo: 'datos' | 'material' };
             </p>
           </div>
           <div class="acciones-curso">
+            <a class="boton-secundario enlace-boton" [routerLink]="['/profesor/cursos', c.id, 'alumnos']">Alumnos</a>
             @if (c.clases.length > 0) {
               <a class="boton-secundario enlace-boton" [routerLink]="['/profesor/clases', c.clases[0].id]">
                 {{ c.estado === 'PUBLICADO' ? 'Ver como estudiante' : 'Vista previa' }}
@@ -164,7 +168,12 @@ type Panel = { id: string; modo: 'datos' | 'material' };
                         @for (m of k.materiales; track m.id) {
                           <li class="material">
                             <div class="material-texto">
-                              @if (m.url) {
+                              @if (m.archivo; as a) {
+                                <button type="button" class="enlace-archivo" (click)="descargar(a)">
+                                  {{ m.titulo }}<span class="sr-only"> (descargar)</span>
+                                </button>
+                                <span class="texto-suave url">{{ nombreTipo(a.tipo) }} · {{ tamanoLegible(a.tamano) }} · {{ a.nombre }}</span>
+                              } @else if (m.url) {
                                 <a [href]="m.url" target="_blank" rel="noopener noreferrer">{{ m.titulo }}<span class="sr-only"> (se abre en otra pestaña)</span></a>
                                 <span class="texto-suave url">{{ m.url }}</span>
                               } @else {
@@ -180,6 +189,13 @@ type Panel = { id: string; modo: 'datos' | 'material' };
                       </ul>
                     }
                     <form class="nuevo-material" novalidate (submit)="anadirMaterial($event, k)" [attr.aria-label]="'Añadir material a la clase ' + (i + 1)">
+                      <fieldset class="modo-material">
+                        <legend>¿Qué quieres añadir?</legend>
+                        <label><input type="radio" [name]="'modo-' + k.id" value="enlace" [checked]="modoMaterial() === 'enlace'"
+                                      (change)="cambiarModo('enlace')" /> Un enlace</label>
+                        <label><input type="radio" [name]="'modo-' + k.id" value="archivo" [checked]="modoMaterial() === 'archivo'"
+                                      (change)="cambiarModo('archivo')" /> Un archivo (PDF, imagen o MP3)</label>
+                      </fieldset>
                       <div class="dos">
                         <div class="campo" [class.invalido]="errMaterial().titulo">
                           <label [for]="'mat-titulo-' + k.id">Título del material</label>
@@ -191,6 +207,18 @@ type Panel = { id: string; modo: 'datos' | 'material' };
                             <p class="error" [id]="'mat-titulo-error-' + k.id"><span class="marca" aria-hidden="true">!</span>{{ e }}</p>
                           }
                         </div>
+                        @if (modoMaterial() === 'archivo') {
+                          <div class="campo" [class.invalido]="errMaterial().archivo">
+                            <label [for]="'mat-archivo-' + k.id">Archivo (hasta 20 MB)</label>
+                            <input #matArchivo [id]="'mat-archivo-' + k.id" type="file" [accept]="acepta"
+                                   (change)="elegirArchivo($event)"
+                                   [attr.aria-invalid]="errMaterial().archivo ? true : null"
+                                   [attr.aria-describedby]="errMaterial().archivo ? 'mat-archivo-error-' + k.id : null" />
+                            @if (errMaterial().archivo; as e) {
+                              <p class="error" [id]="'mat-archivo-error-' + k.id"><span class="marca" aria-hidden="true">!</span>{{ e }}</p>
+                            }
+                          </div>
+                        } @else {
                         <div class="campo" [class.invalido]="errMaterial().url">
                           <label [for]="'mat-url-' + k.id">Enlace (https)</label>
                           <input #matUrl [id]="'mat-url-' + k.id" type="url" inputmode="url" autocomplete="off" autocapitalize="none"
@@ -202,13 +230,14 @@ type Panel = { id: string; modo: 'datos' | 'material' };
                             <p class="error" [id]="'mat-url-error-' + k.id"><span class="marca" aria-hidden="true">!</span>{{ e }}</p>
                           }
                         </div>
+                        }
                       </div>
                       <p class="aviso" role="alert" [hidden]="!problemaMaterial()">
                         <span class="marca" aria-hidden="true">!</span><span>{{ problemaMaterial() }}</span>
                       </p>
                       <div class="botones">
                         <button type="submit" class="boton-principal" [attr.aria-disabled]="ocupado()">
-                          {{ ocupado() ? 'Añadiendo…' : 'Añadir material' }}
+                          {{ ocupado() ? (modoMaterial() === 'archivo' ? 'Subiendo…' : 'Añadiendo…') : (modoMaterial() === 'archivo' ? 'Subir archivo' : 'Añadir material') }}
                         </button>
                         <button type="button" class="boton-secundario" (click)="cerrarPanel()">Cerrar</button>
                       </div>
@@ -270,8 +299,14 @@ export class EditorCurso {
   protected readonly sobre = signal<string | null>(null);
 
   protected readonly material = signal({ titulo: '', url: '' });
+  protected readonly modoMaterial = signal<'enlace' | 'archivo'>('enlace');
+  private readonly archivoElegido = signal<File | null>(null);
+  protected readonly acepta = ACEPTA_ARCHIVOS;
+  protected readonly nombreTipo = nombreTipo;
+  protected readonly tamanoLegible = tamanoLegible;
+  private readonly descargas = inject(DescargaArchivos);
   private readonly materialEnviado = signal(false);
-  private readonly materialServidor = signal<{ titulo?: string; url?: string }>({});
+  private readonly materialServidor = signal<{ titulo?: string; url?: string; archivo?: string }>({});
   protected readonly problemaMaterial = signal<string | null>(null);
 
   private readonly anuncioEl = viewChild.required<ElementRef<HTMLElement>>('anuncioEl');
@@ -281,6 +316,7 @@ export class EditorCurso {
   private readonly botonNueva = viewChild<ElementRef<HTMLButtonElement>>('botonNueva');
   private readonly matTitulo = viewChild<ElementRef<HTMLInputElement>>('matTitulo');
   private readonly matUrl = viewChild<ElementRef<HTMLInputElement>>('matUrl');
+  private readonly matArchivo = viewChild<ElementRef<HTMLInputElement>>('matArchivo');
 
   /** Datos para el formulario del curso; solo cambia si cambian esos datos (no al tocar las clases). */
   protected readonly datosCurso = computed<DatosCurso | null>(
@@ -295,9 +331,11 @@ export class EditorCurso {
     const m = this.material();
     const s = this.materialServidor();
     const enviado = this.materialEnviado();
+    const archivo = this.modoMaterial() === 'archivo';
     return {
       titulo: s.titulo ?? (enviado ? (errorTexto(m.titulo, 'el título del material', 2, 120) ?? undefined) : undefined),
-      url: s.url ?? (enviado ? this.errorEnlace(m.url) : undefined),
+      url: archivo ? undefined : (s.url ?? (enviado ? this.errorEnlace(m.url) : undefined)),
+      archivo: !archivo ? undefined : (s.archivo ?? (enviado ? (errorArchivo(this.archivoElegido()) ?? undefined) : undefined)),
     };
   });
 
@@ -372,6 +410,7 @@ export class EditorCurso {
     this.anadiendo.set(false);
     this.inicialClase.set({ titulo: k.titulo, descripcion: k.descripcion ?? '', videoUrl: k.videoUrl, duracionMin: k.duracionMin, acceso: k.acceso });
     this.material.set({ titulo: '', url: '' });
+    this.archivoElegido.set(null);
     this.materialEnviado.set(false);
     this.materialServidor.set({});
     this.problemaMaterial.set(null);
@@ -476,6 +515,34 @@ export class EditorCurso {
     this.problemaMaterial.set(null);
   }
 
+  protected cambiarModo(modo: 'enlace' | 'archivo'): void {
+    this.modoMaterial.set(modo);
+    // el campo de archivo se vuelve a crear vacío al cambiar de modo: lo elegido antes ya no vale
+    this.archivoElegido.set(null);
+    this.materialServidor.set({});
+    this.problemaMaterial.set(null);
+  }
+
+  protected elegirArchivo(ev: Event): void {
+    const f = (ev.target as HTMLInputElement).files?.[0] ?? null;
+    this.archivoElegido.set(f);
+    this.materialServidor.update((s) => ({ ...s, archivo: undefined }));
+    this.problemaMaterial.set(null);
+    // con un archivo y sin título, se propone su nombre sin extensión
+    if (f && !this.material().titulo.trim()) {
+      const base = f.name.replace(/\.[^.]+$/, '').replace(/[<>]/g, '').slice(0, 120).trim();
+      if (base.length >= 2) this.material.update((m) => ({ ...m, titulo: base }));
+    }
+  }
+
+  protected async descargar(a: ArchivoMaterial): Promise<void> {
+    try {
+      await this.descargas.descargar(a);
+    } catch (e) {
+      this.problemaMaterial.set(mensajeDescarga(e));
+    }
+  }
+
   private errorEnlace(url: string): string | undefined {
     if (!url.trim()) return 'Pega el enlace del material.';
     return enlaceValido(url) ? undefined : 'El enlace tiene que empezar por https:// y no llevar espacios.';
@@ -490,21 +557,30 @@ export class EditorCurso {
     const e = this.errMaterial();
     if (e.titulo) return this.matTitulo()?.nativeElement.focus();
     if (e.url) return this.matUrl()?.nativeElement.focus();
+    if (e.archivo) return this.matArchivo()?.nativeElement.focus();
     this.ocupado.set(true);
     const m = this.material();
+    const archivo = this.modoMaterial() === 'archivo' ? this.archivoElegido() : null;
     try {
-      this.curso.set(await this.api.anadirMaterial(k.id, { titulo: m.titulo.trim(), url: m.url.trim() }));
+      this.curso.set(archivo
+        ? await this.api.anadirArchivo(k.id, m.titulo.trim(), archivo)
+        : await this.api.anadirMaterial(k.id, { titulo: m.titulo.trim(), url: m.url.trim() }));
       this.material.set({ titulo: '', url: '' });
+      this.archivoElegido.set(null);
+      const input = this.matArchivo()?.nativeElement;
+      if (input) input.value = '';
       this.materialEnviado.set(false);
-      this.anuncio.set(`Material «${m.titulo.trim()}» añadido.`);
+      this.anuncio.set(archivo ? `Archivo «${m.titulo.trim()}» subido.` : `Material «${m.titulo.trim()}» añadido.`);
       // listo para añadir otro
       afterNextRender(() => this.matTitulo()?.nativeElement.focus(), { injector: this.injector });
     } catch (err) {
       const p = leerProblema(err);
-      const campos = p.campos as { titulo?: string; url?: string };
+      const campos = { ...(p.campos as { titulo?: string; url?: string; archivo?: string }) };
+      if (p.estado === 413 && !campos.archivo) campos.archivo = p.mensaje;
       this.materialServidor.set(campos);
       if (campos.titulo) this.matTitulo()?.nativeElement.focus();
       else if (campos.url) this.matUrl()?.nativeElement.focus();
+      else if (campos.archivo) this.matArchivo()?.nativeElement.focus();
       else this.problemaMaterial.set(p.mensaje);
     } finally {
       this.ocupado.set(false);

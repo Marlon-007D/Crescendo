@@ -1,0 +1,39 @@
+# Cabeceras del hosting estático (Cloudflare Pages y Netlify). __DACAPO_API__ lo sustituye
+# scripts/compilar-produccion.mjs por el origen de la API (DACAPO_API_URL). Ver docs/despliegue.md.
+#
+# Content-Security-Policy: solo el propio origen, la API (connect-src) y los videos sin cookies de
+# youtube-nocookie.com (frame-src). style-src admite 'unsafe-inline' porque Angular inserta los estilos de
+# cada componente en etiquetas <style> en tiempo de ejecución (sin servidor no hay nonce); los scripts, en
+# cambio, solo del propio origen y nada en línea.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' __DACAPO_API__; frame-src https://www.youtube-nocookie.com; media-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# index.html: siempre se vuelve a comprobar, para que un despliegue nuevo se vea enseguida
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+
+# Archivos con huella en el nombre (cambian de nombre en cada versión): caché de un año
+/main-*
+  Cache-Control: public, max-age=31536000, immutable
+/chunk-*
+  Cache-Control: public, max-age=31536000, immutable
+/polyfills-*
+  Cache-Control: public, max-age=31536000, immutable
+/styles-*
+  Cache-Control: public, max-age=31536000, immutable
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fotos y datos sin huella: una semana y un día, y se revalidan
+/fotos/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/datos/*
+  Cache-Control: public, max-age=86400

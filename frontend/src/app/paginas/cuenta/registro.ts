@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Sesion, destinoSeguro } from '../../sesion/sesion';
+import { VentajasCuenta, type Ventaja } from './ventajas-cuenta';
 import { BotonGoogle } from './boton-google';
 import {
   MAX_BYTES, MIN_CARACTERES, bytes, caracteres, errorClaveNueva, errorCorreo, leerProblema, mensajeEspera, valor,
@@ -15,14 +16,18 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
 @Component({
   selector: 'app-registro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BotonGoogle],
+  imports: [RouterLink, BotonGoogle, VentajasCuenta],
   styleUrl: './cuenta.css',
   template: `
-    <section class="pagina">
+    <section class="pagina pagina-cuenta">
       <div class="cuenta">
         <div class="cabeza">
-          <p class="etiqueta">Cuenta</p>
+          <div class="linea">
+            <p class="etiqueta">Cuenta</p>
+            <span class="insignia-prueba">[texto provisional]</span>
+          </div>
           <h1 class="titulo-gigante">Crea tu cuenta</h1>
+          <p class="promesa">Elige tu instrumento y empieza hoy con la primera clase.</p>
         </div>
 
         <form class="formulario superficie" novalidate (submit)="enviar($event)" aria-labelledby="titulo-form">
@@ -88,11 +93,19 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
           </button>
           <p class="cambio">¿Ya tienes cuenta? <a routerLink="/ingresar" [queryParams]="volverParam()">Ingresa</a></p>
         </form>
+
+        <app-ventajas-cuenta [ventajas]="ventajas" etiqueta="Lo que tienes al crear tu cuenta" />
       </div>
     </section>
   `,
 })
 export class Registro {
+  protected readonly ventajas: readonly Ventaja[] = [
+    { icono: 'gratis', texto: 'Empieza gratis' },
+    { icono: 'ritmo', texto: 'Aprende a tu ritmo' },
+    { icono: 'volver', texto: 'Vuelve a la clase cuando quieras' },
+  ];
+
   readonly volver = input<string>();
 
   private readonly sesion = inject(Sesion);

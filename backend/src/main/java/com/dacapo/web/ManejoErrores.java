@@ -3,12 +3,14 @@ package com.dacapo.web;
 import com.dacapo.archivos.ArchivosPropiedades;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -57,10 +59,13 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
                 .body(p);
     }
 
-    /** Cualquier fallo no previsto: 500 sin detalles internos (quedan en el registro). */
+    /**
+     * Cualquier fallo no previsto: 500 sin detalles internos. En el registro queda la traza; si viene de la
+     * base, sin su mensaje, que puede llevar datos de la fila (p. ej. «Key (correo)=(…) already exists»).
+     */
     @ExceptionHandler(Exception.class)
     ProblemDetail inesperado(Exception e, HttpServletRequest request) {
-        log.error("Error no previsto", e);
+        log.error("Error no previsto en {} {}", request.getMethod(), request.getRequestURI(), paraElRegistro(e));
         return conRuta(problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ha fallado algo en el servidor."),
                 request);
     }
@@ -139,6 +144,22 @@ class ManejoErrores extends ResponseEntityExceptionHandler {
             WebRequest request, Exception e) {
         cuerpo.setInstance(URI.create(ruta(request)));
         return handleExceptionInternal(e, cuerpo, headers, status, request);
+    }
+
+    /** La excepción tal cual, salvo las de la base: su clase y su traza, sin mensajes. */
+    static Throwable paraElRegistro(Throwable e) {
+        boolean deLaBase = false;
+        for (Throwable t = e; t != null && !deLaBase; t = t.getCause()) {
+            deLaBase = t instanceof DataAccessException || t instanceof SQLException;
+        }
+        return deLaBase ? sinMensajes(e) : e;
+    }
+
+    private static Throwable sinMensajes(Throwable e) {
+        var copia = new RuntimeException(e.getClass().getName() + " (mensaje de la base omitido)",
+                e.getCause() == null ? null : sinMensajes(e.getCause()));
+        copia.setStackTrace(e.getStackTrace());
+        return copia;
     }
 
     private static ProblemDetail conRuta(ProblemDetail p, HttpServletRequest request) {

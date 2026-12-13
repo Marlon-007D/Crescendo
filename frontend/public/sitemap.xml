@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Páginas públicas. __DACAPO_SITIO__ lo sustituye scripts/compilar-produccion.mjs (DACAPO_SITIO_URL). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>__DACAPO_SITIO__/</loc></url>
+  <url><loc>__DACAPO_SITIO__/instrumentos</loc></url>
+  <url><loc>__DACAPO_SITIO__/instrumentos/guitarra</loc></url>
+  <url><loc>__DACAPO_SITIO__/instrumentos/piano</loc></url>
+  <url><loc>__DACAPO_SITIO__/instrumentos/violin</loc></url>
+  <url><loc>__DACAPO_SITIO__/planes</loc></url>
+  <url><loc>__DACAPO_SITIO__/profesores</loc></url>
+  <url><loc>__DACAPO_SITIO__/recursos</loc></url>
+  <url><loc>__DACAPO_SITIO__/ayuda</loc></url>
+</urlset>

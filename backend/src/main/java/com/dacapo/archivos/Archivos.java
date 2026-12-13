@@ -14,16 +14,16 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Archivos de material en disco. El tipo se decide por los primeros bytes, no por la extensión ni por lo
- * que diga el navegador; se guarda con un nombre aleatorio (UUID y extensión del tipo real), así que el
- * nombre que puso el profesor nunca forma parte de una ruta.
+ * Archivos de material. El tipo se decide por los primeros bytes, no por la extensión ni por lo que diga el
+ * navegador; se guarda con un nombre aleatorio (UUID y extensión del tipo real), así que el nombre que puso
+ * el profesor nunca forma parte de una ruta. Dónde quedan los bytes lo decide el {@link Almacen} (disco o S3);
+ * esta clase valida antes de entregárselos.
  */
 @Component
 public class Archivos {
@@ -45,20 +45,15 @@ public class Archivos {
         }
     }
 
-    /** Un archivo ya guardado: nombre en disco, tipo, tamaño y nombre original limpio. */
+    /** Un archivo ya guardado: nombre en el almacén, tipo, tamaño y nombre original limpio. */
     public record Guardado(String ruta, Tipo tipo, long tamano, String nombre) {}
 
-    private final Path directorio;
+    private final Almacen almacen;
     private final long maximo;
 
-    public Archivos(ArchivosPropiedades p) {
-        this.directorio = p.directorio().toAbsolutePath().normalize();
+    public Archivos(ArchivosPropiedades p, Almacen almacen) {
+        this.almacen = almacen;
         this.maximo = p.maximo().toBytes();
-        try {
-            Files.createDirectories(directorio);
-        } catch (IOException e) {
-            throw new UncheckedIOException("No se puede crear la carpeta de archivos " + directorio, e);
-        }
     }
 
     public long maximo() {
@@ -79,14 +74,14 @@ public class Archivos {
                         .orElseThrow(() -> invalido("Solo se admiten archivos PDF, PNG, JPG o MP3."));
             }
             String ruta = UUID.randomUUID() + "." + tipo.extension;
-            temporal = Files.createTempFile(directorio, "subida-", ".tmp");
+            // copia propia en un temporal: el tamaño que cuenta es el de los bytes que llegaron de verdad
+            temporal = Files.createTempFile("dacapo-subida-", ".tmp");
             try (InputStream in = archivo.getInputStream()) {
                 Files.copy(in, temporal, StandardCopyOption.REPLACE_EXISTING);
             }
             long tamano = Files.size(temporal);
             if (tamano == 0 || tamano > maximo) throw invalido("El archivo no tiene un tamaño válido.");
-            Files.move(temporal, resolver(ruta), StandardCopyOption.ATOMIC_MOVE);
-            temporal = null;
+            almacen.guardar(comprobar(ruta), temporal, tamano, tipo.mime);
             return new Guardado(ruta, tipo, tamano, nombreLimpio(archivo.getOriginalFilename(), tipo));
         } catch (IOException e) {
             throw new UncheckedIOException("No se pudo guardar el archivo", e);
@@ -95,24 +90,31 @@ public class Archivos {
         }
     }
 
-    /** El archivo para servirlo; vacío si falta en disco. */
+    /** El archivo para servirlo; vacío si falta en el almacén. Los permisos se comprueban antes de llamar. */
     public Optional<Resource> leer(String ruta) {
-        Path p = resolver(ruta);
-        return Files.isRegularFile(p) ? Optional.of(new FileSystemResource(p)) : Optional.empty();
-    }
-
-    /** Borra del disco; si falla, queda en el registro y no rompe la operación que ya se hizo en la base. */
-    public void borrar(Collection<String> rutas) {
-        for (String r : rutas) {
-            if (r != null && RUTA.matcher(r).matches()) borrarSilencioso(resolver(r));
+        try {
+            return almacen.leer(comprobar(ruta));
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo leer el archivo", e);
         }
     }
 
-    private Path resolver(String ruta) {
-        if (!RUTA.matcher(ruta).matches()) throw new IllegalArgumentException("Ruta de archivo no válida");
-        Path p = directorio.resolve(ruta).normalize();
-        if (!p.getParent().equals(directorio)) throw new IllegalArgumentException("Ruta de archivo no válida");
-        return p;
+    /** Borra del almacén; si falla, queda en el registro y no rompe la operación que ya se hizo en la base. */
+    public void borrar(Collection<String> rutas) {
+        for (String r : rutas) {
+            if (r == null || !RUTA.matcher(r).matches()) continue;
+            try {
+                almacen.borrar(r);
+            } catch (IOException | RuntimeException e) {
+                log.warn("No se pudo borrar el archivo {}: {}", r, e.toString());
+            }
+        }
+    }
+
+    /** Solo nombres generados aquí (UUID.extensión): nada de carpetas ni caracteres raros. */
+    private static String comprobar(String ruta) {
+        if (ruta == null || !RUTA.matcher(ruta).matches()) throw new IllegalArgumentException("Ruta de archivo no válida");
+        return ruta;
     }
 
     /** Por la firma de los primeros bytes. */
@@ -150,7 +152,7 @@ public class Archivos {
         try {
             Files.deleteIfExists(p);
         } catch (IOException e) {
-            log.warn("No se pudo borrar el archivo {}", p.getFileName(), e);
+            log.warn("No se pudo borrar el temporal {}", p.getFileName(), e);
         }
     }
 

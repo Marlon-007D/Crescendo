@@ -1,0 +1,4 @@
+# Con el perfil prod, no arrancar si falta una variable obligatoria (ComprobacionProduccion), con un aviso
+# claro y sin valores (FallaConfiguracion).
+org.springframework.context.ApplicationListener=com.dacapo.ComprobacionProduccion
+org.springframework.boot.diagnostics.FailureAnalyzer=com.dacapo.FallaConfiguracion

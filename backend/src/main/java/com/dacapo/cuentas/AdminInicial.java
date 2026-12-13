@@ -33,7 +33,7 @@ class AdminInicial implements ApplicationRunner {
         boolean hayDatos = !vacio(admin.correo()) && !vacio(admin.clave());
         if (usuarios.hayAdmin()) {
             if (!vacio(admin.clave())) {
-                log.warn("Ya hay un ADMIN: DACAPO_ADMIN_CLAVE no se usa. Bórrala de backend/.env.");
+                log.warn("Ya hay un ADMIN: DACAPO_ADMIN_CLAVE no se usa: quítala de las variables del servicio o de backend/.env.");
             }
             return;
         }
@@ -50,7 +50,7 @@ class AdminInicial implements ApplicationRunner {
                     "DACAPO_ADMIN_CORREO ya pertenece a una cuenta que no es ADMIN: usa otro correo.");
         }
         cuentas.crear(correo, admin.clave(), "Administración", Rol.ADMIN);
-        log.info("Creado el primer ADMIN. Borra DACAPO_ADMIN_CLAVE de backend/.env.");
+        log.info("Creado el primer ADMIN. Quita DACAPO_ADMIN_CLAVE (de las variables del servicio o de backend/.env).");
     }
 
     private static boolean vacio(String s) {

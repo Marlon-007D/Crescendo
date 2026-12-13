@@ -9,4 +9,5 @@ para cada rol (estudiante, profesor y administración).
 - `frontend/`: Angular 21 (ver [frontend/README.md](frontend/README.md)).
 - `backend/`: Spring Boot 4.2, Java 24, PostgreSQL y Flyway (ver [backend/README.md](backend/README.md)).
 - `docs/`: plan, registro de avances y guías. El análisis de calidad con SonarQube Cloud está explicado en
-  [docs/sonarqube.md](docs/sonarqube.md).
+  [docs/sonarqube.md](docs/sonarqube.md), y cómo publicar la aplicación (variables, dominios, orden,
+  comprobaciones y vuelta atrás) en [docs/despliegue.md](docs/despliegue.md).

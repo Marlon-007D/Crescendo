@@ -1,15 +1,20 @@
-/* Pantallas de cuenta (/ingresar y /registro): título a la izquierda y formulario a la derecha;
-   una sola columna por debajo de 1024 px. */
+/* Pantallas de cuenta (/ingresar y /registro).
+   Escritorio (≥ 1024 px): a la izquierda título, frase, ventajas y la foto del instrumento, que llena lo que
+   queda de la columna y se corta en el borde inferior de la página (sin hueco hasta el pie); a la derecha,
+   la tarjeta del formulario. Por debajo de 1024 px, una columna: título, tarjeta y ventajas (sin foto).
+   Las ventajas y la foto vienen de ventajas-cuenta.ts, que coloca sus piezas en estas áreas. */
 :host {
   display: block;
 }
 .cuenta {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
-  gap: 64px;
+  grid-template-columns: minmax(0, 600px);
+  grid-template-areas: 'cabeza' 'form' 'ventajas' 'escena';
+  gap: 36px;
   align-items: start;
 }
 .cabeza {
+  grid-area: cabeza;
   display: grid;
   gap: 20px;
 }
@@ -17,7 +22,34 @@
   font-size: clamp(44px, 8.4vw, 120px);
   line-height: 0.9;
 }
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.promesa {
+  max-width: 32ch;
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.4;
+}
+@media (min-width: 1024px) {
+  .pagina-cuenta {
+    padding-bottom: 0;
+  }
+  .cuenta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'cabeza form' 'ventajas form' 'escena form';
+    gap: 40px 64px;
+  }
+  .formulario {
+    margin-bottom: 96px;
+  }
+}
 .formulario {
+  grid-area: form;
   display: grid;
   gap: 24px;
   padding: 40px;
@@ -185,12 +217,6 @@ button.boton-principal[aria-disabled='true'] {
   text-underline-offset: 4px;
 }
 
-@media (max-width: 1023px) {
-  .cuenta {
-    grid-template-columns: minmax(0, 600px);
-    gap: 36px;
-  }
-}
 @media (max-width: 767px) {
   .formulario {
     gap: 20px;
@@ -198,5 +224,8 @@ button.boton-principal[aria-disabled='true'] {
   }
   .cuenta {
     gap: 28px;
+  }
+  .promesa {
+    font-size: 19px;
   }
 }

@@ -37,6 +37,8 @@ export interface Problema {
   campos: Record<string, string>;
   /** Segundos de espera (Retry-After, en 429). */
   espera?: number;
+  /** Explicación del servidor en un 429, si la manda (p. ej. el límite de subidas). */
+  detalle?: string;
 }
 
 export function leerProblema(e: unknown): Problema {
@@ -55,7 +57,7 @@ export function leerProblema(e: unknown): Problema {
   const detalle = typeof cuerpo.detail === 'string' ? cuerpo.detail : '';
   if (e.status === 429) {
     const espera = Math.max(1, Number.parseInt(e.headers.get('Retry-After') ?? '', 10) || 60);
-    return { estado: 429, mensaje: mensajeEspera(espera), campos, espera };
+    return { estado: 429, mensaje: mensajeEspera(espera), campos, espera, detalle: detalle || undefined };
   }
   if (e.status >= 500) {
     return { estado: e.status, mensaje: 'Algo ha fallado en el servidor. Vuelve a intentarlo en un momento.', campos };

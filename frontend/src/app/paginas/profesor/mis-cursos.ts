@@ -52,7 +52,7 @@ import { CursoFila, DatosCurso, NOMBRES_ACCESO, NOMBRES_ESTADO, ProfesorApi } fr
           @if (!creando()) {
             <div class="vacio superficie">
               <h2 class="subtitulo">Todavía no tienes cursos</h2>
-              <p>Crea el primero: título, instrumento y nivel. Luego le añades las clases con su video de YouTube.</p>
+              <p>Crea el primero: título, instrumento y nivel. Luego lo organizas en unidades y clases con tu material (el video de YouTube es opcional).</p>
             </div>
           }
         } @else {

@@ -596,7 +596,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
         text-decoration: underline;
         text-underline-offset: 4px;
       }
-      .temario a:hover:not(.actual) {
+      .temario ol a:hover:not(.actual) {
         background: color-mix(in srgb, currentColor 8%, transparent);
       }
     }
@@ -636,7 +636,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       padding: 0;
       list-style: none;
     }
-    .temario a {
+    .temario ol a {
       display: grid;
       grid-template-columns: 36px 1fr auto;
       align-items: center;
@@ -693,7 +693,7 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
         position: static;
         padding: 24px;
       }
-      .temario a {
+      .temario ol a {
         min-height: 48px;
       }
     }

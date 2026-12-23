@@ -21,7 +21,7 @@ const ORDEN: readonly Campo[] = ['url', 'horario', 'zona'];
       </p>
       <div class="campo" [class.invalido]="err().url">
         <label for="reunion-url">Enlace de la reunión</label>
-        <p class="ayuda" id="reunion-url-ayuda">De Google Meet (meet.google.com/…) o de Zoom (zoom.us/j/…). Solo lo verá quien tenga acceso al curso.</p>
+        <p class="ayuda" id="reunion-url-ayuda">De Google Meet (meet.google.com/…) o de Zoom (zoom.us/j/…). Solo lo verán quienes tengan una suscripción vigente.</p>
         <input id="reunion-url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
                maxlength="500" placeholder="https://meet.google.com/abc-defg-hij" [value]="v().url"
                (input)="cambiar('url', valor($event))" (blur)="tocar('url')"

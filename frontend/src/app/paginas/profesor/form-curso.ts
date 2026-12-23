@@ -92,8 +92,8 @@ const ORDEN: readonly Campo[] = ['instrumento', 'nivel', 'titulo', 'descripcion'
           <span>Solo suscriptores</span>
         </label>
         <p class="nota" [id]="id('acceso-nota')">
-          Todavía no hay suscripciones: hoy esta opción no cambia nada. Cualquier cuenta con sesión ve todas las
-          clases y, sin sesión, solo la primera de cada curso.
+          La primera clase se ve siempre, sin cuenta. Las demás: con «Gratis» basta con una cuenta; con «Solo
+          suscriptores» hace falta una suscripción vigente. Cada clase puede tener su propio acceso.
         </p>
       </fieldset>
 

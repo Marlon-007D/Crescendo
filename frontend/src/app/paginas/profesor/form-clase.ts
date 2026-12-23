@@ -105,7 +105,7 @@ interface Valores {
           </select>
         </div>
       </div>
-      <p class="nota" [id]="id('acceso-nota')">El acceso aún no tiene efecto: hasta que haya suscripciones, toda cuenta con sesión ve todas las clases.</p>
+      <p class="nota" [id]="id('acceso-nota')">Gratis: basta con una cuenta. Solo suscriptores: hace falta una suscripción vigente. La primera clase del plan se ve siempre, sin cuenta.</p>
 
       <div class="botones">
         <button type="submit" class="boton-principal" [attr.aria-disabled]="enviando()">

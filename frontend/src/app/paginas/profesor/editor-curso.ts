@@ -78,7 +78,7 @@ function tituloDeArchivo(f: File, n: number): string {
             </p>
             <p class="texto-estado">
               @if (c.estado === 'PUBLICADO') {
-                Se ve en el catálogo: la primera clase sin cuenta y las demás con sesión.
+                Se ve en el catálogo: la primera clase sin cuenta y las demás según su acceso.
               } @else if (c.clases.length === 0) {
                 Borrador: nadie más lo ve. Añade al menos una clase para poder publicarlo.
               } @else {
@@ -895,7 +895,7 @@ export class EditorCurso implements OnInit {
     if (!c) return;
     const habia = !!c.reunion;
     this.curso.set(await this.api.cambiarReunion(c.id, r));
-    this.anunciar(habia ? 'Reunión semanal guardada.' : 'Reunión semanal añadida. La verán quienes tengan acceso al curso.');
+    this.anunciar(habia ? 'Reunión semanal guardada.' : 'Reunión semanal añadida. La verán quienes tengan una suscripción vigente.');
   };
 
   protected pedirQuitarReunion(c: CursoEdicion, ev: Event): void {
@@ -932,7 +932,7 @@ export class EditorCurso implements OnInit {
     this.confirmar().abrir(
       {
         titulo: `Publicar «${c.titulo}»`,
-        texto: `Aparecerá en el catálogo de ${c.instrumento.nombre}. Cualquiera podrá ver la primera clase; las demás, con una cuenta.`,
+        texto: `Aparecerá en el catálogo de ${c.instrumento.nombre}. Cualquiera podrá ver la primera clase; las demás, según su acceso (gratis con una cuenta o solo suscriptores).`,
         boton: 'Publicar el curso',
         accion: async () => {
           this.curso.set(await this.api.cambiarEstado(c.id, 'PUBLICADO'));

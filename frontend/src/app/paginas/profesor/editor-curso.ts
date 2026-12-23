@@ -360,7 +360,7 @@ function tituloDeArchivo(f: File, n: number): string {
 
         <!-- Reunión semanal -->
         <section class="bloque superficie tarjeta-reunion" aria-labelledby="titulo-reunion">
-          <app-form-reunion [actual]="c.reunion" [accion]="guardarReunion" (quitar)="pedirQuitarReunion(c, $event)">
+          <app-form-reunion [actual]="reunion()" [accion]="guardarReunion" (quitar)="pedirQuitarReunion(c, $event)">
             <div class="bloque-cabeza">
               <h2 id="titulo-reunion" class="subtitulo">Reunión semanal de seguimiento</h2>
               <p class="texto-suave">Opcional. Una videollamada fija cada semana con quienes siguen el curso.</p>
@@ -445,6 +445,11 @@ export class EditorCurso implements OnInit {
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
+
+  /** La reunión guardada; igual que los datos del curso, solo cambia si cambia ella (si no, se perdería lo que se está escribiendo). */
+  protected readonly reunion = computed<Reunion | null>(() => this.curso()?.reunion ?? null, {
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
 
   protected readonly errMaterial = computed(() => {
     const m = this.material();

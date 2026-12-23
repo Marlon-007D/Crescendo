@@ -43,7 +43,7 @@ class SuscripcionesMigracionTest {
             db.sql("UPDATE " + S + "curso SET acceso = 'SUSCRIPTORES' WHERE id = 'piano-dos-manos'").update();
             List<Long> antes = totales(db);
 
-            Flyway.configure().dataSource(fuente).schemas(ESQUEMA).load().migrate();
+            Flyway.configure().dataSource(fuente).schemas(ESQUEMA).target("10").load().migrate();
 
             assertThat(version(db)).isEqualTo("10");
             assertThat(totales(db)).as("cuentas, cursos, unidades, clases, materiales y progreso intactos").isEqualTo(antes);
@@ -80,7 +80,7 @@ class SuscripcionesMigracionTest {
             assertThat(totales(db)).isEqualTo(antes);
 
             // y se puede volver a aplicar
-            Flyway.configure().dataSource(fuente).schemas(ESQUEMA).load().migrate();
+            Flyway.configure().dataSource(fuente).schemas(ESQUEMA).target("10").load().migrate();
             assertThat(version(db)).isEqualTo("10");
             assertThat(db.sql("SELECT count(*) FROM " + S + "plan").query(Long.class).single()).isEqualTo(3);
         } finally {

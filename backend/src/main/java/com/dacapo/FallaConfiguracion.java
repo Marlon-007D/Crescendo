@@ -12,6 +12,6 @@ public class FallaConfiguracion extends AbstractFailureAnalyzer<ConfiguracionInc
         var sb = new StringBuilder("El perfil prod no puede arrancar:");
         e.problemas().forEach(p -> sb.append("\n  - ").append(p));
         return new FailureAnalysis(sb.toString(),
-                "Define esas variables de entorno en el servicio (docs/despliegue.md) y vuelve a arrancar.", null);
+                "Corrige esas variables de entorno en el servicio (docs/despliegue.md) y vuelve a arrancar.", null);
     }
 }

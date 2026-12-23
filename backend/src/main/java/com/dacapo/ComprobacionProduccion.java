@@ -12,7 +12,7 @@ import org.springframework.core.env.Environment;
 
 /**
  * Con el perfil prod, antes de crear nada, comprueba que estén todas las variables obligatorias. Si falta
- * alguna (o no vale), no arranca y dice cuál y para qué sirve, nunca su valor (ver FallaConfiguracion).
+ * alguna (o no vale, o se piden datos de demostración), no arranca y dice cuál y para qué sirve, nunca su valor (ver FallaConfiguracion).
  * Registrado en META-INF/spring.factories, así vale igual con java -jar que en las pruebas.
  */
 public class ComprobacionProduccion implements ApplicationListener<ApplicationEnvironmentPreparedEvent>, Ordered {
@@ -49,6 +49,7 @@ public class ComprobacionProduccion implements ApplicationListener<ApplicationEn
     static List<String> problemas(Environment env) {
         var p = new ArrayList<String>();
         faltan(env, SIEMPRE, p);
+        sinDemostracion(env, p);
         String almacen = valor(env, "DACAPO_ALMACEN").toLowerCase(Locale.ROOT);
         switch (almacen) {
             case "local" -> faltan(env, LOCAL, p);
@@ -92,6 +93,18 @@ public class ComprobacionProduccion implements ApplicationListener<ApplicationEn
         for (Obligatoria o : lista) {
             if (valor(env, o.nombre()).isEmpty()) p.add("Falta " + o.nombre() + " (" + o.para() + ").");
         }
+    }
+
+    /** Los datos de demostración (com.dacapo.demo) son solo de desarrollo: con cualquier valor que no sea false, no arranca. */
+    private static void sinDemostracion(Environment env, List<String> p) {
+        for (String[] v : new String[][] {{"DACAPO_DEMO", "dacapo.demo"}, {"DACAPO_DEMO_BORRAR", "dacapo.demo-borrar"}}) {
+            if (desactivada(valor(env, v[0])) && desactivada(valor(env, v[1]))) continue;
+            p.add("Quita " + v[0] + ": los datos de demostración son solo de desarrollo y no pueden usarse en producción.");
+        }
+    }
+
+    private static boolean desactivada(String valor) {
+        return valor.isEmpty() || valor.equalsIgnoreCase("false");
     }
 
     private static String valor(Environment env, String nombre) {

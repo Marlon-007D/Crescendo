@@ -112,8 +112,9 @@ class Usuarios {
         return new Filtro(condiciones.isEmpty() ? "" : " WHERE " + String.join(" AND ", condiciones), params);
     }
 
+    /** El de demostración no cuenta: si no, impediría crear el primero de verdad (AdminInicial). */
     boolean hayAdmin() {
-        return db.sql("SELECT EXISTS (SELECT 1 FROM usuario WHERE rol = 'ADMIN')").query(Boolean.class).single();
+        return db.sql("SELECT EXISTS (SELECT 1 FROM usuario WHERE rol = 'ADMIN' AND NOT demo)").query(Boolean.class).single();
     }
 
     /** Lanza DuplicateKeyException si el correo ya existe. */

@@ -1,5 +1,10 @@
 # Desarrollo (perfil por defecto): base local, frontend en http://localhost:4200.
 dacapo:
+  # Datos de demostración (com.dacapo.demo; ver README). Solo se leen aquí: con el perfil prod no existen y, si
+  # se piden, la aplicación no arranca.
+  demo: ${DACAPO_DEMO:false}                 # true: crearlos al arrancar
+  demo-borrar: ${DACAPO_DEMO_BORRAR:false}   # true: borrarlos y terminar
+  demo-directorio: ${DACAPO_DEMO_DIR:${user.home}/.dacapo-demo}   # archivo de contraseñas, fuera de git y OneDrive
   seguridad:
     cookie:
       same-site: Strict   # localhost:4200 y localhost:8080 son el mismo sitio: Strict funciona

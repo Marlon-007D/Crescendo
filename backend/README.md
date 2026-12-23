@@ -17,6 +17,35 @@ En producción hay que arrancar con `SPRING_PROFILES_ACTIVE=prod`. En ese perfil
 `DACAPO_CORS_ORIGENES` solo hace falta si la web y la API están en orígenes distintos del mismo dominio (por ejemplo
 `dacapo.app` y `api.dacapo.app`).
 
+## Datos de demostración (solo desarrollo)
+
+Para enseñar la app: cuatro cuentas (`demo-profesor`, `demo-estudiante`, `demo-estudiante-sin-plan` y `demo-admin`,
+todas `@dacapo.test`) y el curso "Piano desde cero", con una suscripción manual y 3 clases vistas para
+`demo-estudiante`. El código está en `com.dacapo.demo`. Los planes ya los crea V10, con el precio sin definir.
+
+Crearlos (PowerShell, desde `backend`). Repetirlo no duplica nada:
+
+```powershell
+$env:DACAPO_DEMO="true"; mvn spring-boot:run
+```
+
+Borrarlos. Quita solo lo marcado como `demo` y lo que cuelga de ello, y termina solo:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.arguments=--dacapo.demo-borrar=true --server.port=0"
+```
+
+Después, abre otra terminal o ejecuta `Remove-Item Env:DACAPO_DEMO`: si la variable sigue puesta, el siguiente
+arranque los vuelve a crear.
+
+- **Contraseñas:** aleatorias, solo en `.dacapo-demo/credenciales-demo.txt` de tu carpeta de usuario (otra carpeta:
+  `DACAPO_DEMO_DIR`; no admite repositorios ni OneDrive). Si borras el archivo, el siguiente arranque con
+  `DACAPO_DEMO=true` pone contraseñas nuevas a esas cuatro cuentas.
+- **Nunca en producción:** solo existen con el perfil `dev` y una base de este mismo equipo. Con el perfil `prod`,
+  `DACAPO_DEMO` o `DACAPO_DEMO_BORRAR` impiden arrancar.
+- **Lo que hagas a mano** con esas cuentas (otros cursos, por ejemplo) no lleva la marca: al borrar, esos cursos se
+  quedan sin profesor y el registro lo avisa.
+
 ## Endpoints
 
 | Método y ruta | Acceso | Qué hace |

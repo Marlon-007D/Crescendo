@@ -53,16 +53,6 @@ class CursosApiTest {
         assertThat(get("/api/profesor/cursos", admin())).hasStatusOk();
     }
 
-    @Test
-    void elResumenYLosCursosDelAdminSonSoloParaAdmins() throws Exception {
-        for (String uri : List.of("/api/admin/resumen", "/api/admin/cursos")) {
-            assertThat(get(uri, null)).as(uri).hasStatus(HttpStatus.UNAUTHORIZED);
-            assertThat(get(uri, estudiante())).as(uri).hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get(uri, cuenta("PROFESOR").token)).as(uri).hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get(uri, admin())).as(uri).hasStatusOk();
-        }
-    }
-
     /** El rol se mira en la base: un profesor desactivado o degradado pierde el área aunque su token diga PROFESOR. */
     @Test
     void unProfesorDegradadoODesactivadoPierdeElArea() throws Exception {
@@ -167,12 +157,16 @@ class CursosApiTest {
             assertThat(p.get("curso").get("id").asString()).isEqualTo(id);
             assertThat(cuerpo(r)).doesNotContain("aqz-KE-bpKQ");
         }
-        // con cualquier sesión, todas (todavía no hay suscripciones)
+        // con cualquier sesión, todas: el curso es "gratis"
         String t = estudiante();
         for (String k : List.of(k1, k2, k3)) assertThat(get("/api/clases/" + k, t)).as(k).hasStatusOk();
-        // aunque el curso sea "solo suscriptores"
+        // "solo suscriptores": sin suscripción vigente, 403 (salvo la primera); con ella, todas (SuscripcionesApiTest
+        // prueba el resto de casos)
         assertThat(patch("/api/profesor/cursos/" + id, curso("Curso con tres clases", "guitarra", "SUSCRIPTORES"), a.token))
                 .hasStatusOk();
+        assertThat(get("/api/clases/" + k1, t)).hasStatusOk();
+        assertThat(get("/api/clases/" + k3, t)).hasStatus(HttpStatus.FORBIDDEN);
+        suscribir(t, "guitarra");
         assertThat(get("/api/clases/" + k3, t)).hasStatusOk();
         assertThat(get("/api/clases/" + k3, null)).hasStatus(HttpStatus.UNAUTHORIZED);
         // el catálogo y el temario nunca llevan el video de las demás
@@ -275,10 +269,13 @@ class CursosApiTest {
                 "https://youtube.com.evil.test/watch?v=aqz-KE-bpKQ", "https://evilyoutube.com/watch?v=aqz-KE-bpKQ",
                 "javascript:alert(1)", "https://www.youtube.com/watch?v=corto", "https://www.youtube.com/watch?v=aqz-KE-bpKQX",
                 "https://www.youtube.com/watch", "https://usuario@www.youtube.com/watch?v=aqz-KE-bpKQ",
-                "https://www.youtube.com:8443/watch?v=aqz-KE-bpKQ", "aqz-KE-bpKQ", "")) {
+                "https://www.youtube.com:8443/watch?v=aqz-KE-bpKQ", "aqz-KE-bpKQ")) {
             JsonNode e = errores(post("/api/profesor/cursos/" + id + "/clases", clase("Mala", malo), a.token));
             assertThat(e.has("videoUrl")).as(malo).isTrue();
         }
+        // desde V9 el video es opcional: vacío vale (la clase queda sin video)
+        JsonNode sinVideo = json(post("/api/profesor/cursos/" + id + "/clases", clase("Sin video", ""), a.token), HttpStatus.CREATED);
+        assertThat(sinVideo.get("clases").get(sinVideo.get("clases").size() - 1).get("videoId").isNull()).isTrue();
     }
 
     @Test
@@ -388,47 +385,18 @@ class CursosApiTest {
         assertThat(put("/api/progreso/no-existe", t)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    // --- resumen del admin --------------------------------------------------------------------------
+    // --- el admin y los cursos de otros ------------------------------------------------------------
 
+    /** El panel de administración ya no lista cursos (GET /api/admin/cursos), pero el permiso de despublicar sigue. */
     @Test
-    void elResumenDelAdminCuentaSinDatosPersonales() throws Exception {
-        String admin = admin();
-        JsonNode antes = json(get("/api/admin/resumen", admin), HttpStatus.OK);
-
+    void unAdminPuedeDespublicarCualquierCurso() throws Exception {
         Cuenta a = cuenta("PROFESOR");
-        String id = crearCurso(a.token, "Curso del resumen");
-        String k = crearClase(a.token, id, "Clase del resumen");
-        crearCurso(a.token, "Otro borrador del resumen");
+        String id = crearCurso(a.token, "Curso que despublica el admin");
+        crearClase(a.token, id, "Clase del curso");
         publicar(a.token, id);
-        String t = estudiante();
-        json(put("/api/progreso/" + k, t), HttpStatus.OK);
+        assertThat(cuerpo(get("/api/catalogo", null))).contains(id);
 
-        MvcTestResult r = get("/api/admin/resumen", admin);
-        JsonNode d = json(r, HttpStatus.OK);
-        assertThat(d.get("usuarios").get("profesores").asLong()).isEqualTo(antes.get("usuarios").get("profesores").asLong() + 1);
-        assertThat(d.get("usuarios").get("estudiantes").asLong()).isEqualTo(antes.get("usuarios").get("estudiantes").asLong() + 1);
-        assertThat(d.get("cursosPublicados").asLong()).isEqualTo(antes.get("cursosPublicados").asLong() + 1);
-        assertThat(d.get("cursosBorrador").asLong()).isEqualTo(antes.get("cursosBorrador").asLong() + 1);
-        assertThat(d.get("clasesVistas7Dias").asLong()).isEqualTo(antes.get("clasesVistas7Dias").asLong() + 1);
-        assertThat(d.get("clasesVistas30Dias").asLong()).isEqualTo(antes.get("clasesVistas30Dias").asLong() + 1);
-        JsonNode semanas = d.get("registrosPorSemana");
-        assertThat(semanas.size()).isEqualTo(8);
-        assertThat(semanas.get(7).get("registros").asLong())
-                .isEqualTo(antes.get("registrosPorSemana").get(7).get("registros").asLong() + 2);
-        assertThat(cuerpo(r)).doesNotContain("@").doesNotContain("Persona de prueba");
-
-        // la lista de cursos: todos, con el nombre del profesor (sin correo) y el estado
-        MvcTestResult lista = get("/api/admin/cursos", admin);
-        JsonNode fila = null;
-        for (JsonNode f : json(lista, HttpStatus.OK)) if (f.get("id").asString().equals(id)) fila = f;
-        assertThat(fila).isNotNull();
-        assertThat(fila.get("estado").asString()).isEqualTo("PUBLICADO");
-        assertThat(fila.get("profesor").asString()).isEqualTo("Persona de prueba");
-        assertThat(fila.get("clases").asInt()).isEqualTo(1);
-        assertThat(cuerpo(lista)).doesNotContain("@dacapo.test");
-
-        // y el admin despublica cualquiera
-        assertThat(patch("/api/profesor/cursos/" + id + "/estado", Map.of("estado", "BORRADOR"), admin)).hasStatusOk();
+        assertThat(patch("/api/profesor/cursos/" + id + "/estado", Map.of("estado", "BORRADOR"), admin())).hasStatusOk();
         assertThat(cuerpo(get("/api/catalogo", null))).doesNotContain(id);
     }
 
@@ -448,6 +416,16 @@ class CursosApiTest {
         c.token = json(post("/api/auth/ingresar", Map.of("correo", correo, "clave", clave), null), HttpStatus.OK)
                 .get("token").asString();
         return c;
+    }
+
+    /** Le da a esa cuenta una suscripción vigente a un plan del instrumento (creado aquí si no existe). */
+    private void suscribir(String token, String instrumento) throws Exception {
+        String id = json(get("/api/auth/yo", token), HttpStatus.OK).get("id").asString();
+        db.sql("INSERT INTO plan (id, instrumento_slug, nombre, periodicidad, orden) VALUES (?, ?, 'Plan de pruebas', 'MENSUAL', 99) "
+                + "ON CONFLICT (id) DO NOTHING").params(instrumento + "-pruebas", instrumento).update();
+        db.sql("INSERT INTO suscripcion (usuario_id, plan_id, estado, inicio, fin, origen) "
+                + "VALUES (?::uuid, ?, 'ACTIVA', now() - interval '1 day', now() + interval '30 days', 'MANUAL')")
+                .params(id, instrumento + "-pruebas").update();
     }
 
     private String estudiante() throws Exception {

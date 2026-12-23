@@ -96,6 +96,34 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runnerConfig": "vitest.config.ts",
+            "setupFiles": [
+              "src/pruebas/entorno.ts"
+            ],
+            "coverageInclude": [
+              "src/app/**/*.ts"
+            ],
+            "coverageExclude": [
+              "src/main.ts",
+              "src/environments/**",
+              "src/pruebas/**",
+              "src/app/app.config.ts",
+              "src/app/app.routes.ts",
+              "src/app/**/*.routes.ts"
+            ],
+            "coverageReporters": [
+              "text-summary",
+              [
+                "lcovonly",
+                { "projectRoot": ".." }
+              ],
+              "json-summary"
+            ]
+          }
         }
       }
     }

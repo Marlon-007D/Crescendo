@@ -47,7 +47,8 @@ export const conSesion: CanActivateFn = async (_ruta, estado) => {
 /** /admin?pestana=usuarios|cursos (enlaces de cuando eran pestañas): a su página nueva. */
 export const pestanaAntigua: CanActivateFn = (ruta) => {
   const p = ruta.queryParamMap.get('pestana');
-  return p === 'usuarios' || p === 'cursos' ? inject(Router).parseUrl(`/admin/${p}`) : true;
+  // los cursos ya no son parte del panel de administración
+  return p === 'usuarios' ? inject(Router).parseUrl('/admin/usuarios') : true;
 };
 
 /** /mi-cuenta (ruta antigua): a "Mi cuenta" del módulo del rol; sin sesión, a ingresar y vuelta. */

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { NOMBRE_INSTRUMENTO, PROFESORES, PROFESORES_PROVISIONALES, inicial } from '../../datos/profesores';
+import { disponible } from '../../lanzamiento';
 
 /**
  * /profesores — una tarjeta por profesor (foto o inicial, nombre, instrumento y dos líneas), leídas de
  * datos/profesores.ts. Mientras esos datos sean provisionales la página lo indica con "Datos de prueba".
+ * Solo se muestran los de instrumentos disponibles (lanzamiento.ts); los demás siguen en la lista.
  */
 @Component({
   selector: 'app-profesores',
@@ -133,7 +135,7 @@ import { NOMBRE_INSTRUMENTO, PROFESORES, PROFESORES_PROVISIONALES, inicial } fro
   `,
 })
 export class ProfesoresPagina {
-  protected readonly profesores = PROFESORES;
+  protected readonly profesores = PROFESORES.filter((p) => disponible(p.instrumento));
   protected readonly provisionales = PROFESORES_PROVISIONALES;
   protected readonly nombreInstrumento = NOMBRE_INSTRUMENTO;
   protected readonly inicial = inicial;

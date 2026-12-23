@@ -4,7 +4,7 @@ import { pestanaAntigua, rutasDeModulo } from './modulo';
 /** Módulo de administración (/admin), dentro del marco de la aplicación. */
 export const RUTAS_ADMIN: Routes = rutasDeModulo('admin', [
   {
-    // /admin?pestana=usuarios|cursos (enlaces de cuando eran pestañas) lleva a su página
+    // /admin?pestana=usuarios (enlaces de cuando eran pestañas) lleva a su página; ?pestana=cursos se queda en el resumen
     path: '',
     pathMatch: 'full',
     title: 'Resumen · Administración · Da Capo',
@@ -19,9 +19,9 @@ export const RUTAS_ADMIN: Routes = rutasDeModulo('admin', [
     loadComponent: () => import('../paginas/admin/admin').then((m) => m.Admin),
   },
   {
-    path: 'cursos',
-    title: 'Cursos · Administración · Da Capo',
-    loadComponent: () => import('../paginas/admin/admin-cursos').then((m) => m.AdminCursos),
+    path: 'suscripciones',
+    title: 'Suscripciones · Administración · Da Capo',
+    loadComponent: () => import('../paginas/admin/admin-suscripciones').then((m) => m.AdminSuscripciones),
   },
   {
     path: 'cuenta',

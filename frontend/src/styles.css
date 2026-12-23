@@ -18,8 +18,8 @@
 }
 
 /*
-  Variables del tema de la portada. Los valores iniciales son los de la guitarra;
-  GSAP las anima en <html> al cambiar de instrumento.
+  Variables del tema de la portada. Los valores iniciales son los del piano (tema principal del lanzamiento,
+  TEMA_INICIAL en temas.ts); GSAP las anima en <html> al cambiar de instrumento.
 */
 :root {
   --dc-bosque: #284e3c;
@@ -33,22 +33,22 @@
   --dc-ambar-claro: #e29449;
   --dc-terracota-sombra: #8e4c22;
 
-  --tema-bg: #284e3c;
-  --tema-letras: #f8f4e9;
-  --tema-texto: #f8f4e9;
-  --tema-forma: #c4763a;
-  --tema-forma-claro: #d8843f;
-  --tema-superficie: #1f3e2f;
-  --tema-superficie-texto: #f8f4e9;
-  --tema-superficie-suave: #c9d6cb;
-  --tema-linea: #416e5a;
+  --tema-bg: #c9d6cb;
+  --tema-letras: #14281d;
+  --tema-texto: #14281d;
+  --tema-forma: #8e4c22;
+  --tema-forma-claro: #c4763a;
+  --tema-superficie: #f8f4e9;
+  --tema-superficie-texto: #14281d;
+  --tema-superficie-suave: #416e5a;
+  --tema-linea: #c9d6cb;
 
-  /* barra: variante clara */
-  --barra-bg: #f8f4e9;
-  --barra-texto: #14281d;
-  --boton-bg: #14281d;
-  --boton-texto: #f8f4e9;
-  --punto: #d8843f;
+  /* barra: variante oscura (la del piano) */
+  --barra-bg: #1f3e2f;
+  --barra-texto: #f8f4e9;
+  --boton-bg: #f8f4e9;
+  --boton-texto: #14281d;
+  --punto: #8e4c22;
 
   color-scheme: light;
 }

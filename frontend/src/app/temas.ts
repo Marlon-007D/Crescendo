@@ -236,7 +236,8 @@ export const TEMAS: readonly Tema[] = [
   },
 ];
 
-export const TEMA_INICIAL: InstrumentoId = 'guitarra';
+/** Tema de quien llega por primera vez: el piano, el instrumento con el que se lanza (lanzamiento.ts). */
+export const TEMA_INICIAL: InstrumentoId = 'piano';
 
 export function esInstrumento(v: unknown): v is InstrumentoId {
   return v === 'guitarra' || v === 'violin' || v === 'piano';

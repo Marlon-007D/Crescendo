@@ -26,8 +26,19 @@ class TextosTest {
                 "http://localhost:9000", "ñ/", "a/ /", "a/\t/", "/ a /", "a\\/", "a/\\", "?/", "#/");
         for (String c : casos) {
             String recortado = c.strip();
-            assertThat(Textos.sinBarrasFinales(recortado)).as(c).isEqualTo(recortado.replaceAll("/+$", ""));
+            assertThat(Textos.sinBarrasFinales(recortado)).as(c).isEqualTo(quitandoDeUnaEnUna(recortado));
         }
+    }
+
+    /**
+     * Referencia escrita a mano de lo que hacía {@code replaceAll("/+$", "")} sobre un texto ya recortado (sin salto de
+     * línea final, que es lo único en lo que "$" se distingue del fin del texto): mientras acabe en barra, quita una.
+     * Sin expresión regular y sin compartir código con {@link Textos}; es cuadrática, así que solo para textos cortos.
+     */
+    private static String quitandoDeUnaEnUna(String s) {
+        String r = s;
+        while (r.endsWith("/")) r = r.substring(0, r.length() - 1);
+        return r;
     }
 
     @Test
@@ -36,6 +47,8 @@ class TextosTest {
         String largo = "/".repeat(100_000) + "x";
         String r = assertTimeoutPreemptively(Duration.ofSeconds(2), () -> Textos.sinBarrasFinales(largo));
         assertThat(r).isEqualTo(largo);
+        String todoBarras = "/".repeat(100_000);
+        assertThat(assertTimeoutPreemptively(Duration.ofSeconds(2), () -> Textos.sinBarrasFinales("a" + todoBarras))).isEqualTo("a");
     }
 
     @Test

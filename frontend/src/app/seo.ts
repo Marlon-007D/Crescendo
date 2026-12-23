@@ -2,7 +2,8 @@ import { DOCUMENT, inject } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 
 /** Descripción por defecto (la misma que index.html) para las rutas que no traen la suya. */
-const DESCRIPCION = 'Clases de guitarra, piano y violín en video, con materiales para practicar a tu ritmo.';
+/** Lanzamiento solo con piano (lanzamiento.ts): si se reactiva otro instrumento, revisar este texto. */
+const DESCRIPCION = 'Aprende piano desde cero con clases en video y materiales para practicar a tu ritmo.';
 
 /**
  * SEO básico al navegar: meta description y og:description de la ruta (data.descripcion), og:title igual que

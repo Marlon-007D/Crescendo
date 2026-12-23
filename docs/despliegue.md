@@ -55,6 +55,9 @@ Si falta una obligatoria, el backend no arranca y dice cuál falta y para qué s
 | `DACAPO_ADMIN_CLAVE` | Primer arranque | Su contraseña. Quítala tras el primer arranque |
 | `DACAPO_GOOGLE_CLIENT_ID` | No | Ingreso con Google (sin las dos, el botón avisa de que no está disponible) |
 | `DACAPO_GOOGLE_CLIENT_SECRET` | No | Ídem |
+| `DACAPO_PAGOS_WEBHOOK_ACTIVO` | No (`false`) | Recepción de eventos de la pasarela de pago en `POST /api/pagos/eventos`. Desactivada responde 404. No la actives hasta conectar una plataforma (ver «Pagos») |
+| `DACAPO_PAGOS_WEBHOOK_SECRETO` | Si la anterior es `true` | Secreto compartido con la pasarela para firmar los eventos (HMAC-SHA256), de al menos 32 caracteres. Solo como variable del servicio o en `backend/.env`; nunca en git |
+| `DACAPO_PAGOS_WEBHOOK_TOLERANCIA` | No (`5m`) | Diferencia máxima entre la hora de la firma y la del servidor (de 1 s a 30 min) |
 | `DACAPO_SUBIDAS_MAX` | No (30) | Subidas de archivos por cuenta y ventana |
 | `DACAPO_SUBIDAS_VENTANA` | No (`1h`) | Ventana del límite anterior |
 | `DACAPO_CUOTA_PROFESOR` | No (`500MB`) | Espacio total de los archivos de los cursos de un profesor |
@@ -142,6 +145,33 @@ marcadores sin sustituir: no lo publiques.
       `chunk-*.js` con caché de un año.
 - [ ] `DACAPO_ADMIN_CLAVE` ya no está definida y la copia de seguridad de la base está activa.
 
+## Pagos (todavía sin cobro)
+
+Se vende una suscripción al plan de piano (mensual, trimestral o anual). Los planes están en la tabla
+`plan` (migración V10) con el precio en centavos y la moneda (USD por defecto); todos empiezan en 0, sin
+precios inventados, y la web muestra «[precio por definir]» mientras valgan 0. Se cambian en la base:
+
+```sql
+UPDATE plan SET precio_centavos = 0, inscripcion_centavos = 0, descuento_porcentaje = NULL WHERE id = 'piano-mensual';
+```
+
+Hasta conectar la pasarela, un ADMIN activa o cancela suscripciones MANUALES desde /admin («Suscripciones»):
+pruebas, regalos o pagos fuera de la plataforma. Queda quién lo hizo y cuándo.
+
+El cobro irá por una plataforma externa (Merchant of Record) que avisa por webhook. El receptor ya está
+preparado y desactivado:
+
+- `POST /api/pagos/eventos`, sin sesión; responde 404 mientras `DACAPO_PAGOS_WEBHOOK_ACTIVO` no sea `true`.
+- Firma en la cabecera `X-Firma-Pasarela: t=<segundos Unix>,v1=<HMAC-SHA256 en hexadecimal>`, calculada
+  sobre `<t>.` seguido del cuerpo exacto con `DACAPO_PAGOS_WEBHOOK_SECRETO`. Sin firma válida o fuera de
+  hora: 401. Cuerpo de 64 KB como mucho (413).
+- El cuerpo es JSON con `id` (id del evento en la pasarela) y `tipo`. Cada `id` se guarda una vez en
+  `evento_pago`: si la pasarela lo reenvía, responde 200 con `"duplicado": true` y no hace nada más.
+- No se guarda la carga, solo su huella SHA-256: ningún número de tarjeta ni dato de pago.
+
+Al elegir la plataforma habrá que adaptar la cabecera y el formato de firma a los suyos y crear o
+actualizar la suscripción (origen `PASARELA`, con su id en `referencia_externa`) al recibir cada evento.
+
 ## Cómo volver atrás
 
 - **Frontend:** Cloudflare Pages y Netlify guardan cada despliegue; se vuelve al anterior desde su panel
@@ -150,6 +180,9 @@ marcadores sin sustituir: no lo publiques.
 - **Base de datos:** las migraciones de Flyway solo avanzan. Una versión anterior del backend funciona
   con el esquema nuevo mientras la migración solo añada cosas (V7 solo añade la tabla `subida`). Si una
   migración futura cambia o borra columnas, haz antes una copia, o restaura la copia automática del
-  servicio. Nunca edites una migración ya aplicada: se corrige con una nueva.
+  servicio. Nunca edites una migración ya aplicada: se corrige con una nueva. V10 (planes y
+  suscripciones) tiene su vuelta atrás escrita en `backend/src/main/resources/db/deshacer/V10__planes_y_suscripciones.sql`:
+  borra las tablas `evento_pago`, `suscripcion` y `plan` (y con ellas las suscripciones y eventos guardados)
+  y quita la V10 del historial de Flyway. Antes, despliega un backend anterior a V10 y haz una copia.
 - **Archivos:** borrar un material borra su archivo. Con R2 o Supabase, activa el versionado o las
   copias del bucket si quieres poder recuperarlos.

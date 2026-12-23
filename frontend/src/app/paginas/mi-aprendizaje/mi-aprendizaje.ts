@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AprendizajeApi, MiAprendizajeDatos } from '../../datos/aprendizaje-api';
+import { MiSuscripcion, SuscripcionApi, fechaUtc } from '../../datos/suscripcion-api';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
 
@@ -9,7 +11,8 @@ import { leerProblema } from '../cuenta/formulario';
  * - /estudiante (Inicio): el botón grande lleva a la próxima clase del curso que estaba siguiendo y, debajo,
  *   el avance de los cursos que tiene a medias.
  * - /estudiante/cursos (Mis cursos): todos los que ha empezado, también los terminados.
- * Sin progreso, una invitación a explorar los instrumentos.
+ * Sin progreso, una invitación a empezar con el piano (lanzamiento solo con piano, lanzamiento.ts).
+ * En Inicio, además, el estado de su suscripción y cuándo vence (todavía no se puede contratar en la web).
  */
 @Component({
   selector: 'app-mi-aprendizaje',
@@ -21,6 +24,41 @@ import { leerProblema } from '../cuenta/formulario';
       <h1 class="titulo-gigante">{{ vista() === 'inicio' ? 'Mi aprendizaje' : 'Mis cursos' }}</h1>
       @if (vista() === 'inicio' && nombre(); as n) {
         <p class="saludo">Hola, {{ n }}.</p>
+      }
+
+      @if (vista() === 'inicio' && suscripcion(); as s) {
+        <section class="suscripcion superficie" aria-labelledby="titulo-suscripcion" [class.activa]="s.estado === 'vigente'">
+          <h2 id="titulo-suscripcion" class="suscripcion-titulo">Tu suscripción</h2>
+          @switch (s.estado) {
+            @case ('vigente') {
+              <p class="suscripcion-estado"><span class="punto" aria-hidden="true"></span>Activa{{ s.plan ? ' · ' + nombrePlan(s) : '' }}</p>
+              <p>Vence el <strong>{{ fecha(s.fin) }}</strong>.</p>
+            }
+            @case ('programada') {
+              <p class="suscripcion-estado">Programada{{ s.plan ? ' · ' + nombrePlan(s) : '' }}</p>
+              <p>Empieza el <strong>{{ fecha(s.inicio) }}</strong> y vence el <strong>{{ fecha(s.fin) }}</strong>.</p>
+            }
+            @case ('vencida') {
+              <p class="suscripcion-estado">Vencida</p>
+              <p>Venció el <strong>{{ fecha(s.fin) }}</strong>. Sigues teniendo la primera clase de cada curso y los cursos gratuitos.</p>
+            }
+            @case ('cancelada') {
+              <p class="suscripcion-estado">Cancelada</p>
+              <p>Sigues teniendo la primera clase de cada curso y los cursos gratuitos.</p>
+            }
+            @case ('pendiente') {
+              <p class="suscripcion-estado">Pendiente de confirmar</p>
+              <p>Te avisaremos cuando quede activa.</p>
+            }
+            @default {
+              <p class="suscripcion-estado">Sin suscripción</p>
+              <p>Puedes abrir la primera clase de cada curso y los cursos gratuitos. Las demás clases tienen candado.</p>
+            }
+          }
+          @if (s.estado !== 'vigente' && s.estado !== 'programada' && s.estado !== 'pendiente') {
+            <a class="boton-borde" routerLink="/planes" [state]="{ publico: true }">Ver los planes</a>
+          }
+        </section>
       }
 
       @if (cargando() && !datos()) {
@@ -46,8 +84,8 @@ import { leerProblema } from '../cuenta/formulario';
         @if (d.cursos.length === 0) {
           <div class="vacio superficie">
             <h2 class="vacio-titulo">Aún no has empezado ningún curso</h2>
-            <p>Elige un instrumento, abre su primera clase y márcala como vista cuando la termines: aquí verás tu avance.</p>
-            <a class="boton-principal" routerLink="/estudiante/explorar">Elegir instrumento</a>
+            <p>Abre la primera clase de piano y márcala como vista cuando la termines: aquí verás tu avance.</p>
+            <a class="boton-principal" routerLink="/estudiante/explorar/piano">Ver los cursos de piano</a>
           </div>
         } @else {
           @if (vista() === 'inicio') {
@@ -81,6 +119,7 @@ import { leerProblema } from '../cuenta/formulario';
                 } @else {
                   <p class="completo"><span aria-hidden="true">✓</span> Curso completado</p>
                 }
+                <a class="ver-plan" [routerLink]="['/estudiante/cursos', c.id]">Ver el plan de estudio<span class="sr-only"> de {{ c.titulo }}</span></a>
               </li>
             }
           </ul>
@@ -88,7 +127,7 @@ import { leerProblema } from '../cuenta/formulario';
             @if (vista() === 'inicio' && completados() > 0) {
               <a routerLink="/estudiante/cursos">Ver todos mis cursos ({{ completados() }} terminados)</a>
             }
-            <a routerLink="/estudiante/explorar">Explorar más instrumentos y cursos</a>
+            <a routerLink="/estudiante/explorar">Explorar los cursos</a>
           </p>
         }
       }
@@ -106,6 +145,49 @@ import { leerProblema } from '../cuenta/formulario';
       font-size: 24px;
       font-weight: 700;
       overflow-wrap: anywhere;
+    }
+    .suscripcion {
+      display: grid;
+      justify-items: start;
+      gap: 8px;
+      max-width: 640px;
+      padding: 24px 28px;
+    }
+    .suscripcion p {
+      margin: 0;
+      line-height: 1.5;
+    }
+    .suscripcion-titulo {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .suscripcion-estado {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+    .punto {
+      align-self: flex-start;
+      width: 12px;
+      height: 12px;
+      margin-top: 0.45em;
+      flex: none;
+      border-radius: 50%;
+      background: var(--tema-forma);
+    }
+    .suscripcion .boton-borde {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 8px;
+      text-decoration: none;
+    }
+    .boton-borde:focus-visible {
+      outline: 3px solid var(--dc-ambar);
+      outline-offset: 2px;
     }
     .esqueleto {
       height: 160px;
@@ -257,6 +339,15 @@ import { leerProblema } from '../cuenta/formulario';
       margin-top: auto !important;
       font-weight: 700;
     }
+    .ver-plan {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      text-underline-offset: 4px;
+    }
     .terminados {
       margin: 0;
       font-weight: 600;
@@ -293,12 +384,15 @@ import { leerProblema } from '../cuenta/formulario';
 export class MiAprendizaje implements OnInit {
   private readonly api = inject(AprendizajeApi);
   private readonly sesion = inject(Sesion);
+  private readonly suscripciones = inject(SuscripcionApi);
   /** 'inicio' o 'cursos' (data.vista de la ruta) */
   readonly vista = input<'inicio' | 'cursos'>('inicio');
   protected readonly nombre = () => this.sesion.usuario()?.nombre ?? null;
   protected readonly datos = signal<MiAprendizajeDatos | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** null mientras carga o si falla (no tapa el progreso: solo no se enseña) */
+  protected readonly suscripcion = signal<MiSuscripcion | null>(null);
   /** En Inicio, solo los cursos a medias; en Mis cursos, todos. */
   protected readonly visibles = computed(() => {
     const cursos = this.datos()?.cursos ?? [];
@@ -308,6 +402,23 @@ export class MiAprendizaje implements OnInit {
 
   ngOnInit(): void {
     void this.cargar();
+    if (this.vista() === 'inicio') void this.cargarSuscripcion();
+  }
+
+  private async cargarSuscripcion(): Promise<void> {
+    try {
+      this.suscripcion.set(await firstValueFrom(this.suscripciones.mia()));
+    } catch {
+      this.suscripcion.set(null);
+    }
+  }
+
+  protected nombrePlan(s: MiSuscripcion): string {
+    return s.plan ? `plan de ${s.plan.instrumento} ${s.plan.nombre.toLowerCase()}` : '';
+  }
+
+  protected fecha(iso: string | undefined): string {
+    return iso ? fechaUtc(iso) : '';
   }
 
   protected async cargar(): Promise<void> {

@@ -21,7 +21,7 @@ export interface Confirmacion {
   styleUrl: './cuenta/cuenta.css',
   template: `
     <dialog #dialogo class="dialogo superficie" aria-labelledby="confirmar-titulo" aria-describedby="confirmar-texto"
-            (close)="alCerrar()" (cancel)="enviando() && $event.preventDefault()">
+            (close)="alCerrar()" (cancel)="alCancelar($event)">
       @if (actual(); as c) {
         <form class="dialogo-cuerpo" novalidate (submit)="confirmar($event)">
           <h2 id="confirmar-titulo">{{ c.titulo }}</h2>
@@ -115,6 +115,11 @@ export class Confirmar {
 
   protected cerrar(): void {
     this.dialogo().nativeElement.close();
+  }
+
+  /** Escape cierra salvo mientras se guarda (sin devolver false: Angular lo tomaría como preventDefault) */
+  protected alCancelar(ev: Event): void {
+    if (this.enviando()) ev.preventDefault();
   }
 
   protected alCerrar(): void {

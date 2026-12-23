@@ -23,8 +23,10 @@ Un análisis nuevo de la misma rama o del mismo pull request cancela el que estu
    de prueba trabaja en su propio esquema, que Flyway crea con las mismas migraciones.
 4. **`mvn test` en `backend/`**. Además de las pruebas, JaCoCo deja el informe de cobertura en
    `backend/target/site/jacoco/jacoco.xml` (y la versión HTML en `backend/target/site/jacoco/index.html`).
-5. **`npm ci` en `frontend/`**, para que el análisis resuelva los tipos de TypeScript.
-6. **Acción oficial `SonarSource/sonarqube-scan-action`**, que lee `sonar-project.properties` y envía el análisis.
+5. **`npm ci` en `frontend/`**, para las pruebas y para que el análisis resuelva los tipos de TypeScript.
+6. **`npm run test:cobertura` en `frontend/`** (`ng test` con Vitest y jsdom: sin navegador ni servidor). Deja el
+   informe en `frontend/coverage/lcov.info`; si alguna prueba falla, no hay informe y el análisis no sigue.
+7. **Acción oficial `SonarSource/sonarqube-scan-action`**, que lee `sonar-project.properties` y envía el análisis.
 
 ## Credenciales y secretos
 
@@ -45,19 +47,22 @@ Un análisis nuevo de la misma rama o del mismo pull request cancela el que estu
 ## Qué se analiza (`sonar-project.properties`)
 
 - **Fuentes**: `backend/src/main` (Java y configuración) y `frontend/src` (Angular).
-- **Pruebas**: `backend/src/test/java`.
+- **Pruebas**: `backend/src/test/java`, los `*.spec.ts` del frontend (junto al código que prueban) y su ayuda común,
+  `frontend/src/pruebas`.
 - **Excluido**: `node_modules`, `dist`, `target`, `.angular`, `backend/almacen` (archivos subidos),
   `herramientas/`, las migraciones de Flyway (`backend/src/main/resources/db/migration`), `frontend/public/fotos`,
   `.claude` y `marca`.
 - **Cobertura**:
   - Backend: `backend/target/site/jacoco/jacoco.xml` (JaCoCo).
-  - Frontend: `frontend/coverage/frontend/lcov.info`. **El frontend todavía no tiene pruebas**, así que ahora se
-    analiza solo su código y su cobertura sale vacía. Cuando haya pruebas (`*.spec.ts`), basta con añadir al
-    workflow, después de `npm ci`, un paso con `npx ng test --watch=false --coverage` que deje el lcov en esa ruta.
+  - Frontend: `frontend/coverage/lcov.info`. Los archivos sin ninguna prueba también cuentan (al 0 %).
+  - Sin cobertura, solo lo que no tiene lógica: `main.ts`, `app.config.ts`, `environments/` y las listas de rutas
+    (`*.routes.ts`). La lista está en `sonar-project.properties` y en `frontend/angular.json`: cambia las dos a la vez.
 
 ## Probarlo en local
 
 - Cobertura del backend: `mvn test` en `backend/` y abre `backend/target/site/jacoco/index.html`.
+- Pruebas del frontend: `npm test` en `frontend/` (se repiten al guardar) o `npm run test:cobertura` (una vez, con el
+  resumen en pantalla y el informe en `frontend/coverage/`).
 - El análisis completo solo se lanza desde GitHub Actions: así el token no tiene que estar en ningún equipo.
 
 ## Si el análisis falla
@@ -66,5 +71,5 @@ Un análisis nuevo de la misma rama o del mismo pull request cancela el que estu
   desactivarlo en el proyecto (Administration → Analysis Method).
 - **`SONAR_TOKEN` vacío o caducado**: el paso del escáner falla al autenticar. Hay que crear un token nuevo en
   SonarQube Cloud y actualizar el secreto en GitHub. Los pull requests que vienen de un fork no reciben secretos.
-- **Pruebas en rojo**: el análisis no llega a ejecutarse. El registro del paso «Pruebas del backend» dice cuál
-  falló.
+- **Pruebas en rojo**: el análisis no llega a ejecutarse. El registro del paso «Pruebas del backend» o «Pruebas del
+  frontend» dice cuál falló.

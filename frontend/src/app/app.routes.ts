@@ -35,7 +35,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'Da Capo',
-        data: { descripcion: 'Aprende guitarra, piano o violín con clases en video y materiales para practicar a tu ritmo.' },
+        data: { descripcion: 'Aprende piano desde cero con clases en video y materiales para practicar a tu ritmo.' },
         canActivate: [portada],
         // la foto del tema guardado empieza a bajar a la vez que el código de inicio
         loadComponent: () => {
@@ -46,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'instrumentos',
         title: 'Instrumentos · Da Capo',
-        data: { descripcion: 'Elige instrumento y mira sus cursos: guitarra, piano y violín, por niveles.' },
+        data: { descripcion: 'Los cursos de piano de Da Capo, por niveles. Guitarra y violín llegarán más adelante.' },
         loadComponent: () => import('./paginas/catalogo/catalogo').then((m) => m.Catalogo),
       },
       {

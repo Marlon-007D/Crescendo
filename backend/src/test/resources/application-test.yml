@@ -19,3 +19,6 @@ dacapo:
       clave: ${random.uuid}   # las pruebas la leen del bean SeguridadPropiedades, no de aquí
   archivos:
     directorio: target/almacen-pruebas   # se borra con mvn clean
+  pagos:
+    webhook:
+      secreto: ${random.value}${random.value}   # 64 caracteres; el receptor solo se activa en el contexto pruebas_suscripciones

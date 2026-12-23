@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChildren } from '@angular/core';
+import { disponible } from '../lanzamiento';
 import { InstrumentoId, TEMAS } from '../temas';
 
 /**
  * Selector de instrumento: grupo de radio accesible.
  * Flechas, Inicio y Fin mueven y eligen; solo la opción elegida entra en el orden de tabulación.
+ * Los instrumentos disponibles (lanzamiento.ts) van primero; los demás se pueden elegir como tema de color
+ * y llevan debajo "Próximamente", que también forma parte de su nombre accesible.
  */
 @Component({
   selector: 'app-selector-instrumento',
@@ -32,7 +35,12 @@ import { InstrumentoId, TEMAS } from '../temas';
               />
             </picture>
           </span>
-          <span class="nombre">{{ t.nombre }}</span>
+          <span class="textos">
+            <span class="nombre">{{ t.nombre }}</span>
+            @if (!disponible(t.id)) {
+              <span class="pronto"><span class="sr-only">, </span>Próximamente</span>
+            }
+          </span>
           @if (progreso() && t.id === valor()) {
             <!-- cuánto falta para el cambio automático; el lector no la lee -->
             <span class="progreso" aria-hidden="true"></span>
@@ -94,6 +102,17 @@ import { InstrumentoId, TEMAS } from '../temas';
       transform: scaleX(var(--progreso, 0));
       pointer-events: none;
     }
+    .textos {
+      display: grid;
+      justify-items: start;
+      line-height: 1.1;
+    }
+    .pronto {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0.8;
+    }
     .mini {
       width: 40px;
       height: 40px;
@@ -149,6 +168,12 @@ import { InstrumentoId, TEMAS } from '../temas';
         width: 34px;
         height: 34px;
       }
+      .textos {
+        justify-items: center;
+      }
+      .pronto {
+        font-size: 10px;
+      }
       .progreso {
         left: 14px;
         right: 14px;
@@ -166,7 +191,8 @@ export class SelectorInstrumento {
   /** muestra la barra de progreso del cambio automático en la opción activa */
   readonly progreso = input(false);
   readonly cambio = output<InstrumentoId>();
-  protected readonly temas = TEMAS;
+  protected readonly temas = [...TEMAS].sort((a, b) => Number(disponible(b.id)) - Number(disponible(a.id)));
+  protected readonly disponible = disponible;
   private readonly opciones = viewChildren<ElementRef<HTMLButtonElement>>('opcion');
 
   protected teclado(ev: KeyboardEvent): void {

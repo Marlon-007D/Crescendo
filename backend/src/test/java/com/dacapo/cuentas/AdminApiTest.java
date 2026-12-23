@@ -90,7 +90,7 @@ class AdminApiTest {
         }
         String t = admin();
         JsonNode todo = json(get("/api/admin/usuarios?q=" + marca.toLowerCase(), t), HttpStatus.OK);
-        assertThat(todo.get("total").asLong()).isEqualTo(3);
+        assertThat(todo.get("totalElementos").asLong()).isEqualTo(3);
         assertThat(todo.get("pagina").asInt()).isZero();
         JsonNode fila = todo.get("usuarios").get(0);
         assertThat(fila.has("clave")).isFalse();
@@ -102,20 +102,162 @@ class AdminApiTest {
         assertThat(fila.get("nombre").asString()).as("los más recientes primero").endsWith(" 2");
 
         JsonNode pag = json(get("/api/admin/usuarios?q=" + marca + "&tamano=2&pagina=1", t), HttpStatus.OK);
-        assertThat(pag.get("paginas").asInt()).isEqualTo(2);
+        assertThat(pag.get("totalPaginas").asInt()).isEqualTo(2);
         assertThat(pag.get("usuarios")).hasSize(1);
-        assertThat(json(get("/api/admin/usuarios?q=" + marca + "&rol=ADMIN", t), HttpStatus.OK).get("total").asLong()).isEqualTo(1);
+        assertThat(json(get("/api/admin/usuarios?q=" + marca + "&rol=ADMIN", t), HttpStatus.OK).get("totalElementos").asLong()).isEqualTo(1);
         assertThat(json(get("/api/admin/usuarios?q=" + marca + "&pagina=9", t), HttpStatus.OK).get("usuarios")).isEmpty();
         assertThat(json(get("/api/admin/usuarios?tamano=1000", t), HttpStatus.OK).get("tamano").asInt()).isEqualTo(100);
-        assertThat(json(get("/api/admin/usuarios?q=%25", t), HttpStatus.OK).get("total").asLong())
+        assertThat(json(get("/api/admin/usuarios?q=%25", t), HttpStatus.OK).get("totalElementos").asLong())
                 .as("%% se busca tal cual, no como comodín").isZero();
         // también por correo
         String correo = todo.get("usuarios").get(1).get("correo").asString();
-        assertThat(json(get("/api/admin/usuarios?q=" + correo.toUpperCase(), t), HttpStatus.OK).get("total").asLong()).isEqualTo(1);
+        assertThat(json(get("/api/admin/usuarios?q=" + correo.toUpperCase(), t), HttpStatus.OK).get("totalElementos").asLong()).isEqualTo(1);
 
         assertThat(get("/api/admin/usuarios?rol=JEFE", t)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/admin/usuarios?pagina=dos", t)).hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void laPaginacionUsaDiezPorDefectoLimitaElTamanoYTieneOrdenEstable() throws Exception {
+        String marca = "Pagina" + uno();
+        Instant alta = Instant.parse("2026-03-02T10:00:00Z");
+        List<String> ids = new ArrayList<>();
+        // 12 cuentas con la misma fecha de alta (el desempate es el id) y una más reciente
+        for (int i = 0; i < 13; i++) {
+            ids.add(db.sql("INSERT INTO usuario (correo, nombre, rol, creado_en) VALUES (?, ?, ?, ?) RETURNING id::text")
+                    .params(correo(), marca + " " + i, i % 3 == 0 ? "PROFESOR" : "ESTUDIANTE",
+                            java.time.OffsetDateTime.ofInstant(i == 12 ? alta.plusSeconds(1) : alta, java.time.ZoneOffset.UTC))
+                    .query(String.class).single());
+        }
+        try {
+            String t = admin();
+            JsonNode p0 = json(get("/api/admin/usuarios?q=" + marca, t), HttpStatus.OK);
+            assertThat(p0.get("tamano").asInt()).isEqualTo(10);
+            assertThat(p0.get("totalElementos").asLong()).isEqualTo(13);
+            assertThat(p0.get("totalPaginas").asInt()).isEqualTo(2);
+            assertThat(p0.get("usuarios")).hasSize(10);
+            JsonNode p1 = json(get("/api/admin/usuarios?q=" + marca + "&pagina=1", t), HttpStatus.OK);
+            assertThat(p1.get("usuarios")).hasSize(3);
+
+            List<String> orden = new ArrayList<>();
+            for (JsonNode f : p0.get("usuarios")) orden.add(f.get("id").asString());
+            for (JsonNode f : p1.get("usuarios")) orden.add(f.get("id").asString());
+            List<String> esperado = new ArrayList<>(ids.subList(0, 12));
+            esperado.sort(null); // el texto de un uuid ordena igual que PostgreSQL (bytes sin signo)
+            esperado.addFirst(ids.get(12));
+            assertThat(orden).as("la más reciente primero y, a igual alta, por id; sin repetir ni saltar").isEqualTo(esperado);
+            // repetir la consulta da el mismo orden
+            assertThat(json(get("/api/admin/usuarios?q=" + marca, t), HttpStatus.OK).get("usuarios").get(9).get("id").asString())
+                    .isEqualTo(orden.get(9));
+
+            // límites: el tamaño se lleva a 1–100 y la página negativa a 0; más allá de la última, vacía con totales
+            assertThat(json(get("/api/admin/usuarios?q=" + marca + "&tamano=0", t), HttpStatus.OK).get("usuarios")).hasSize(1);
+            assertThat(json(get("/api/admin/usuarios?q=" + marca + "&tamano=-5", t), HttpStatus.OK).get("tamano").asInt()).isEqualTo(1);
+            assertThat(json(get("/api/admin/usuarios?tamano=101", t), HttpStatus.OK).get("tamano").asInt()).isEqualTo(100);
+            assertThat(json(get("/api/admin/usuarios?q=" + marca + "&pagina=-3", t), HttpStatus.OK).get("pagina").asInt()).isZero();
+            JsonNode lejos = json(get("/api/admin/usuarios?q=" + marca + "&pagina=2147483647", t), HttpStatus.OK);
+            assertThat(lejos.get("usuarios")).isEmpty();
+            assertThat(lejos.get("totalElementos").asLong()).isEqualTo(13);
+            assertThat(lejos.get("totalPaginas").asInt()).isEqualTo(2);
+            assertThat(json(get("/api/admin/usuarios?q=" + marca + "&tamano=13", t), HttpStatus.OK).get("totalPaginas").asInt()).isEqualTo(1);
+
+            // filtros: estado, rol y los dos a la vez
+            db.sql("UPDATE usuario SET activo = FALSE WHERE id::text IN (?, ?)").params(ids.get(0), ids.get(1)).update();
+            assertThat(total("/api/admin/usuarios?q=" + marca + "&estado=desactivada", t)).isEqualTo(2);
+            assertThat(total("/api/admin/usuarios?q=" + marca + "&estado=activa", t)).isEqualTo(11);
+            assertThat(total("/api/admin/usuarios?q=" + marca + "&rol=PROFESOR", t)).isEqualTo(5);
+            assertThat(total("/api/admin/usuarios?q=" + marca + "&rol=PROFESOR&estado=desactivada", t)).isEqualTo(1);
+            for (JsonNode f : json(get("/api/admin/usuarios?q=" + marca + "&estado=desactivada", t), HttpStatus.OK).get("usuarios")) {
+                assertThat(f.get("activo").asBoolean()).isFalse();
+            }
+
+            // parámetros no válidos: 400 con problem+json
+            for (String q : List.of("estado=borrada", "estado=ACTIVA", "rol=JEFE", "pagina=dos", "tamano=diez", "pagina=1.5",
+                    "q=" + "x".repeat(255))) {
+                assertThat(get("/api/admin/usuarios?" + q, t)).as(q).hasStatus(HttpStatus.BAD_REQUEST)
+                        .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+            }
+        } finally {
+            db.sql("DELETE FROM usuario WHERE nombre LIKE ?").param(marca + " %").update();
+        }
+    }
+
+    // --- resumen --------------------------------------------------------------------------------
+
+    @Test
+    void elResumenYElListadoSonSoloParaAdminsYLosCursosYaNoEstan() throws Exception {
+        String estudiante = token(json(registrar(correo(), clave()), HttpStatus.CREATED));
+        String profesor = crearYEntrar("PROFESOR").token;
+        String admin = admin();
+        for (String uri : List.of("/api/admin/resumen", "/api/admin/usuarios")) {
+            assertThat(get(uri, null)).as(uri).hasStatus(HttpStatus.UNAUTHORIZED);
+            assertThat(get(uri, estudiante)).as(uri).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(get(uri, profesor)).as(uri).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(get(uri, admin)).as(uri).hasStatusOk();
+        }
+        // la lista de cursos salió del panel: para el resto sigue siendo /api/admin (403) y para el admin no existe
+        assertThat(get("/api/admin/cursos", null)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(get("/api/admin/cursos", profesor)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/admin/cursos", admin)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void elResumenCuentaAltasAccesosYActividadSinDatosPersonales() throws Exception {
+        String admin = admin();
+        JsonNode antes = json(get("/api/admin/resumen", admin), HttpStatus.OK);
+
+        // un profesor creado por el admin que entra y después se desactiva, y un estudiante que se registra
+        var p = nuevo("PROFESOR");
+        String idProfesor = json(post("/api/admin/usuarios", p, admin), HttpStatus.CREATED).get("id").asString();
+        json(ingresar(p.get("correo"), p.get("clave")), HttpStatus.OK);
+        json(registrar(correo(), clave()), HttpStatus.CREATED);
+        assertThat(patch("/api/admin/usuarios/" + idProfesor + "/estado", Map.of("activo", false), admin)).hasStatusOk();
+
+        MvcTestResult r = get("/api/admin/resumen", admin);
+        JsonNode d = json(r, HttpStatus.OK);
+        JsonNode c = d.get("cuentas"), c0 = antes.get("cuentas");
+        assertThat(c.get("total").asLong()).isEqualTo(c0.get("total").asLong() + 2);
+        assertThat(c.get("activas").asLong()).isEqualTo(c0.get("activas").asLong() + 1);
+        assertThat(c.get("desactivadas").asLong()).isEqualTo(c0.get("desactivadas").asLong() + 1);
+        assertThat(c.get("profesores").asLong()).isEqualTo(c0.get("profesores").asLong() + 1);
+        assertThat(c.get("estudiantes").asLong()).isEqualTo(c0.get("estudiantes").asLong() + 1);
+        assertThat(c.get("altas7Dias").asLong()).isEqualTo(c0.get("altas7Dias").asLong() + 2);
+        assertThat(c.get("altas30Dias").asLong()).isEqualTo(c0.get("altas30Dias").asLong() + 2);
+        assertThat(c.get("activas").asLong() + c.get("desactivadas").asLong()).isEqualTo(c.get("total").asLong());
+        assertThat(c.get("estudiantes").asLong() + c.get("profesores").asLong() + c.get("admins").asLong())
+                .isEqualTo(c.get("total").asLong());
+
+        JsonNode a = d.get("accesos");
+        assertThat(a.get("soloContrasena").asLong()).isEqualTo(antes.get("accesos").get("soloContrasena").asLong() + 2);
+        assertThat(a.get("soloContrasena").asLong() + a.get("soloGoogle").asLong() + a.get("ambos").asLong())
+                .isEqualTo(c.get("total").asLong());
+
+        JsonNode altas = d.get("altasPorSemana");
+        assertThat(altas).hasSize(12);
+        assertThat(altas.get(11).get("cantidad").asLong()).isEqualTo(antes.get("altasPorSemana").get(11).get("cantidad").asLong() + 2);
+        assertThat(java.time.LocalDate.parse(altas.get(11).get("desde").asString()).getDayOfWeek()).isEqualTo(java.time.DayOfWeek.MONDAY);
+
+        // actividad: el ingreso del profesor y el registro abren dos sesiones; renovar no abre ninguna
+        JsonNode act = d.get("actividad"), act0 = antes.get("actividad");
+        assertThat(act.get("sesionesPorSemana")).hasSize(12);
+        assertThat(act.get("sesionesPorSemana").get(11).get("cantidad").asLong())
+                .isEqualTo(act0.get("sesionesPorSemana").get(11).get("cantidad").asLong() + 2);
+        assertThat(act.get("cuentasConUso7Dias").asLong()).isEqualTo(act0.get("cuentasConUso7Dias").asLong() + 2);
+        assertThat(act.get("cuentasConUso30Dias").asLong()).isEqualTo(act0.get("cuentasConUso30Dias").asLong() + 2);
+        assertThat(cuerpo(r)).doesNotContain("@").doesNotContain("Persona de prueba").doesNotContain("cursos");
+    }
+
+    @Test
+    void renovarLaSesionNoCuentaComoSesionNueva() throws Exception {
+        Cuenta e = crearYEntrar("PROFESOR");
+        String admin = admin();
+        long antes = json(get("/api/admin/resumen", admin), HttpStatus.OK).get("actividad").get("sesionesPorSemana").get(11)
+                .get("cantidad").asLong();
+        assertThat(renovar(e.cookie)).hasStatusOk();
+        long despues = json(get("/api/admin/resumen", admin), HttpStatus.OK).get("actividad").get("sesionesPorSemana").get(11)
+                .get("cantidad").asLong();
+        assertThat(despues).isEqualTo(antes);
     }
 
     @Test
@@ -328,6 +470,10 @@ class AdminApiTest {
     private String admin() throws Exception {
         var a = propiedades.admin();
         return token(json(ingresar(a.correo(), a.clave()), HttpStatus.OK));
+    }
+
+    private long total(String uri, String token) throws Exception {
+        return json(get(uri, token), HttpStatus.OK).get("totalElementos").asLong();
     }
 
     private Map<String, Object> fila(String id) {

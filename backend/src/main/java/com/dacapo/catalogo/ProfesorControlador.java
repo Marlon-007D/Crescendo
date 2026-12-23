@@ -11,6 +11,9 @@ import com.dacapo.catalogo.Edicion.CursoPeticion;
 import com.dacapo.catalogo.Edicion.EstadoPeticion;
 import com.dacapo.catalogo.Edicion.MaterialPeticion;
 import com.dacapo.catalogo.Edicion.OrdenPeticion;
+import com.dacapo.catalogo.Edicion.PlanPeticion;
+import com.dacapo.catalogo.Edicion.ReunionPeticion;
+import com.dacapo.catalogo.Edicion.UnidadPeticion;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -84,6 +88,7 @@ class ProfesorControlador {
         servicio.borrarCurso(jwt, id);
     }
 
+    /** Al final de la última unidad (la forma de antes de las unidades); /unidades/{id}/clases elige la unidad. */
     @PostMapping("/cursos/{id}/clases")
     @ResponseStatus(HttpStatus.CREATED)
     CursoEdicion crearClase(@AuthenticationPrincipal Jwt jwt,
@@ -96,6 +101,55 @@ class ProfesorControlador {
             @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody OrdenPeticion p) {
         return servicio.ordenar(jwt, id, p == null ? null : p.clases());
     }
+
+    // --- reunión semanal -------------------------------------------------------------------------
+
+    /** Pone o cambia la reunión semanal del curso (Meet o Zoom, día y hora, zona horaria). */
+    @PutMapping("/cursos/{id}/reunion")
+    CursoEdicion cambiarReunion(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody ReunionPeticion p) {
+        return servicio.cambiarReunion(jwt, id, p);
+    }
+
+    @DeleteMapping("/cursos/{id}/reunion")
+    CursoEdicion quitarReunion(@AuthenticationPrincipal Jwt jwt, @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id) {
+        return servicio.quitarReunion(jwt, id);
+    }
+
+    // --- unidades (su id es un UUID; si no lo es, 404 como una que no existe) --------------------
+
+    @PostMapping("/cursos/{id}/unidades")
+    @ResponseStatus(HttpStatus.CREATED)
+    CursoEdicion crearUnidad(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody UnidadPeticion p) {
+        return servicio.crearUnidad(jwt, id, p);
+    }
+
+    @PatchMapping("/unidades/{id}")
+    CursoEdicion editarUnidad(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody UnidadPeticion p) {
+        return servicio.editarUnidad(jwt, id, p);
+    }
+
+    /** Borra la unidad con sus clases y su material (también los archivos del almacén). */
+    @DeleteMapping("/unidades/{id}")
+    CursoEdicion borrarUnidad(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return servicio.borrarUnidad(jwt, id);
+    }
+
+    @PostMapping("/unidades/{id}/clases")
+    @ResponseStatus(HttpStatus.CREATED)
+    CursoEdicion crearClaseEnUnidad(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody ClasePeticion p) {
+        return servicio.crearClaseEnUnidad(jwt, id, p);
+    }
+
+    /** Orden de unidades y clases (una clase puede pasar a otra unidad del curso). */
+    @PatchMapping("/cursos/{id}/plan")
+    CursoEdicion ordenarPlan(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable @Pattern(regexp = ID, message = MENSAJE) String id, @RequestBody PlanPeticion p) {
+        return servicio.ordenarPlan(jwt, id, p);
+    }
+
+    // --- clases ------------------------------------------------------------------------------------
 
     @PatchMapping("/clases/{id}")
     CursoEdicion editarClase(@AuthenticationPrincipal Jwt jwt,

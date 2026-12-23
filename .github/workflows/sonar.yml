@@ -1,4 +1,4 @@
-# Análisis de SonarQube Cloud: pruebas del backend con cobertura (JaCoCo) y análisis de backend y frontend.
+# Análisis de SonarQube Cloud: pruebas del backend (JaCoCo) y del frontend (lcov) con cobertura, y análisis de los dos.
 # Se ve en la pestaña Actions y en los pull requests. Configuración del análisis: sonar-project.properties.
 # Explicación completa: docs/sonarqube.md.
 name: SonarQube Cloud
@@ -74,11 +74,15 @@ jobs:
         working-directory: backend
         run: mvn -B -ntp test
 
-      # El frontend aún no tiene pruebas: se instalan las dependencias para que Sonar resuelva los tipos de
-      # TypeScript. Cuando haya pruebas, aquí irá "npx ng test --watch=false --coverage" (ver docs/sonarqube.md).
+      # También las usa Sonar para resolver los tipos de TypeScript
       - name: Dependencias del frontend
         working-directory: frontend
         run: npm ci --no-audit --no-fund
+
+      # ng test (Vitest con jsdom): ni navegador ni servidor. Si una prueba falla, no hay informe ni análisis.
+      - name: Pruebas del frontend con cobertura (deja coverage/lcov.info)
+        working-directory: frontend
+        run: npm run test:cobertura
 
       - name: Análisis de SonarQube Cloud
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1

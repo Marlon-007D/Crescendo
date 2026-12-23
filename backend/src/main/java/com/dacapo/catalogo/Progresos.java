@@ -48,10 +48,4 @@ class Progresos {
                 """).param(usuario)
                 .query((rs, n) -> new Vista(rs.getString(1), rs.getString(2), Contenido.leer(rs, "completado_en"))).list();
     }
-
-    /** Clases marcadas como vistas (por cualquiera) desde ese momento. */
-    long vistasDesde(Instant desde) {
-        return db.sql("SELECT count(*) FROM progreso WHERE completado_en >= ?").param(Contenido.sql(desde))
-                .query(Long.class).single();
-    }
 }

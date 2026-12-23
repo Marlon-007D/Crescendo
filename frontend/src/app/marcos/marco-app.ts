@@ -35,7 +35,9 @@ const DESTINOS: Record<Modulo, readonly Destino[]> = {
   admin: [
     { texto: 'Resumen', ruta: '/admin', exacto: true },
     { texto: 'Usuarios', ruta: '/admin/usuarios' },
-    { texto: 'Cursos', ruta: '/admin/cursos' },
+    { texto: 'Suscripciones', ruta: '/admin/suscripciones' },
+    // Ingresos (/admin/ingresos) irá aquí cuando esté conectada la pasarela de pago; hoy el resumen solo
+    // enseña su espacio vacío.
     { texto: 'Mi cuenta', ruta: '/admin/cuenta' },
   ],
 };

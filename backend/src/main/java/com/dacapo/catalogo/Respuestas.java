@@ -34,14 +34,15 @@ public final class Respuestas {
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer duracionMin,
             String nivel) {}
 
-    /** La clase completa (solo en GET /api/clases/{id}). */
+    /** La clase completa (solo en GET /api/clases/{id}). Sin video, "video" no sale. */
     public record ClaseDto(
             String id,
             String titulo,
             @JsonInclude(JsonInclude.Include.NON_NULL) String descripcion,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String objetivos,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer duracionMin,
             String nivel,
-            Video video,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Video video,
             List<MaterialDto> material) {}
 
     public record Video(String proveedor, String id) {}
@@ -70,4 +71,49 @@ public final class Respuestas {
             boolean siguienteEsOtroCurso,
             @JsonInclude(JsonInclude.Include.NON_NULL) Boolean borrador,
             @JsonInclude(JsonInclude.Include.NON_NULL) List<String> vistas) {}
+
+    // --- plan de estudio (GET /api/cursos/{id}/plan) ---------------------------------------------
+
+    /**
+     * El plan de un curso: unidades y títulos de sus clases (públicos, como en el catálogo). Solo con sesión
+     * llegan "progreso" y "vista" de cada clase; solo con acceso al curso, "reunion". "borrador" solo en la
+     * vista previa de su profesor o de un ADMIN.
+     */
+    public record PlanCurso(
+            PlanCursoDatos curso,
+            InstrumentoDto instrumento,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean borrador,
+            int totalClases,
+            List<PlanUnidad> unidades,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Progreso progreso,
+            @JsonInclude(JsonInclude.Include.NON_NULL) ReunionPlan reunion,
+            /** true si el curso tiene reunión semanal y quien pide (con sesión) no la ve por no estar suscrito. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean reunionSoloSuscriptores) {}
+
+    public record PlanCursoDatos(String id, String titulo, String nivel, String descripcion) {}
+
+    public record PlanUnidad(
+            String id,
+            int numero,
+            String titulo,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String descripcion,
+            List<PlanClase> clases,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer vistas,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer porcentaje) {}
+
+    /** "libre": la primera clase del curso, que se ve sin cuenta. */
+    public record PlanClase(
+            String id,
+            String titulo,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer duracionMin,
+            boolean libre,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean vista,
+            /** Con sesión: true si esta cuenta no puede abrirla (hace falta suscripción). Sin sesión no sale: "libre" ya lo dice. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean bloqueada) {}
+
+    /** "continuar": la primera clase que aún no ha visto (null si las vio todas). */
+    public record Progreso(int vistas, int porcentaje, boolean completado, ClaseVecina continuar) {}
+
+    /** zona: identificador IANA, para que el navegador pueda mostrar la hora también en la del estudiante. */
+    public record ReunionPlan(String url, String horario, String zona) {}
 }

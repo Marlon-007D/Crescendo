@@ -49,6 +49,12 @@ class SeguridadConfig {
                 .requestMatchers("/api/catalogo", "/api/instrumentos/**", "/api/clases/**").permitAll()
                 // el servicio decide con PermisoDeContenido, igual que para la clase del material
                 .requestMatchers(HttpMethod.GET, "/api/materiales/*/archivo").permitAll()
+                // el plan de un curso: títulos públicos; el progreso y la reunión, según PermisoDeContenido
+                .requestMatchers(HttpMethod.GET, "/api/cursos/*/plan").permitAll()
+                // planes con sus precios configurados: públicos, como /planes en la web
+                .requestMatchers(HttpMethod.GET, "/api/planes").permitAll()
+                // eventos de la pasarela: sin sesión; los protege la firma (y responden 404 si están desactivados)
+                .requestMatchers(HttpMethod.POST, "/api/pagos/eventos").permitAll()
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/registro", "/api/auth/ingresar", "/api/auth/renovar", "/api/auth/salir").permitAll()
                 .requestMatchers("/actuator/health").permitAll()

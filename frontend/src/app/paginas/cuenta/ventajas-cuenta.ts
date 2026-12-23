@@ -11,12 +11,19 @@ export interface Ventaja {
 
 /**
  * Columna de /registro e /ingresar, bajo el título: tres ventajas con un icono sencillo (decorativo: el texto
- * lo dice todo) y la foto recortada del instrumento del tema activo, grande, anclada abajo y cortada por el
- * borde de la página, como en la portada. La foto es decorativa (alt vacío y aria-hidden), solo se pinta en
- * escritorio (≥ 1024 px; con loading="lazy", en móvil ni se descarga) y al cambiar de tema se funde con la
- * misma duración y curva que los colores (0,6 s; 0,15 s sin movimiento con prefers-reduced-motion).
+ * lo dice todo) y la foto del instrumento del tema activo. Regla: la foto se ve ENTERA o no se ve. Ocupa solo
+ * el espacio libre que queda en la columna bajo las ventajas (la «escena», con su propio tamaño de
+ * contenedor), se encaja con object-fit: contain sin recortar nada y deja aire hasta el pie. Si ese espacio
+ * no llega al mínimo para que el instrumento se lea, no se pinta (display: none; con loading="lazy" ni se
+ * descarga) y la columna queda con título, promesa y ventajas. Las fotos son recortes con fondo
+ * transparente, así que no hay rectángulo que disimular: lo que antes dejaba ver un borde recto era la
+ * sombra cortada por overflow: clip, que ya no existe.
  *
- * El anfitrión es display: contents: la lista y la foto se colocan en la rejilla de la página (cuenta.css).
+ * La foto es decorativa (alt vacío y aria-hidden), solo en escritorio (≥ 1024 px) y al cambiar de tema se
+ * funde con la misma duración y curva que los colores (0,6 s; 0,15 s sin movimiento con
+ * prefers-reduced-motion). Las dos capas del fundido se apilan en la misma celda de una rejilla.
+ *
+ * El anfitrión es display: contents: la lista y la escena se colocan en la rejilla de la página (cuenta.css).
  */
 @Component({
   selector: 'app-ventajas-cuenta',
@@ -99,32 +106,44 @@ export interface Ventaja {
       background: color-mix(in srgb, currentColor 11%, transparent);
     }
 
-    /* Foto: ocupa lo que queda de la columna hasta el borde inferior de la página y se corta en él */
+    /*
+     * Escena: el hueco libre de la columna (la fila 1fr de cuenta.css), medido como contenedor. Su contenido no
+     * cuenta para su tamaño (container-type: size), así que nunca empuja el pie ni estira la página: si no
+     * queda hueco, mide 0. El margen inferior es el aire hasta el pie (también para la sombra).
+     */
     .escena {
       grid-area: escena;
       align-self: stretch;
       display: none;
-      position: relative;
-      min-height: clamp(300px, 26vw, 420px);
-      overflow-x: visible;
-      overflow-y: clip;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      container: escena / size;
+      margin: 16px 0 64px;
     }
     .foto {
-      position: absolute;
-      inset: 0;
+      grid-area: 1 / 1;
+      display: none;
+      min-width: 0;
+      min-height: 0;
+      max-height: 560px;
     }
     .foto img {
-      position: absolute;
-      left: 0;
-      bottom: -14%;
+      display: block;
       width: 100%;
-      height: 114%;
+      height: 100%;
       object-fit: contain;
-      object-position: left bottom;
-      filter: drop-shadow(0 2.4vh 3.2vh rgb(20 40 29 / 0.35));
+      object-position: left top;
+      filter: drop-shadow(0 18px 22px rgb(20 40 29 / 0.3));
     }
     .foto[data-id='guitarra'] img {
-      object-position: 12% bottom;
+      object-position: 12% top;
+    }
+    /* Solo si el instrumento cabe entero a un tamaño que se lea; si no, la escena queda vacía (sin foto) */
+    @container escena (min-height: 260px) and (min-width: 280px) {
+      .foto {
+        display: block;
+        align-self: start;
+        height: 100%;
+      }
     }
     .entra {
       animation: entra 0.6s cubic-bezier(0.45, 0, 0.55, 1) both;
@@ -159,7 +178,7 @@ export interface Ventaja {
     }
     @media (min-width: 1024px) {
       .escena {
-        display: block;
+        display: grid;
       }
     }
   `,

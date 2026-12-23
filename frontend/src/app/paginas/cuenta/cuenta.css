@@ -1,7 +1,8 @@
 /* Pantallas de cuenta (/ingresar y /registro).
-   Escritorio (≥ 1024 px): a la izquierda título, frase, ventajas y la foto del instrumento, que llena lo que
-   queda de la columna y se corta en el borde inferior de la página (sin hueco hasta el pie); a la derecha,
-   la tarjeta del formulario. Por debajo de 1024 px, una columna: título, tarjeta y ventajas (sin foto).
+   Escritorio (≥ 1024 px): a la izquierda título, frase, ventajas y, en el hueco que quede debajo, la foto del
+   instrumento entera (o nada si no cabe); a la derecha, la tarjeta del formulario. La rejilla ocupa al menos
+   el alto de la ventana bajo la cabecera fija, para que ese hueco sea el espacio libre real que se ve.
+   Por debajo de 1024 px, una columna: título, tarjeta y ventajas (sin foto).
    Las ventajas y la foto vienen de ventajas-cuenta.ts, que coloca sus piezas en estas áreas. */
 :host {
   display: block;
@@ -14,9 +15,16 @@
   align-items: start;
 }
 .cabeza {
-  grid-area: cabeza;
   display: grid;
   gap: 20px;
+}
+/* Las áreas solo dentro de .cuenta: otras pantallas (Mi cuenta, profesor, admin) usan esta hoja con
+   .cabeza y .formulario en sus propias rejillas, y un grid-area suelto las descolocaba. */
+.cuenta > .cabeza {
+  grid-area: cabeza;
+}
+.cuenta > .formulario {
+  grid-area: form;
 }
 .cabeza .titulo-gigante {
   font-size: clamp(44px, 8.4vw, 120px);
@@ -43,13 +51,22 @@
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'cabeza form' 'ventajas form' 'escena form';
     gap: 40px 64px;
+    /* 136 px: el relleno superior de .pagina, que deja sitio a la cabecera fija */
+    min-height: calc(100dvh - 136px);
   }
   .formulario {
     margin-bottom: 96px;
   }
+  /* El título se mide por el ancho de su columna (no de la ventana): a 1024 px la columna es de 325 px y
+     con 8,4vw «Ingresar» se partía en «Ingresa / r». 22cqw deja la palabra más larga dentro. */
+  .cuenta > .cabeza {
+    container-type: inline-size;
+  }
+  .cuenta > .cabeza .titulo-gigante {
+    font-size: clamp(44px, 22cqw, 120px);
+  }
 }
 .formulario {
-  grid-area: form;
   display: grid;
   gap: 24px;
   padding: 40px;

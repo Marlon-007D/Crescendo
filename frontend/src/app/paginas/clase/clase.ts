@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { NEVER } from 'rxjs';
@@ -7,6 +7,7 @@ import { ArchivoMaterial, DescargaArchivos, mensajeDescarga, nombreTipo, tamanoL
 import { cargaPorParametro, pendiente } from '../../datos/carga';
 import { CatalogoRepositorio } from '../../datos/catalogo.repositorio';
 import { ENLACES } from '../../datos/enlaces';
+import { PlanApi } from '../../datos/plan-api';
 import { ClaseEnContexto, Video } from '../../datos/modelos';
 import { Sesion } from '../../sesion/sesion';
 import { leerProblema } from '../cuenta/formulario';
@@ -42,13 +43,25 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
           </ol>
         </nav>
         <div class="restringida superficie">
-          <p class="etiqueta">Clase con cuenta</p>
-          <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
-          <p class="restringida-texto">Inicia sesión para ver esta clase. Crear la cuenta es gratis y después volverás aquí.</p>
-          <div class="restringida-acciones">
-            <a class="boton-principal" routerLink="/ingresar" [queryParams]="{ volver: '/clases/' + r.clase.id }">Ingresar</a>
-            <a class="boton-borde" routerLink="/registro" [queryParams]="{ volver: '/clases/' + r.clase.id }">Crear cuenta</a>
-          </div>
+          @if (r.motivo === 'suscripcion') {
+            <p class="etiqueta"><svg class="candado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>Clase con suscripción</p>
+            <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
+            <p class="restringida-texto">
+              Esta clase es para quienes tienen la suscripción al plan de {{ r.instrumento.nombre.toLowerCase() }}.
+              Todavía no se puede suscribir desde la web: lo anunciaremos en Planes.
+            </p>
+            <div class="restringida-acciones">
+              <a class="boton-principal" routerLink="/planes" [state]="{ publico: true }">Ver los planes</a>
+            </div>
+          } @else {
+            <p class="etiqueta">Clase con cuenta</p>
+            <h1 class="restringida-titulo">{{ r.clase.titulo }}</h1>
+            <p class="restringida-texto">Inicia sesión para ver esta clase. Crear la cuenta es gratis y después volverás aquí.</p>
+            <div class="restringida-acciones">
+              <a class="boton-principal" routerLink="/ingresar" [queryParams]="{ volver: '/clases/' + r.clase.id }">Ingresar</a>
+              <a class="boton-borde" routerLink="/registro" [queryParams]="{ volver: '/clases/' + r.clase.id }">Crear cuenta</a>
+            </div>
+          }
           <p class="restringida-libre">
             La primera clase del curso es abierta:
             <a [routerLink]="['/clases', r.primeraClase.id]">{{ r.primeraClase.titulo }}</a>
@@ -65,6 +78,8 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
                    puede ser de otro docente -->
               @if (d.borrador) {
                 <li><a [routerLink]="['/profesor/cursos', d.curso.id]">{{ d.curso.titulo }}</a></li>
+              } @else if (enlaces.plan; as plan) {
+                <li><a [routerLink]="plan(d.curso.id)">{{ d.curso.titulo }}</a></li>
               } @else {
                 <li><span>{{ d.curso.titulo }}</span></li>
               }
@@ -72,7 +87,11 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             } @else {
               <li><a [routerLink]="enlaces.catalogo">{{ enlaces.modo === 'estudiante' ? 'Explorar' : 'Instrumentos' }}</a></li>
               <li><a [routerLink]="enlaces.instrumento(d.instrumento.slug)">{{ d.instrumento.nombre }}</a></li>
-              <li><span>{{ d.curso.titulo }}</span></li>
+              @if (enlaces.plan; as plan) {
+                <li><a [routerLink]="plan(d.curso.id)">{{ d.curso.titulo }}</a></li>
+              } @else {
+                <li><span>{{ d.curso.titulo }}</span></li>
+              }
             }
           </ol>
         </nav>
@@ -99,9 +118,6 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             }
             <span class="insignia-prueba">Datos de prueba</span>
           </div>
-          @if (d.clase.descripcion) {
-            <p class="descripcion">{{ d.clase.descripcion }}</p>
-          }
           @if (puedeMarcar()) {
             <div class="marcar">
               <button type="button" class="boton-vista" [class.hecha]="vista()"
@@ -118,39 +134,68 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
           }
         </header>
 
-        <!-- Orden: video, temario, material y pasos. En escritorio el temario va a la derecha;
-             en celular y tableta queda justo debajo del video. -->
-        <div class="rejilla">
-          <div class="video superficie">
-            @if (urlVideo(); as url) {
-              <iframe
-                [src]="url"
-                [title]="'Video de la clase: ' + d.clase.titulo"
-                loading="lazy"
-                allow="encrypted-media; picture-in-picture; fullscreen"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen
-              ></iframe>
-            } @else {
-              <p class="sin-video">Video no disponible.</p>
-            }
-          </div>
+        <!-- Orden: video (si lo hay), texto y objetivos, material y pasos. En escritorio el temario va a la
+             derecha; en celular y tableta, al final. -->
+        <div class="rejilla" [class.con-video]="!!d.clase.video">
+          @if (d.clase.video) {
+            <div class="video superficie">
+              @if (urlVideo(); as url) {
+                <iframe
+                  [src]="url"
+                  [title]="'Video de la clase: ' + d.clase.titulo"
+                  loading="lazy"
+                  allow="encrypted-media; picture-in-picture; fullscreen"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen
+                ></iframe>
+              } @else {
+                <p class="sin-video">Video no disponible.</p>
+              }
+            </div>
+          }
+
+          @if (d.clase.descripcion || objetivos().length) {
+            <section class="texto" aria-labelledby="titulo-texto">
+              <h2 id="titulo-texto" class="titulo-seccion">La clase</h2>
+              @if (d.clase.descripcion) {
+                <p class="texto-clase">{{ d.clase.descripcion }}</p>
+              }
+              @if (objetivos().length) {
+                <div class="objetivos superficie">
+                  <h3 class="objetivos-titulo">Al terminar podrás</h3>
+                  <ul>
+                    @for (o of objetivos(); track $index) {
+                      <li>{{ o }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </section>
+          }
 
           <aside class="temario superficie" aria-labelledby="titulo-temario">
             <p class="etiqueta texto-suave">Curso</p>
             <h2 id="titulo-temario" class="temario-titulo">{{ d.curso.titulo }}</h2>
-            <ol>
-              @for (k of d.curso.clases; track k.id; let i = $index) {
-                <li>
-                  <a [routerLink]="enlaces.clase(k.id)" [attr.aria-current]="k.id === d.clase.id ? 'page' : null"
-                     [class.actual]="k.id === d.clase.id">
-                    <span class="num" [class.num-vista]="vistas().has(k.id)" aria-hidden="true">{{ vistas().has(k.id) ? '✓' : i + 1 }}</span>
-                    <span>{{ k.titulo }}@if (vistas().has(k.id)) {<span class="sr-only"> (vista)</span>}</span>
-                    <span class="texto-suave dur">{{ k.duracionMin ? k.duracionMin + ' min' : '' }}</span>
-                  </a>
-                </li>
+            @if (enlaces.plan; as plan) {
+              <a class="ver-plan" [routerLink]="plan(d.curso.id)">Ver el plan de estudio<span class="sr-only"> de {{ d.curso.titulo }}</span></a>
+            }
+            @for (g of temario(); track g.id) {
+              @if (g.titulo) {
+                <h3 class="temario-unidad">{{ g.titulo }}</h3>
               }
-            </ol>
+              <ol>
+                @for (k of g.clases; track k.id) {
+                  <li>
+                    <a [routerLink]="enlaces.clase(k.id)" [attr.aria-current]="k.id === d.clase.id ? 'page' : null"
+                       [class.actual]="k.id === d.clase.id">
+                      <span class="num" [class.num-vista]="vistas().has(k.id)" aria-hidden="true">{{ vistas().has(k.id) ? '✓' : k.numero }}</span>
+                      <span>{{ k.titulo }}@if (vistas().has(k.id)) {<span class="sr-only"> (vista)</span>}</span>
+                      <span class="texto-suave dur">{{ k.duracionMin ? k.duracionMin + ' min' : '' }}</span>
+                    </a>
+                  </li>
+                }
+              </ol>
+            }
           </aside>
           <section class="material" aria-labelledby="titulo-material">
             <h2 id="titulo-material" class="titulo-seccion">Material</h2>
@@ -263,6 +308,13 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       font-weight: 600;
       text-decoration: none;
     }
+    .candado {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      vertical-align: -1px;
+    }
     .restringida-libre a,
     .sin-material {
       font-weight: 700;
@@ -290,13 +342,6 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       color: inherit;
       font-weight: 700;
       text-underline-offset: 4px;
-    }
-    .descripcion {
-      max-width: 62ch;
-      margin: 4px 0 0;
-      font-size: 19px;
-      line-height: 1.55;
-      white-space: pre-line;
     }
     .marcar {
       display: flex;
@@ -419,12 +464,69 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       grid-template-areas:
-        'video temario'
+        'texto temario'
         'material temario'
         'pasos temario';
       grid-template-rows: auto auto 1fr;
       gap: 48px 32px;
       align-items: start;
+    }
+    .rejilla.con-video {
+      grid-template-areas:
+        'video temario'
+        'texto temario'
+        'material temario'
+        'pasos temario';
+      grid-template-rows: auto auto auto 1fr;
+    }
+    .texto {
+      grid-area: texto;
+      display: grid;
+      gap: 24px;
+    }
+    .texto-clase {
+      max-width: 68ch;
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.65;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .objetivos {
+      display: grid;
+      gap: 12px;
+      padding: 28px 32px;
+    }
+    .objetivos-titulo {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .objetivos ul {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding-left: 1.2em;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .objetivos li::marker {
+      color: var(--dc-ambar);
+    }
+    .ver-plan {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin: -8px 0 8px;
+      color: inherit;
+      font-weight: 700;
+      text-underline-offset: 4px;
+    }
+    .temario-unidad {
+      margin: 16px 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
     }
     .video {
       grid-area: video;
@@ -574,11 +676,18 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       .titulo {
         font-size: clamp(36px, 8.5vw, 64px);
       }
-      .rejilla {
+      .rejilla,
+      .rejilla.con-video {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: 'video' 'temario' 'material' 'pasos';
+        grid-template-areas: 'video' 'texto' 'material' 'pasos' 'temario';
         grid-template-rows: none;
         gap: 32px;
+      }
+      .rejilla:not(.con-video) {
+        grid-template-areas: 'texto' 'material' 'pasos' 'temario';
+      }
+      .texto-clase {
+        font-size: 17px;
       }
       .temario {
         position: static;
@@ -603,6 +712,12 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       .video {
         margin-inline: -20px;
         border-radius: 0;
+      }
+      .objetivos {
+        padding: 22px 20px;
+      }
+      .objetivos ul {
+        font-size: 17px;
       }
       .pieza {
         flex-direction: column;
@@ -651,6 +766,44 @@ export class ClasePagina {
     const c = this.carga();
     return c.estado === 'restringida' ? c.info : null;
   });
+  /** Objetivos de la clase: uno por línea, sin viñetas escritas a mano (se pintan como lista, en texto). */
+  protected readonly objetivos = computed(() =>
+    (this.datos()?.clase.objetivos ?? '')
+      .split('\n')
+      .map((l) => quitarVineta(l.trim()))
+      .filter((l) => l.length > 0),
+  );
+
+  /**
+   * Temario agrupado por unidades: se pide el plan (títulos públicos) una vez por curso. El último curso se
+   * recuerda mientras carga la clase siguiente para no volver a pedirlo al pasar de clase.
+   */
+  private readonly planApi = inject(PlanApi);
+  private readonly cursoId = linkedSignal<string | null, string | null>({
+    source: () => this.datos()?.curso.id ?? null,
+    computation: (id, previo) => id ?? previo?.value ?? null,
+  });
+  private readonly cargaPlan = cargaPorParametro(this.cursoId, (id) => (id ? this.planApi.plan(id) : NEVER));
+  protected readonly temario = computed(() => {
+    const d = this.datos();
+    if (!d) return [];
+    const numero = new Map(d.curso.clases.map((k, i) => [k.id, i + 1]));
+    const resumen = new Map(d.curso.clases.map((k) => [k.id, k]));
+    const plan = this.cargaPlan();
+    if (plan.estado === 'listo' && plan.datos.curso.id === d.curso.id) {
+      return plan.datos.unidades
+        .filter((u) => u.clases.length > 0)
+        .map((u) => ({
+          id: u.id,
+          titulo: u.titulo === `Unidad ${u.numero}` ? u.titulo : `Unidad ${u.numero}: ${u.titulo}`,
+          clases: u.clases
+            .filter((k) => numero.has(k.id))
+            .map((k) => ({ id: k.id, titulo: k.titulo, duracionMin: resumen.get(k.id)?.duracionMin, numero: numero.get(k.id)! })),
+        }));
+    }
+    return [{ id: 'todas', titulo: '', clases: d.curso.clases.map((k, i) => ({ ...k, numero: i + 1 })) }];
+  });
+
   protected readonly urlVideo = computed(() => {
     const v = this.datos()?.clase.video;
     return v ? urlSegura(v, this.sanitizer) : null;
@@ -684,7 +837,7 @@ export class ClasePagina {
         this.titulo.setTitle(`${c.datos.clase.titulo} · ${c.datos.instrumento.nombre} · Da Capo`);
         if (esInstrumento(c.datos.instrumento.slug)) this.tema.elegir(c.datos.instrumento.slug);
       } else if (c.estado === 'restringida') {
-        this.titulo.setTitle(`${c.info.clase.titulo} · Ingresa para verla · Da Capo`);
+        this.titulo.setTitle(`${c.info.clase.titulo} · ${c.info.motivo === 'suscripcion' ? 'Con suscripción' : 'Ingresa para verla'} · Da Capo`);
         if (esInstrumento(c.info.instrumento.slug)) this.tema.elegir(c.info.instrumento.slug);
       } else if (c.estado === 'no-existe') {
         this.titulo.setTitle('Clase no encontrada · Da Capo');
@@ -740,6 +893,11 @@ export class ClasePagina {
       return '';
     }
   }
+}
+
+/** "- Leer en clave de fa" o "• Leer…" → "Leer…" (el profesor puede escribir la viñeta él mismo). */
+function quitarVineta(l: string): string {
+  return l.startsWith('- ') || l.startsWith('• ') || l.startsWith('* ') ? l.slice(2).trim() : l;
 }
 
 function urlSegura(v: Video, s: DomSanitizer): SafeResourceUrl | null {

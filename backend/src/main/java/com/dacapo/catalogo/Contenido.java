@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Instrumentos, cursos, clases y materiales (SQL directo con JdbcClient, igual que en cuentas).
+ * Instrumentos, cursos, unidades, clases y materiales (SQL directo con JdbcClient, igual que en cuentas).
  * Lee y escribe; quién puede hacer qué lo deciden los servicios.
  */
 @Repository
@@ -23,15 +23,21 @@ class Contenido {
 
     record FilaCurso(String id, String instrumento, String instrumentoNombre, String titulo, String nivel,
             String descripcion, int orden, String estado, UUID profesorId, String profesorNombre, String acceso,
-            Instant creadoEn, Instant actualizadoEn) {
+            Instant creadoEn, Instant actualizadoEn, Reunion reunion) {
 
         boolean publicado() {
             return "PUBLICADO".equals(estado);
         }
     }
 
-    record FilaClase(String id, String cursoId, String titulo, String descripcion, Integer duracionMin,
-            String videoProveedor, String videoId, int orden, String acceso, String nivelPropio) {
+    /** Reunión semanal de seguimiento del curso: enlace (Meet o Zoom), día y hora en texto y zona IANA. */
+    record Reunion(String url, String horario, String zona) {}
+
+    record FilaUnidad(UUID id, String cursoId, String titulo, String descripcion, int orden) {}
+
+    /** orden: la posición dentro de su unidad. El video (proveedor e id) es opcional: los dos o ninguno. */
+    record FilaClase(String id, String cursoId, UUID unidadId, String titulo, String descripcion, String objetivos,
+            Integer duracionMin, String videoProveedor, String videoId, int orden, String acceso, String nivelPropio) {
 
         /** El suyo si lo tiene (clases de V2); si no, el del curso. */
         String nivel(FilaCurso curso) {
@@ -80,7 +86,8 @@ class Contenido {
 
     private static final String SELECT_CURSO = """
             SELECT c.id, c.instrumento_slug, i.nombre AS instrumento_nombre, c.titulo, c.nivel, c.descripcion, c.orden,
-                   c.estado, c.profesor_id, u.nombre AS profesor_nombre, c.acceso, c.creado_en, c.actualizado_en
+                   c.estado, c.profesor_id, u.nombre AS profesor_nombre, c.acceso, c.creado_en, c.actualizado_en,
+                   c.reunion_url, c.reunion_horario, c.reunion_zona
             FROM curso c
             JOIN instrumento i ON i.slug = c.instrumento_slug
             LEFT JOIN usuario u ON u.id = c.profesor_id
@@ -110,10 +117,6 @@ class Contenido {
                 .param(profesor).query(Contenido::curso).list();
     }
 
-    List<FilaCurso> todosLosCursos() {
-        return db.sql(SELECT_CURSO + " ORDER BY c.actualizado_en DESC, c.id").query(Contenido::curso).list();
-    }
-
     void insertarCurso(String id, String instrumento, String titulo, String nivel, String descripcion, String acceso,
             UUID profesor, Instant ahora) {
         db.sql("""
@@ -139,6 +142,13 @@ class Contenido {
                 .param("descripcion", descripcion).param("acceso", acceso).param("ahora", sql(ahora)).update();
     }
 
+    /** null quita la reunión. */
+    void cambiarReunion(String id, Reunion r, Instant ahora) {
+        db.sql("UPDATE curso SET reunion_url = ?, reunion_horario = ?, reunion_zona = ?, actualizado_en = ? WHERE id = ?")
+                .params(r == null ? null : r.url(), r == null ? null : r.horario(), r == null ? null : r.zona(), sql(ahora), id)
+                .update();
+    }
+
     void cambiarEstado(String id, String estado, Instant ahora) {
         db.sql("UPDATE curso SET estado = ?, actualizado_en = ? WHERE id = ?").params(estado, sql(ahora), id).update();
     }
@@ -155,47 +165,98 @@ class Contenido {
         return db.sql("SELECT EXISTS (SELECT 1 FROM curso WHERE id = ?)").param(id).query(Boolean.class).single();
     }
 
+    // --- unidades ---------------------------------------------------------------------------------
+
+    private static final String SELECT_UNIDAD = "SELECT id, curso_id, titulo, descripcion, orden FROM unidad";
+
+    List<FilaUnidad> unidadesDe(String curso) {
+        return db.sql(SELECT_UNIDAD + " WHERE curso_id = ? ORDER BY orden").param(curso).query(Contenido::unidad).list();
+    }
+
+    Optional<FilaUnidad> unidad(UUID id) {
+        return db.sql(SELECT_UNIDAD + " WHERE id = ?").param(id).query(Contenido::unidad).optional();
+    }
+
+    UUID insertarUnidad(String curso, String titulo, String descripcion) {
+        UUID id = UUID.randomUUID();
+        db.sql("""
+                INSERT INTO unidad (id, curso_id, titulo, descripcion, orden)
+                VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(orden), 0) + 1 FROM unidad WHERE curso_id = ?))
+                """).params(id, curso, titulo, descripcion, curso).update();
+        return id;
+    }
+
+    void actualizarUnidad(UUID id, String titulo, String descripcion) {
+        db.sql("UPDATE unidad SET titulo = ?, descripcion = ? WHERE id = ?").params(titulo, descripcion, id).update();
+    }
+
+    /** Borra la unidad; sus clases (con su material y el progreso en ellas) se van con ella. */
+    void borrarUnidad(UUID id) {
+        db.sql("DELETE FROM unidad WHERE id = ?").param(id).update();
+    }
+
+    int contarUnidades(String curso) {
+        return db.sql("SELECT count(*) FROM unidad WHERE curso_id = ?").param(curso).query(Integer.class).single();
+    }
+
+    void colocarUnidad(UUID id, int orden) {
+        db.sql("UPDATE unidad SET orden = ? WHERE id = ?").params(orden, id).update();
+    }
+
     // --- clases -----------------------------------------------------------------------------------
 
-    private static final String SELECT_CLASE =
-            "SELECT id, curso_id, titulo, descripcion, duracion_min, video_proveedor, video_id, orden, acceso, nivel FROM clase";
+    /** En el orden del plan: unidad tras unidad y, dentro de cada una, por su posición. */
+    private static final String SELECT_CLASE = """
+            SELECT k.id, k.curso_id, k.unidad_id, k.titulo, k.descripcion, k.objetivos, k.duracion_min, k.video_proveedor,
+                   k.video_id, k.orden, k.acceso, k.nivel
+            FROM clase k JOIN unidad u ON u.id = k.unidad_id
+            """;
 
-    /** Las clases de esos cursos, en orden dentro de cada uno. */
+    /** Las clases de esos cursos, en el orden del plan dentro de cada uno. */
     List<FilaClase> clasesDe(Collection<String> cursos) {
         if (cursos.isEmpty()) return List.of();
-        return db.sql(SELECT_CLASE + " WHERE curso_id IN (:cursos) ORDER BY curso_id, orden").param("cursos", cursos)
-                .query(Contenido::clase).list();
+        return db.sql(SELECT_CLASE + " WHERE k.curso_id IN (:cursos) ORDER BY k.curso_id, u.orden, k.orden")
+                .param("cursos", cursos).query(Contenido::clase).list();
     }
 
     Optional<FilaClase> clase(String id) {
-        return db.sql(SELECT_CLASE + " WHERE id = ?").param(id).query(Contenido::clase).optional();
+        return db.sql(SELECT_CLASE + " WHERE k.id = ?").param(id).query(Contenido::clase).optional();
     }
 
-    void insertarClase(String id, String curso, String titulo, String descripcion, Integer duracion, String videoId,
+    /** Al final de su unidad. videoId null: sin video. */
+    void insertarClase(String id, String curso, UUID unidad, String titulo, String descripcion, String objetivos,
+            Integer duracion, String videoId, String acceso) {
+        db.sql("""
+                INSERT INTO clase (id, curso_id, unidad_id, titulo, descripcion, objetivos, duracion_min, video_proveedor,
+                                   video_id, orden, acceso)
+                VALUES (:id, :curso, :unidad, :titulo, :descripcion, :objetivos, :duracion, :proveedor, :video,
+                        (SELECT COALESCE(MAX(orden), 0) + 1 FROM clase WHERE unidad_id = :unidad), :acceso)
+                """).param("id", id).param("curso", curso).param("unidad", unidad).param("titulo", titulo)
+                .param("descripcion", descripcion).param("objetivos", objetivos).param("duracion", duracion)
+                .param("proveedor", videoId == null ? null : "youtube").param("video", videoId).param("acceso", acceso)
+                .update();
+    }
+
+    void actualizarClase(String id, String titulo, String descripcion, String objetivos, Integer duracion, String videoId,
             String acceso) {
         db.sql("""
-                INSERT INTO clase (id, curso_id, titulo, descripcion, duracion_min, video_proveedor, video_id, orden, acceso)
-                VALUES (?, ?, ?, ?, ?, 'youtube', ?, (SELECT COALESCE(MAX(orden), 0) + 1 FROM clase WHERE curso_id = ?), ?)
-                """).params(id, curso, titulo, descripcion, duracion, videoId, curso, acceso).update();
-    }
-
-    void actualizarClase(String id, String titulo, String descripcion, Integer duracion, String videoId, String acceso) {
-        db.sql("""
-                UPDATE clase SET titulo = ?, descripcion = ?, duracion_min = ?, video_proveedor = 'youtube', video_id = ?,
-                                 acceso = ?
+                UPDATE clase SET titulo = ?, descripcion = ?, objetivos = ?, duracion_min = ?, video_proveedor = ?,
+                                 video_id = ?, acceso = ?
                 WHERE id = ?
-                """).params(titulo, descripcion, duracion, videoId, acceso, id).update();
+                """).params(titulo, descripcion, objetivos, duracion, videoId == null ? null : "youtube", videoId, acceso, id)
+                .update();
     }
 
     void borrarClase(String id) {
         db.sql("DELETE FROM clase WHERE id = ?").param(id).update();
     }
 
-    /** Las posiciones pasan a ser 1, 2, 3… en el orden dado (la unicidad se comprueba al confirmar). */
-    void ordenar(String curso, List<String> ids) {
-        for (int i = 0; i < ids.size(); i++) {
-            db.sql("UPDATE clase SET orden = ? WHERE id = ? AND curso_id = ?").params(i + 1, ids.get(i), curso).update();
-        }
+    /**
+     * Pone la clase en esa unidad y posición (la unicidad del orden se comprueba al confirmar). La clave ajena
+     * (unidad_id, curso_id) impide llevarla a una unidad de otro curso.
+     */
+    void colocarClase(String id, UUID unidad, int orden) {
+        db.sql("UPDATE clase SET unidad_id = ?, orden = ? WHERE id = ?").params(unidad, orden, id).update();
     }
 
     int contarClases(String curso) {
@@ -243,6 +304,13 @@ class Contenido {
                 """).param(curso).query(String.class).list();
     }
 
+    List<String> archivosDeUnidad(UUID unidad) {
+        return db.sql("""
+                SELECT m.archivo_ruta FROM material m JOIN clase k ON k.id = m.clase_id
+                WHERE k.unidad_id = ? AND m.archivo_ruta IS NOT NULL
+                """).param(unidad).query(String.class).list();
+    }
+
     List<String> archivosDeClase(String clase) {
         return db.sql("SELECT archivo_ruta FROM material WHERE clase_id = ? AND archivo_ruta IS NOT NULL").param(clase)
                 .query(String.class).list();
@@ -273,18 +341,26 @@ class Contenido {
     // --- filas ------------------------------------------------------------------------------------
 
     private static FilaCurso curso(ResultSet rs, int n) throws SQLException {
+        String reunion = rs.getString("reunion_url");
         return new FilaCurso(rs.getString("id"), rs.getString("instrumento_slug"), rs.getString("instrumento_nombre"),
                 rs.getString("titulo"), rs.getString("nivel"), rs.getString("descripcion"), rs.getInt("orden"),
                 rs.getString("estado"), rs.getObject("profesor_id", UUID.class), rs.getString("profesor_nombre"),
-                rs.getString("acceso"), leer(rs, "creado_en"), leer(rs, "actualizado_en"));
+                rs.getString("acceso"), leer(rs, "creado_en"), leer(rs, "actualizado_en"),
+                reunion == null ? null : new Reunion(reunion, rs.getString("reunion_horario"), rs.getString("reunion_zona")));
+    }
+
+    private static FilaUnidad unidad(ResultSet rs, int n) throws SQLException {
+        return new FilaUnidad(rs.getObject("id", UUID.class), rs.getString("curso_id"), rs.getString("titulo"),
+                rs.getString("descripcion"), rs.getInt("orden"));
     }
 
     private static FilaClase clase(ResultSet rs, int n) throws SQLException {
         int leida = rs.getInt("duracion_min");
         Integer duracion = rs.wasNull() ? null : leida; // wasNull habla de la última columna leída
-        return new FilaClase(rs.getString("id"), rs.getString("curso_id"), rs.getString("titulo"),
-                rs.getString("descripcion"), duracion, rs.getString("video_proveedor"),
-                rs.getString("video_id"), rs.getInt("orden"), rs.getString("acceso"), rs.getString("nivel"));
+        return new FilaClase(rs.getString("id"), rs.getString("curso_id"), rs.getObject("unidad_id", UUID.class),
+                rs.getString("titulo"), rs.getString("descripcion"), rs.getString("objetivos"), duracion,
+                rs.getString("video_proveedor"), rs.getString("video_id"), rs.getInt("orden"), rs.getString("acceso"),
+                rs.getString("nivel"));
     }
 
     private static FilaMaterial material(ResultSet rs, int n) throws SQLException {

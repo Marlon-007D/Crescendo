@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, lastValueFrom, timeout } from 'rxjs';
 import { API_URL } from '../../datos/api';
 import type { ArchivoMaterial } from '../../datos/archivos';
+export { esEnlaceReunion, zonaLocal, zonasHorarias } from '../../datos/reunion';
 
 const ESPERA_MS = 8_000;
 /** una subida de hasta 20 MB necesita más que una petición normal */
@@ -54,11 +55,16 @@ export interface Alumnos {
 
 export interface ClaseEdicion {
   id: string;
+  /** posición dentro de su unidad */
   orden: number;
+  unidadId: string;
   titulo: string;
+  /** el texto de la clase */
   descripcion: string | null;
-  videoUrl: string;
-  videoId: string;
+  objetivos: string | null;
+  /** null si la clase no tiene video */
+  videoUrl: string | null;
+  videoId: string | null;
   duracionMin: number | null;
   /** el suyo; null si usa el del curso */
   acceso: Acceso | null;
@@ -77,7 +83,33 @@ export interface CursoEdicion {
   profesor: string | null;
   creadoEn: string;
   actualizadoEn: string;
+  /** todas las clases, en el orden del plan (unidad tras unidad) */
   clases: ClaseEdicion[];
+  unidades: UnidadEdicion[];
+  reunion: Reunion | null;
+  /** espacio de archivos del dueño del curso; null en los cursos de prueba sin dueño */
+  espacio: { usado: number; cuota: number } | null;
+}
+
+export interface UnidadEdicion {
+  id: string;
+  orden: number;
+  titulo: string;
+  descripcion: string | null;
+  /** ids de sus clases, en orden (los datos de cada una están en CursoEdicion.clases) */
+  clases: string[];
+}
+
+/** Reunión semanal: enlace de Meet o Zoom, día y hora en texto libre y zona horaria IANA. */
+export interface Reunion {
+  url: string;
+  horario: string;
+  zona: string;
+}
+
+export interface DatosUnidad {
+  titulo: string;
+  descripcion: string;
 }
 
 export interface DatosCurso {
@@ -91,6 +123,8 @@ export interface DatosCurso {
 export interface DatosClase {
   titulo: string;
   descripcion: string;
+  objetivos: string;
+  /** vacío: sin video */
   videoUrl: string;
   duracionMin: number | null;
   /** null: el del curso */
@@ -142,8 +176,33 @@ export class ProfesorApi {
     return this.pedir(this.http.delete<CursoEdicion>(this.url(`/clases/${encodeURIComponent(id)}`)));
   }
 
-  ordenar(cursoId: string, clases: string[]): Promise<CursoEdicion> {
-    return this.pedir(this.http.patch<CursoEdicion>(this.url(`/cursos/${encodeURIComponent(cursoId)}/orden`), { clases }));
+  /** El plan entero en su orden nuevo: todas las unidades y, en cada una, sus clases (pueden cambiar de unidad). */
+  ordenarPlan(cursoId: string, unidades: { id: string; clases: string[] }[]): Promise<CursoEdicion> {
+    return this.pedir(this.http.patch<CursoEdicion>(this.url(`/cursos/${encodeURIComponent(cursoId)}/plan`), { unidades }));
+  }
+
+  crearUnidad(cursoId: string, d: DatosUnidad): Promise<CursoEdicion> {
+    return this.pedir(this.http.post<CursoEdicion>(this.url(`/cursos/${encodeURIComponent(cursoId)}/unidades`), d));
+  }
+
+  editarUnidad(id: string, d: DatosUnidad): Promise<CursoEdicion> {
+    return this.pedir(this.http.patch<CursoEdicion>(this.url(`/unidades/${encodeURIComponent(id)}`), d));
+  }
+
+  borrarUnidad(id: string): Promise<CursoEdicion> {
+    return this.pedir(this.http.delete<CursoEdicion>(this.url(`/unidades/${encodeURIComponent(id)}`)));
+  }
+
+  crearClaseEnUnidad(unidadId: string, d: DatosClase): Promise<CursoEdicion> {
+    return this.pedir(this.http.post<CursoEdicion>(this.url(`/unidades/${encodeURIComponent(unidadId)}/clases`), d));
+  }
+
+  cambiarReunion(cursoId: string, r: Reunion): Promise<CursoEdicion> {
+    return this.pedir(this.http.put<CursoEdicion>(this.url(`/cursos/${encodeURIComponent(cursoId)}/reunion`), r));
+  }
+
+  quitarReunion(cursoId: string): Promise<CursoEdicion> {
+    return this.pedir(this.http.delete<CursoEdicion>(this.url(`/cursos/${encodeURIComponent(cursoId)}/reunion`)));
   }
 
   anadirMaterial(claseId: string, d: { titulo: string; url: string }): Promise<CursoEdicion> {
@@ -222,7 +281,8 @@ export function errorTexto(valor: string, nombre: string, min: number, max: numb
   if (/[<>]/.test(v)) return 'No se admite HTML: quita los signos < y >.';
   const largo = [...v].length;
   const Nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
-  if (largo < min) return `${Nombre} debe tener al menos ${min} caracteres.`;
-  if (largo > max) return `${Nombre} puede tener como máximo ${max} caracteres (tiene ${largo}).`;
+  const n = nombre.startsWith('los ') ? 'n' : '';
+  if (largo < min) return `${Nombre} debe${n} tener al menos ${min} caracteres.`;
+  if (largo > max) return `${Nombre} puede${n} tener como máximo ${max} caracteres (tiene ${largo}).`;
   return null;
 }

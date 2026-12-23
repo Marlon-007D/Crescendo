@@ -27,7 +27,7 @@ type CampoRegistro = 'nombre' | 'correo' | 'clave';
             <span class="insignia-prueba">[texto provisional]</span>
           </div>
           <h1 class="titulo-gigante">Crea tu cuenta</h1>
-          <p class="promesa">Elige tu instrumento y empieza hoy con la primera clase.</p>
+          <p class="promesa">Empieza hoy con la primera clase de piano.</p>
         </div>
 
         <form class="formulario superficie" novalidate (submit)="enviar($event)" aria-labelledby="titulo-form">
@@ -206,6 +206,7 @@ export class Registro {
         this.delServidor.set(deCampos);
         const c = (['nombre', 'correo', 'clave'] as const).find((k) => deCampos[k]);
         if (c) this.enfocar(this.campos[c]());
+        else this.avisar(p.mensaje);
       } else {
         if (p.estado === 429 && p.espera) this.bloqueadoHasta = Date.now() + p.espera * 1000;
         this.avisar(p.mensaje);

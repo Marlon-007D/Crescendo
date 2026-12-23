@@ -95,9 +95,10 @@ function sumarMeses(desde: Date, meses: number): Date {
             </div>
             <div class="campo">
               <label for="activar-plan">Plan</label>
-              <select id="activar-plan" [value]="planElegido()" (change)="planElegido.set(valor($event))">
+              <select id="activar-plan" (change)="planElegido.set(valor($event))">
+                <!-- [selected] y no [value] en la lista: al pintar, [value] llega antes de que existan las opciones -->
                 @for (p of planesActivos(); track p.id) {
-                  <option [value]="p.id">{{ etiqueta(p) }}</option>
+                  <option [value]="p.id" [selected]="p.id === planElegido()">{{ etiqueta(p) }}</option>
                 }
               </select>
             </div>
@@ -115,19 +116,19 @@ function sumarMeses(desde: Date, meses: number): Date {
       <form class="filtros filtros-suscripciones" aria-label="Filtrar suscripciones" (submit)="$event.preventDefault()">
         <div class="campo">
           <label for="filtro-estado">Estado</label>
-          <select id="filtro-estado" [value]="filtro().estado" (change)="filtrar({ estado: $any(valor($event)) })">
-            <option value="">Todos</option>
+          <select id="filtro-estado" (change)="filtrar({ estado: $any(valor($event)) })">
+            <option value="" [selected]="filtro().estado === ''">Todos</option>
             @for (e of estados; track e) {
-              <option [value]="e">{{ nombresEstado[e] }}</option>
+              <option [value]="e" [selected]="filtro().estado === e">{{ nombresEstado[e] }}</option>
             }
           </select>
         </div>
         <div class="campo">
           <label for="filtro-plan">Plan</label>
-          <select id="filtro-plan" [value]="filtro().plan" (change)="filtrar({ plan: valor($event) })">
-            <option value="">Todos</option>
+          <select id="filtro-plan" (change)="filtrar({ plan: valor($event) })">
+            <option value="" [selected]="filtro().plan === ''">Todos</option>
             @for (p of planes(); track p.id) {
-              <option [value]="p.id">{{ etiqueta(p) }}</option>
+              <option [value]="p.id" [selected]="filtro().plan === p.id">{{ etiqueta(p) }}</option>
             }
           </select>
         </div>

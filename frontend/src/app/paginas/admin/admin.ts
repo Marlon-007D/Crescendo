@@ -74,19 +74,20 @@ function leerFiltro(p: ParamMap): FiltroCuentas {
         </div>
         <div class="campo">
           <label for="filtro-rol">Rol</label>
-          <select id="filtro-rol" [value]="filtro().rol" (change)="filtrar({ rol: $any(valor($event)) })">
-            <option value="">Todos</option>
+          <select id="filtro-rol" (change)="filtrar({ rol: $any(valor($event)) })">
+            <!-- [selected] y no [value] en la lista: al pintar, [value] llega antes de que existan las opciones -->
+            <option value="" [selected]="filtro().rol === ''">Todos</option>
             @for (r of roles; track r) {
-              <option [value]="r">{{ nombres[r] }}</option>
+              <option [value]="r" [selected]="filtro().rol === r">{{ nombres[r] }}</option>
             }
           </select>
         </div>
         <div class="campo">
           <label for="filtro-estado">Estado</label>
-          <select id="filtro-estado" [value]="filtro().estado" (change)="filtrar({ estado: $any(valor($event)) })">
-            <option value="">Todas</option>
-            <option value="activa">Activas</option>
-            <option value="desactivada">Desactivadas</option>
+          <select id="filtro-estado" (change)="filtrar({ estado: $any(valor($event)) })">
+            <option value="" [selected]="filtro().estado === ''">Todas</option>
+            <option value="activa" [selected]="filtro().estado === 'activa'">Activas</option>
+            <option value="desactivada" [selected]="filtro().estado === 'desactivada'">Desactivadas</option>
           </select>
         </div>
         @if (hayFiltros()) {

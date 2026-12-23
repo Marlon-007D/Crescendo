@@ -206,6 +206,7 @@ export class Registro {
         this.delServidor.set(deCampos);
         const c = (['nombre', 'correo', 'clave'] as const).find((k) => deCampos[k]);
         if (c) this.enfocar(this.campos[c]());
+        else this.avisar(p.mensaje);
       } else {
         if (p.estado === 429 && p.espera) this.bloqueadoHasta = Date.now() + p.espera * 1000;
         this.avisar(p.mensaje);

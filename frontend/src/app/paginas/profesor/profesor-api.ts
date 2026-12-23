@@ -281,7 +281,8 @@ export function errorTexto(valor: string, nombre: string, min: number, max: numb
   if (/[<>]/.test(v)) return 'No se admite HTML: quita los signos < y >.';
   const largo = [...v].length;
   const Nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
-  if (largo < min) return `${Nombre} debe tener al menos ${min} caracteres.`;
-  if (largo > max) return `${Nombre} puede tener como máximo ${max} caracteres (tiene ${largo}).`;
+  const n = nombre.startsWith('los ') ? 'n' : '';
+  if (largo < min) return `${Nombre} debe${n} tener al menos ${min} caracteres.`;
+  if (largo > max) return `${Nombre} puede${n} tener como máximo ${max} caracteres (tiene ${largo}).`;
   return null;
 }

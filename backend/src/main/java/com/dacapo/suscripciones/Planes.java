@@ -46,6 +46,20 @@ class Planes {
                 .optional();
     }
 
+    /** El plan como lo ve el panel, o vacío si no existe. */
+    Optional<PlanDto> paraAdmin(String id) {
+        return db.sql(COLUMNAS + " WHERE id = ?").param(id).query((rs, n) -> dto(rs, true)).optional();
+    }
+
+    /** Cambia precio, inscripción, descuento y si se ofrece; true si existía. */
+    boolean actualizar(String id, long precio, long inscripcion, Integer descuento, boolean activo) {
+        return db.sql("""
+                UPDATE plan SET precio_centavos = ?, inscripcion_centavos = ?, descuento_porcentaje = ?, activo = ?,
+                       actualizado_en = now()
+                WHERE id = ?
+                """).params(precio, inscripcion, descuento, activo, id).update() == 1;
+    }
+
     private static PlanDto dto(ResultSet rs, boolean conActivo) throws SQLException {
         Periodicidad p = Periodicidad.valueOf(rs.getString("periodicidad"));
         Integer descuento = rs.getObject("descuento_porcentaje", Integer.class);

@@ -1,10 +1,12 @@
 package com.dacapo.suscripciones;
 
 import com.dacapo.cuentas.Actores;
+import com.dacapo.suscripciones.Modelos.EdicionPlan;
 import com.dacapo.suscripciones.Modelos.ListaPlanes;
 import com.dacapo.suscripciones.Modelos.MiSuscripcion;
 import com.dacapo.suscripciones.Modelos.NuevaSuscripcion;
 import com.dacapo.suscripciones.Modelos.PaginaSuscripciones;
+import com.dacapo.suscripciones.Modelos.PlanDto;
 import com.dacapo.suscripciones.Modelos.SuscripcionAdmin;
 import com.dacapo.web.ErrorApi;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -54,6 +57,12 @@ class Controladores {
     @GetMapping("/api/admin/planes")
     ListaPlanes todosLosPlanes(@AuthenticationPrincipal Jwt jwt) {
         return servicio.todosLosPlanes(actores.activo(jwt));
+    }
+
+    /** Editar precio, inscripción, descuento y si se ofrece un plan (solo ADMIN). */
+    @PatchMapping("/api/admin/planes/{id}")
+    PlanDto editarPlan(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @Valid @RequestBody EdicionPlan p) {
+        return servicio.editarPlan(actores.activo(jwt), id, p);
     }
 
     /** ?estado= vigente, programada, vencida, cancelada o pendiente; ?plan= id del plan; ?pagina= desde 0 (10 por página). */

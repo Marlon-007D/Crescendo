@@ -2,7 +2,10 @@ package com.dacapo.suscripciones;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -80,4 +83,27 @@ public final class Modelos {
             String correo,
             @NotBlank(message = "Elige un plan.") @Size(max = 40, message = "Ese plan no existe.")
             String plan) {}
+
+    /** Máximo que se acepta para un precio o una inscripción: 100 000 USD, en centavos (evita errores de dedo). */
+    static final long MAXIMO_CENTAVOS = 10_000_000L;
+
+    /**
+     * Editar un plan desde el panel: precio e inscripción en centavos (0 = sin definir / sin inscripción),
+     * descuento informativo de 1 a 99 o null para quitarlo, y si se ofrece. Cambiarlo no toca las suscripciones
+     * que ya existen.
+     */
+    public record EdicionPlan(
+            @NotNull(message = "Indica el precio (0 si aún no está definido).")
+            @Min(value = 0, message = "El precio no puede ser negativo.")
+            @Max(value = MAXIMO_CENTAVOS, message = "El precio puede ser como máximo de 100000 USD.")
+            Long precioCentavos,
+            @NotNull(message = "Indica la inscripción (0 si no se cobra).")
+            @Min(value = 0, message = "La inscripción no puede ser negativa.")
+            @Max(value = MAXIMO_CENTAVOS, message = "La inscripción puede ser como máximo de 100000 USD.")
+            Long inscripcionCentavos,
+            @Min(value = 1, message = "El descuento va de 1 a 99 %.")
+            @Max(value = 99, message = "El descuento va de 1 a 99 %.")
+            Integer descuentoPorcentaje,
+            @NotNull(message = "Indica si el plan se ofrece.")
+            Boolean activo) {}
 }

@@ -70,6 +70,22 @@ export interface PlanAdmin {
   nombre: string;
   meses: number;
   activo?: boolean;
+  periodicidad?: string;
+  /** en centavos; 0 = precio sin definir */
+  precioCentavos?: number;
+  moneda?: string;
+  /** en centavos; 0 = sin inscripción */
+  inscripcionCentavos?: number;
+  /** solo informativo; falta si no está definido */
+  descuentoPorcentaje?: number;
+}
+
+/** Lo que se cambia de un plan desde /admin/planes (montos en centavos). */
+export interface EdicionPlan {
+  precioCentavos: number;
+  inscripcionCentavos: number;
+  descuentoPorcentaje: number | null;
+  activo: boolean;
 }
 
 /** Una fila de GET /api/admin/suscripciones (ningún dato de pago). */
@@ -139,6 +155,10 @@ export class AdminApi {
 
   planes(): Promise<{ planes: PlanAdmin[] }> {
     return this.pedir(this.http.get<{ planes: PlanAdmin[] }>(`${this.api}/api/admin/planes`));
+  }
+
+  editarPlan(id: string, datos: EdicionPlan): Promise<PlanAdmin> {
+    return this.pedir(this.http.patch<PlanAdmin>(`${this.api}/api/admin/planes/${encodeURIComponent(id)}`, datos));
   }
 
   suscripciones(filtro: FiltroSuscripciones): Promise<PaginaSuscripciones> {

@@ -221,6 +221,53 @@ class SuscripcionesApiTest {
     // --- panel de administración --------------------------------------------------------------------
 
     @Test
+    void unAdminEditaElPrecioDeUnPlanYSeVeEnLaPaginaPublica() throws Exception {
+        String id = "prueba-" + UUID.randomUUID().toString().substring(0, 8);
+        int orden = 1000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(1_000_000);
+        db.sql("INSERT INTO plan (id, instrumento_slug, nombre, periodicidad, orden) VALUES (?, 'piano', 'Prueba', 'MENSUAL', ?)")
+                .params(id, orden).update();
+        String uri = "/api/admin/planes/" + id;
+        Map<String, Object> edicion = new HashMap<>(Map.of("precioCentavos", 2999, "inscripcionCentavos", 1500,
+                "descuentoPorcentaje", 15, "activo", true));
+
+        // solo un ADMIN activo
+        for (String t : new String[] {null, estudiante().token, cuenta("PROFESOR").token}) {
+            assertThat(patch(uri, edicion, t)).hasStatus(t == null ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN);
+        }
+        assertThat(db.sql("SELECT precio_centavos FROM plan WHERE id = ?").param(id).query(Long.class).single()).isZero();
+
+        JsonNode plan = json(patch(uri, edicion, admin()), HttpStatus.OK);
+        assertThat(plan.get("precioCentavos").asLong()).isEqualTo(2999);
+        assertThat(plan.get("inscripcionCentavos").asLong()).isEqualTo(1500);
+        assertThat(plan.get("descuentoPorcentaje").asInt()).isEqualTo(15);
+        assertThat(plan.get("activo").asBoolean()).isTrue();
+        JsonNode publico = null;
+        for (JsonNode p : json(get("/api/planes", null), HttpStatus.OK).get("planes")) {
+            if (id.equals(p.get("id").asString())) publico = p;
+        }
+        assertThat(publico).isNotNull();
+        assertThat(publico.get("precioCentavos").asLong()).isEqualTo(2999);
+
+        // quitar el descuento y retirarlo: deja de ofrecerse
+        edicion.put("descuentoPorcentaje", null);
+        edicion.put("activo", false);
+        JsonNode retirado = json(patch(uri, edicion, admin()), HttpStatus.OK);
+        assertThat(retirado.has("descuentoPorcentaje")).isFalse();
+        assertThat(cuerpo(get("/api/planes", null))).doesNotContain(id);
+
+        // datos no válidos y plan inexistente
+        for (Map<String, Object> malo : List.<Map<String, Object>>of(
+                Map.of("precioCentavos", -1, "inscripcionCentavos", 0, "activo", true),
+                Map.of("precioCentavos", 10_000_001, "inscripcionCentavos", 0, "activo", true),
+                Map.of("precioCentavos", 100, "inscripcionCentavos", 0, "descuentoPorcentaje", 100, "activo", true),
+                Map.of("inscripcionCentavos", 0, "activo", true))) {
+            assertThat(patch(uri, malo, admin())).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(patch("/api/admin/planes/no-existe", edicion, admin())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(db.sql("SELECT precio_centavos FROM plan WHERE id = ?").param(id).query(Long.class).single()).isEqualTo(2999);
+    }
+
+    @Test
     void elPanelDeSuscripcionesEsSoloDeUnAdminActivo() throws Exception {
         String sid = UUID.randomUUID().toString();
         Map<String, String> nueva = Map.of("correo", "nadie@dacapo.test", "plan", "piano-mensual");

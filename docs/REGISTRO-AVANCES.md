@@ -3,16 +3,16 @@
 Registro vivo del proyecto. Cada fase del plan termina actualizando esta tabla.
 Estados: **pendiente**, **en curso**, **hecho**. Fechas en AAAA-MM-DD.
 
-Última revisión: 2026-12-13, rama `claude/crescendo-fase-2` (sale de `develop`, commit `71b9125`).
+Última revisión: 2026-12-24, rama `claude/crescendo-fase-3` (sale de `develop`, commit `d23eb6c`).
 
 ## Stack real del repo
 
 - **Frontend:** Angular 21 standalone, signals, rutas en diferido, Tailwind 4, GSAP. Carpeta `frontend/`.
 - **Backend:** Spring Boot 4.2 (Java 24), Spring Security 7, JWT + cookie de renovación, Flyway. Carpeta `backend/`.
-- **Base de datos:** PostgreSQL (migraciones V1 a V6: instrumento, curso, clase, material, progreso, usuario,
-  sesión de renovación, intentos, identidad externa; V6 añade archivos a los materiales).
-- **Videos:** YouTube embebido sin cookies. **Materiales:** enlaces https o archivos subidos (PDF, PNG, JPG, MP3)
-  guardados en disco, en la carpeta `DACAPO_ARCHIVOS_DIR` (por defecto `backend/almacen/`, fuera de git).
+- **Base de datos:** PostgreSQL con migraciones V1 a V11 (catálogo, cuentas, cursos editables, archivos de material,
+  límite de subidas, índices del panel, plan de estudio, planes y suscripciones, datos de demostración).
+- **Clases:** plan de estudio por unidades con texto, objetivos, materiales y video opcional (YouTube sin cookies).
+  **Archivos:** PDF, PNG, JPG y MP3 en disco o en S3 (Cloudflare R2, Supabase Storage), con límite de subidas.
 
 Nota: el plan de módulos proponía Supabase. El repo ya usa Spring Boot + PostgreSQL, así que las fases siguientes
 se adaptan a ese stack.
@@ -23,25 +23,25 @@ se adaptan a ese stack.
 |---|---|---|---|
 | Repositorio en GitHub | hecho | 2026-12-09 | `main` solo tiene marca y docs; el código está en `develop` |
 | Arquitectura base (rutas, marcos, guardas por rol) | hecho | 2026-12-11 | Marco público y marco de app por rol; `/estudiante`, `/profesor`, `/admin` en diferido; guardas `portada`, `sinSesion`, `claseEnModulo` y de rol; redirección de rutas antiguas |
-| Backend: API, base de datos y migraciones | hecho | 2026-12-11 | Catálogo, clases, progreso, profesor y admin; pruebas de API en `backend/src/test` |
+| Backend: API, base de datos y migraciones | hecho | 2026-12-23 | Catálogo, clases, progreso, profesor, admin, planes y suscripciones; pruebas de API y del frontend (Vitest) con cobertura en SonarQube |
 | Auth y roles | hecho | 2026-12-10 | Registro (solo ESTUDIANTE), ingreso, renovación, salir, cambiar clave; ADMIN ⊃ PROFESOR ⊃ ESTUDIANTE; límite de intentos; Google opcional (se activa con credenciales) |
 | Público: portada con selector de instrumento | hecho | 2026-12-10 | Guitarra, violín y piano con cambio de tema |
 | Público: secciones de inicio | en curso | 2026-12-10 | Cinta, cómo funciona, para quién, quiénes somos y lista de espera; varios textos siguen como **[texto pendiente]** |
 | Público: catálogo, instrumento y clase | hecho | 2026-12-11 | La primera clase de cada curso es pública; las demás piden sesión (401) |
-| Público: precios | pendiente | | No hay página de precios todavía |
+| Público: precios | hecho | 2026-12-24 | Página Planes con los planes de la base. El precio se edita en /admin/planes; mientras vale 0 sale «[precio por definir]» |
 | Estudiante: inicio y mis cursos | hecho | 2026-12-11 | "Continuar donde lo dejaste", % por curso, estado vacío |
-| Estudiante: reproductor de clases | hecho | 2026-12-11 | Video, materiales, anterior/siguiente, marcar como vista. No guarda el segundo del video |
+| Estudiante: reproductor de clases | hecho | 2026-12-13 | Plan de estudio por unidades, texto, objetivos, materiales y video opcional; marcar como vista |
 | Estudiante: progreso y cuenta | en curso | 2026-12-11 | % por curso y cambio de contraseña hechos; falta una pantalla de progreso con más detalle (racha, historial) |
-| Profesor: cursos y editor | hecho | 2026-12-11 | Crear, editar, ordenar clases por teclado, publicar (exige al menos una clase), borrar solo borradores |
+| Profesor: cursos y editor | hecho | 2026-12-13 | Crear, editar, publicar y armar el plan de estudio por unidades con reunión semanal |
 | Profesor: subir material | hecho | 2026-12-13 | Enlace https o archivo PDF, PNG, JPG o MP3 de hasta 20 MB. El tipo se comprueba por el contenido, no por el nombre. La descarga sigue los mismos permisos que la clase. Video propio queda fuera (sigue YouTube) |
 | Profesor: alumnos | hecho | 2026-12-13 | `/profesor/cursos/:id/alumnos`: nombre, clases vistas, % de avance y última vista; no muestra correos |
 | Admin: usuarios y roles | hecho | 2026-12-10 | Buscar, paginar, crear PROFESOR/ADMIN, cambiar rol, activar/desactivar |
-| Admin: cursos | hecho | 2026-12-11 | Todos los cursos con su profesor; despublicar |
-| Admin: planes y pagos | pendiente | | Los cursos ya tienen acceso GRATIS o SUSCRIPTORES, pero no hay planes, suscripciones ni pagos |
-| Admin: reportes | en curso | 2026-12-11 | Resumen con cuentas por rol, cursos, clases vistas (7 y 30 días) y registros por semana |
+| Admin: cursos | hecho | 2026-12-13 | Quitado del panel por decisión del 13 dic (los cursos los llevan los profesores); el admin conserva despublicar |
+| Admin: planes y pagos | en curso | 2026-12-24 | Precios editables en /admin/planes y suscripciones manuales en /admin/suscripciones; falta conectar la plataforma de cobro |
+| Admin: reportes | hecho | 2026-12-13 | Panel del negocio: cuentas activas, altas y uso por semana; usuarios de 10 en 10. Los ingresos llegan con los pagos |
 | Pagos en línea | pendiente | | |
 | Responsive y pulido final | en curso | 2026-12-09 | Responsive desde el inicio (pase revisado de 320 a 1440 px); falta el pulido final |
-| Despliegue | pendiente | | |
+| Despliegue | en curso | 2026-12-13 | Guía en `docs/despliegue.md`, perfil de producción endurecido y CSP; falta desplegar |
 
 ## Verificación del 2026-12-12 (fase 0)
 
@@ -92,9 +92,33 @@ Rama `claude/crescendo-fase-2`, sin unir a `develop`.
     antes de producción, junto con un almacenamiento externo (S3 o similar).
   - No se sacaron capturas, porque el entorno no tenía navegador.
 
+## Puesta al día del 2026-12-24 (lo que entró en `develop` del 12 al 23 dic)
+
+- CI con SonarQube Cloud y cobertura (JaCoCo en el backend, Vitest con lcov en el frontend).
+- Sitio público con páginas Planes, Profesores, Recursos y Ayuda; registro e ingreso con la foto del tema.
+- Almacén de archivos local o S3, límite de 30 subidas por hora y 500 MB por profesor (V7), perfil `prod` y CSP.
+- Panel del negocio en /admin y usuarios de 10 en 10 (V8); la lista de cursos sale del panel.
+- Plan de estudio por unidades con texto, objetivos, video opcional y reunión semanal (V9).
+- Planes y suscripciones sin cobro, receptor de eventos de pago desactivado por defecto (V10).
+- Datos de demostración solo en desarrollo (V11).
+
+## Fase 3 del 2026-12-24: precios editables
+
+Rama `claude/crescendo-fase-3`, sin unir a `develop`.
+
+- **API:** `PATCH /api/admin/planes/{id}` (solo ADMIN activo) cambia precio, inscripción, descuento informativo y si el
+  plan se ofrece. Montos en centavos, de 0 a 100 000 USD; no toca las suscripciones que ya existen.
+- **Frontend:** página `/admin/planes` con un formulario por plan (montos en USD con punto o coma) y enlace en el menú.
+- **Pruebas:** una prueba de API nueva (permisos, cambio visible en `/api/planes`, retirar un plan, datos no válidos y
+  plan inexistente) y una de Vitest para la conversión de montos.
+- **Probado con la app levantada:**
+  - Como ADMIN, el precio mensual pasó a 29,99 y `/api/planes` lo mostró.
+  - El estudiante y el profesor recibieron 403, y un precio negativo, 400 con el mensaje en español.
+  - Al final se dejó el precio en 0 otra vez.
+
 ## Próximos pasos sugeridos
 
-1. Página de precios y modelo de planes y suscripciones (tablas, admin de planes, acceso SUSCRIPTORES).
-2. Guardar el segundo del video para retomar la clase.
-3. Límite de subidas y almacenamiento externo de archivos para producción.
-4. Pagos en línea (pasarela que funcione en Ecuador) y despliegue.
+1. Retomar el video donde quedó y una pantalla de progreso más completa para el estudiante.
+2. Definir el precio y el periodo del programa (decisión de ustedes) y ponerlos en /admin/planes.
+3. Elegir la plataforma de cobro y conectarla en modo de pruebas (fase 7).
+4. Desplegar siguiendo `docs/despliegue.md`.

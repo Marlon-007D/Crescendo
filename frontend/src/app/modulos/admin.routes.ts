@@ -24,6 +24,11 @@ export const RUTAS_ADMIN: Routes = rutasDeModulo('admin', [
     loadComponent: () => import('../paginas/admin/admin-suscripciones').then((m) => m.AdminSuscripciones),
   },
   {
+    path: 'planes',
+    title: 'Planes · Administración · Da Capo',
+    loadComponent: () => import('../paginas/admin/admin-planes').then((m) => m.AdminPlanes),
+  },
+  {
     path: 'cuenta',
     title: 'Mi cuenta · Administración · Da Capo',
     loadComponent: () => import('../paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta),

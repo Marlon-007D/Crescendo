@@ -1,10 +1,12 @@
 package com.dacapo.suscripciones;
 
 import com.dacapo.cuentas.Actores.Actor;
+import com.dacapo.suscripciones.Modelos.EdicionPlan;
 import com.dacapo.suscripciones.Modelos.ListaPlanes;
 import com.dacapo.suscripciones.Modelos.MiSuscripcion;
 import com.dacapo.suscripciones.Modelos.NuevaSuscripcion;
 import com.dacapo.suscripciones.Modelos.PaginaSuscripciones;
+import com.dacapo.suscripciones.Modelos.PlanDto;
 import com.dacapo.suscripciones.Modelos.SuscripcionAdmin;
 import com.dacapo.web.ErrorApi;
 import java.time.Clock;
@@ -54,6 +56,20 @@ class SuscripcionesServicio {
     ListaPlanes todosLosPlanes(Optional<Actor> actor) {
         exigirAdmin(actor);
         return new ListaPlanes(planes.todos());
+    }
+
+    /**
+     * Cambia el precio, la inscripción, el descuento informativo y si se ofrece un plan. Las suscripciones que
+     * ya existen no cambian (su fin ya está fijado). 404 si el plan no existe.
+     */
+    PlanDto editarPlan(Optional<Actor> actor, String id, EdicionPlan p) {
+        UUID admin = exigirAdmin(actor).id();
+        String plan = id == null ? "" : id.strip();
+        if (!planes.actualizar(plan, p.precioCentavos(), p.inscripcionCentavos(), p.descuentoPorcentaje(), p.activo())) {
+            throw new ErrorApi(HttpStatus.NOT_FOUND, "No encontrado", "Ese plan no existe.");
+        }
+        log.info("ADMIN {} editó el plan {} (precio {} centavos, activo {})", admin, plan, p.precioCentavos(), p.activo());
+        return planes.paraAdmin(plan).orElseThrow();
     }
 
     MiSuscripcion mia(Actor actor) {

@@ -34,7 +34,7 @@ describe('Marco de la aplicación', () => {
     it.each<[Rol, string, string, string[]]>([
       ['ESTUDIANTE', '/estudiante', 'Mi aprendizaje', ['Inicio', 'Mis cursos', 'Explorar', 'Mi cuenta']],
       ['PROFESOR', '/profesor', 'Área de profesor', ['Resumen', 'Mis cursos', 'Mi cuenta']],
-      ['ADMIN', '/admin', 'Administración', ['Resumen', 'Usuarios', 'Suscripciones', 'Mi cuenta']],
+      ['ADMIN', '/admin', 'Administración', ['Resumen', 'Usuarios', 'Suscripciones', 'Planes', 'Mi cuenta']],
     ])('%s solo ve lo suyo', async (rol, ruta, nombre, secciones) => {
       await entrar(rol, ruta);
       expect(texto(uno(f, '.lateral .modulo'))).toBe(nombre);

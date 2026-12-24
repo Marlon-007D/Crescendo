@@ -25,6 +25,7 @@ const DESTINOS: Record<Modulo, readonly Destino[]> = {
     { texto: 'Inicio', ruta: '/estudiante', exacto: true },
     { texto: 'Mis cursos', ruta: '/estudiante/cursos' },
     { texto: 'Explorar', ruta: '/estudiante/explorar' },
+    { texto: 'Mi progreso', ruta: '/estudiante/progreso' },
     { texto: 'Mi cuenta', ruta: '/estudiante/cuenta' },
   ],
   profesor: [

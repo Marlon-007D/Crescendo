@@ -32,7 +32,7 @@ describe('Marco de la aplicación', () => {
 
   describe('menú de cada módulo', () => {
     it.each<[Rol, string, string, string[]]>([
-      ['ESTUDIANTE', '/estudiante', 'Mi aprendizaje', ['Inicio', 'Mis cursos', 'Explorar', 'Mi cuenta']],
+      ['ESTUDIANTE', '/estudiante', 'Mi aprendizaje', ['Inicio', 'Mis cursos', 'Explorar', 'Mi progreso', 'Mi cuenta']],
       ['PROFESOR', '/profesor', 'Área de profesor', ['Resumen', 'Mis cursos', 'Mi cuenta']],
       ['ADMIN', '/admin', 'Administración', ['Resumen', 'Usuarios', 'Suscripciones', 'Planes', 'Mi cuenta']],
     ])('%s solo ve lo suyo', async (rol, ruta, nombre, secciones) => {

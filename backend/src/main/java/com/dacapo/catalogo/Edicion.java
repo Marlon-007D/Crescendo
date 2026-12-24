@@ -136,4 +136,23 @@ final class Edicion {
 
     /** Respuesta al marcar o desmarcar: cómo queda el curso. */
     record EstadoProgreso(String claseId, boolean vista, List<String> vistas, int totalClases, int porcentaje) {}
+
+    /** Dónde se quedó en el video de una clase (0 = desde el principio). */
+    record PosicionVideo(int segundos) {}
+
+    record GuardarPosicion(
+            @jakarta.validation.constraints.NotNull(message = "Indica los segundos.")
+            @jakarta.validation.constraints.Min(value = 0, message = "Los segundos no pueden ser negativos.")
+            @jakarta.validation.constraints.Max(value = 86400, message = "Como máximo 24 horas.")
+            Integer segundos) {}
+
+    /** Una clase vista en el historial. */
+    record EntradaHistorial(String claseId, String claseTitulo, String cursoId, String cursoTitulo,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) Instant cuando) {}
+
+    /**
+     * /api/mi-progreso: racha de días seguidos con al menos una clase vista (hasta hoy o ayer, en la zona del
+     * navegador), días con actividad en los últimos 30, total de clases vistas y las 30 más recientes.
+     */
+    record MiProgreso(int rachaDias, int mejorRacha, int diasActivos30, int totalVistas, List<EntradaHistorial> historial) {}
 }

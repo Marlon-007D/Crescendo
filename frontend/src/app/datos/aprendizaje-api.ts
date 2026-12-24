@@ -38,6 +38,23 @@ export interface EstadoProgreso {
 }
 
 /** Progreso del estudiante (con sesión: el token lo pone el interceptor). */
+/** Una clase vista en el historial de /estudiante/progreso. */
+export interface EntradaHistorial {
+  claseId: string;
+  claseTitulo: string;
+  cursoId: string;
+  cursoTitulo: string;
+  cuando: string;
+}
+
+export interface MiProgresoDatos {
+  rachaDias: number;
+  mejorRacha: number;
+  diasActivos30: number;
+  totalVistas: number;
+  historial: EntradaHistorial[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AprendizajeApi {
   private readonly http = inject(HttpClient);
@@ -45,6 +62,26 @@ export class AprendizajeApi {
 
   miAprendizaje(): Promise<MiAprendizajeDatos> {
     return lastValueFrom(this.http.get<MiAprendizajeDatos>(`${this.api}/api/mi-aprendizaje`).pipe(timeout(ESPERA_MS)));
+  }
+
+  /** Racha, días activos y últimas clases vistas, contados en la zona horaria del navegador. */
+  miProgreso(): Promise<MiProgresoDatos> {
+    const zona = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+    return lastValueFrom(
+      this.http.get<MiProgresoDatos>(`${this.api}/api/mi-progreso`, { params: { zona } }).pipe(timeout(ESPERA_MS)),
+    );
+  }
+
+  /** En qué segundo del video de una clase se quedó (0 = desde el principio). */
+  async posicion(claseId: string): Promise<number> {
+    const url = `${this.api}/api/progreso/${encodeURIComponent(claseId)}/posicion`;
+    const r = await lastValueFrom(this.http.get<{ segundos: number }>(url).pipe(timeout(ESPERA_MS)));
+    return Number.isInteger(r.segundos) && r.segundos >= 0 ? r.segundos : 0;
+  }
+
+  guardarPosicion(claseId: string, segundos: number): Promise<unknown> {
+    const url = `${this.api}/api/progreso/${encodeURIComponent(claseId)}/posicion`;
+    return lastValueFrom(this.http.put(url, { segundos }).pipe(timeout(ESPERA_MS)));
   }
 
   marcar(claseId: string, vista: boolean): Promise<EstadoProgreso> {

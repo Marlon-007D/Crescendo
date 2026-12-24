@@ -267,6 +267,67 @@ class SuscripcionesApiTest {
         assertThat(db.sql("SELECT precio_centavos FROM plan WHERE id = ?").param(id).query(Long.class).single()).isEqualTo(2999);
     }
 
+    // --- progreso del estudiante -----------------------------------------------------------------
+
+    @Test
+    void elVideoSeRetomaDondeQuedoYSoloEnClasesQuePuedeVer() throws Exception {
+        Curso c = cursoDePiano("SUSCRIPTORES");
+        Cuenta alumno = estudiante();
+        String pos = "/api/progreso/" + c.k1 + "/posicion";
+
+        assertThat(json(get(pos, alumno.token), HttpStatus.OK).get("segundos").asInt()).isZero();
+        assertThat(put(pos, Map.of("segundos", 95), alumno.token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(put(pos, Map.of("segundos", 130), alumno.token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(json(get(pos, alumno.token), HttpStatus.OK).get("segundos").asInt()).isEqualTo(130);
+        // cada cuenta tiene la suya
+        assertThat(json(get(pos, estudiante().token), HttpStatus.OK).get("segundos").asInt()).isZero();
+
+        assertThat(get(pos, null)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(put(pos, Map.of("segundos", 5), null)).hasStatus(HttpStatus.UNAUTHORIZED);
+        // una clase de pago sin suscripción: ni leer ni guardar
+        String ajena = "/api/progreso/" + c.k2 + "/posicion";
+        assertThat(get(ajena, alumno.token)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(ajena, Map.of("segundos", 5), alumno.token)).hasStatus(HttpStatus.FORBIDDEN);
+        for (int malo : new int[] {-1, 86401}) {
+            assertThat(put(pos, Map.of("segundos", malo), alumno.token)).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(put(pos, Map.of(), alumno.token)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/progreso/no-existe/posicion", alumno.token)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void miProgresoCuentaLaRachaLosDiasActivosYElHistorial() throws Exception {
+        Curso c = cursoDePiano("GRATIS");
+        Cuenta alumno = estudiante();
+        JsonNode vacio = json(get("/api/mi-progreso?zona=America/Guayaquil", alumno.token), HttpStatus.OK);
+        assertThat(vacio.get("rachaDias").asInt()).isZero();
+        assertThat(vacio.get("totalVistas").asInt()).isZero();
+        assertThat(vacio.get("historial").size()).isZero();
+
+        assertThat(put("/api/progreso/" + c.k1, alumno.token)).hasStatusOk();
+        assertThat(put("/api/progreso/" + c.k2, alumno.token)).hasStatusOk();
+        assertThat(put("/api/progreso/" + c.k3, alumno.token)).hasStatusOk();
+        // hoy, ayer (seguidos) y hace 5 días (suelto): racha 2 hasta hoy, mejor 2, 3 días activos
+        db.sql("UPDATE progreso SET completado_en = now() - interval '1 day' WHERE usuario_id = ?::uuid AND clase_id = ?")
+                .params(alumno.id, c.k2).update();
+        db.sql("UPDATE progreso SET completado_en = now() - interval '5 days' WHERE usuario_id = ?::uuid AND clase_id = ?")
+                .params(alumno.id, c.k3).update();
+
+        JsonNode p = json(get("/api/mi-progreso?zona=UTC", alumno.token), HttpStatus.OK);
+        assertThat(p.get("rachaDias").asInt()).isEqualTo(2);
+        assertThat(p.get("mejorRacha").asInt()).isEqualTo(2);
+        assertThat(p.get("diasActivos30").asInt()).isEqualTo(3);
+        assertThat(p.get("totalVistas").asInt()).isEqualTo(3);
+        JsonNode h = p.get("historial");
+        assertThat(h.size()).isEqualTo(3);
+        assertThat(h.get(0).get("claseId").asString()).isEqualTo(c.k1);
+        assertThat(h.get(0).get("cursoTitulo").asString()).isNotBlank();
+        assertThat(h.get(2).get("claseId").asString()).isEqualTo(c.k3);
+        // una zona inválida no rompe nada
+        assertThat(get("/api/mi-progreso?zona=No/Existe", alumno.token)).hasStatusOk();
+        assertThat(get("/api/mi-progreso", null)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
     @Test
     void elPanelDeSuscripcionesEsSoloDeUnAdminActivo() throws Exception {
         String sid = UUID.randomUUID().toString();

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild,
+} from '@angular/core';
 import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { NEVER } from 'rxjs';
@@ -118,6 +120,9 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             }
             <span class="insignia-prueba">Datos de prueba</span>
           </div>
+          @if (retomaEn(); as t) {
+            <p class="retoma" role="status">El video sigue donde lo dejaste, en el minuto {{ t }}.</p>
+          }
           @if (puedeMarcar()) {
             <div class="marcar">
               <button type="button" class="boton-vista" [class.hecha]="vista()"
@@ -141,6 +146,8 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
             <div class="video superficie">
               @if (urlVideo(); as url) {
                 <iframe
+                  #reproductor
+                  (load)="escucharVideo()"
                   [src]="url"
                   [title]="'Video de la clase: ' + d.clase.titulo"
                   loading="lazy"
@@ -148,10 +155,13 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
                   referrerpolicy="strict-origin-when-cross-origin"
                   allowfullscreen
                 ></iframe>
+              } @else if (esperandoPosicion()) {
+                <p class="sin-video" role="status">Cargando el video…</p>
               } @else {
                 <p class="sin-video">Video no disponible.</p>
               }
             </div>
+
           }
 
           @if (d.clase.descripcion || objetivos().length) {
@@ -545,6 +555,10 @@ const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
       aspect-ratio: 16 / 9;
       border-radius: 28px;
     }
+    .retoma {
+      margin: 12px 0 0;
+      font-size: 15px;
+    }
     .video iframe {
       display: block;
       width: 100%;
@@ -804,9 +818,34 @@ export class ClasePagina {
     return [{ id: 'todas', titulo: '', clases: d.curso.clases.map((k, i) => ({ ...k, numero: i + 1 })) }];
   });
 
+  /**
+   * Retomar el video: para el ESTUDIANTE se pide primero en qué segundo se quedó (el iframe se pinta ya con
+   * start=), y mientras mira se guarda la posición cada 15 s, al cambiar de clase y al salir. La posición se lee
+   * de los mensajes que el reproductor de YouTube manda por postMessage (enablejsapi=1), sin cargar scripts de
+   * YouTube en la página: solo se aceptan los que vienen de youtube-nocookie.com y de este iframe.
+   */
+  private readonly reproductor = viewChild<ElementRef<HTMLIFrameElement>>('reproductor');
+  private readonly posicion = signal<{ clase: string; segundos: number } | null>(null);
+  protected readonly esperandoPosicion = computed(() => {
+    const d = this.datos();
+    return !!d?.clase.video && this.puedeMarcar() && this.posicion()?.clase !== d.clase.id;
+  });
+  private actual: { clase: string; segundos: number; guardado: number } | null = null;
   protected readonly urlVideo = computed(() => {
-    const v = this.datos()?.clase.video;
-    return v ? urlSegura(v, this.sanitizer) : null;
+    const d = this.datos();
+    const v = d?.clase.video;
+    if (!d || !v) return null;
+    if (!this.puedeMarcar()) return urlSegura(v, this.sanitizer, 0);
+    const p = this.posicion();
+    return p?.clase === d.clase.id ? urlSegura(v, this.sanitizer, p.segundos) : null;
+  });
+  /** "2:10" si retoma más allá del principio. */
+  protected readonly retomaEn = computed(() => {
+    const p = this.posicion();
+    const d = this.datos();
+    if (!p || !d || p.clase !== d.clase.id || inicioVideo(p.segundos) === 0) return null;
+    const s = inicioVideo(p.segundos);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   });
 
   /** Clases vistas de este curso: llegan con la clase y se actualizan al marcar. */
@@ -830,7 +869,68 @@ export class ClasePagina {
   protected readonly errorDescarga = signal('');
   protected readonly mensajeVista = signal('');
 
+  /** Pide al reproductor que avise de su estado (currentTime) por postMessage. */
+  protected escucharVideo(): void {
+    this.reproductor()?.nativeElement.contentWindow?.postMessage(
+      JSON.stringify({ event: 'listening', id: 'dacapo', channel: 'widget' }),
+      ORIGEN_YOUTUBE,
+    );
+  }
+
+  private alMensaje(e: MessageEvent): void {
+    if (e.origin !== ORIGEN_YOUTUBE || e.source !== this.reproductor()?.nativeElement.contentWindow) return;
+    if (typeof e.data !== 'string' || e.data.length > 20_000) return;
+    let datos: unknown;
+    try {
+      datos = JSON.parse(e.data);
+    } catch {
+      return;
+    }
+    const t = (datos as { info?: { currentTime?: unknown } } | null)?.info?.currentTime;
+    const clase = this.posicion()?.clase;
+    if (typeof t !== 'number' || !Number.isFinite(t) || t < 0 || !clase) return;
+    const segundos = Math.min(86_400, Math.floor(t));
+    if (this.actual?.clase !== clase) this.actual = { clase, segundos, guardado: this.posicion()?.segundos ?? 0 };
+    else this.actual.segundos = segundos;
+  }
+
+  /** Guarda la posición si cambió al menos 5 s desde la última vez (y no espera la respuesta). */
+  private guardarPosicion(): void {
+    const a = this.actual;
+    if (!a || Math.abs(a.segundos - a.guardado) < 5) return;
+    a.guardado = a.segundos;
+    this.aprendizaje.guardarPosicion(a.clase, a.segundos).catch(() => {
+      // sin conexión: se intentará en la próxima vuelta
+      a.guardado = -1;
+    });
+  }
+
   constructor() {
+    const alMensaje = (e: MessageEvent) => this.alMensaje(e);
+    window.addEventListener('message', alMensaje);
+    const vuelta = window.setInterval(() => this.guardarPosicion(), 15_000);
+    inject(DestroyRef).onDestroy(() => {
+      this.guardarPosicion();
+      window.removeEventListener('message', alMensaje);
+      window.clearInterval(vuelta);
+    });
+    // al llegar otra clase: guardar la anterior y pedir dónde se quedó en esta
+    effect(() => {
+      const d = this.datos();
+      const pedir = !!d?.clase.video && this.puedeMarcar();
+      untracked(() => {
+        this.guardarPosicion();
+        this.actual = null;
+        if (!d || !pedir || this.posicion()?.clase === d.clase.id) return;
+        const clase = d.clase.id;
+        this.aprendizaje
+          .posicion(clase)
+          .catch(() => 0)
+          .then((segundos) => {
+            if (this.datos()?.clase.id === clase) this.posicion.set({ clase, segundos });
+          });
+      });
+    });
     effect(() => {
       const c = this.carga();
       if (c.estado === 'listo') {
@@ -900,11 +1000,24 @@ function quitarVineta(l: string): string {
   return l.startsWith('- ') || l.startsWith('• ') || l.startsWith('* ') ? l.slice(2).trim() : l;
 }
 
-function urlSegura(v: Video, s: DomSanitizer): SafeResourceUrl | null {
+const ORIGEN_YOUTUBE = 'https://www.youtube-nocookie.com';
+
+/** Desde dónde arrancar: 3 s antes de donde se quedó, y desde el principio si no pasó de los 10 s. */
+export function inicioVideo(segundos: number): number {
+  return Number.isInteger(segundos) && segundos > 10 ? Math.min(86_400, segundos - 3) : 0;
+}
+
+function urlSegura(v: Video, s: DomSanitizer, segundos: number): SafeResourceUrl | null {
   if (v.proveedor !== 'youtube' || !ID_YOUTUBE.test(v.id)) return null;
   // Confianza solo tras validar el identificador: el dominio y la ruta son fijos.
   // Es seguro porque el id son exactamente 11 caracteres de [A-Za-z0-9_-] (expresión anclada y de longitud
   // fija, sin vuelta atrás): no puede llevar «/», «?», «#», «%», «:» ni «.», así que no cambia el
   // dominio, no sale de /embed/ ni añade parámetros. Además, la CSP solo deja abrir youtube-nocookie.com.
-  return s.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${v.id}?rel=0`);
+  // start es un entero (inicioVideo) y origin, el origen de esta misma web, codificado: tampoco cambian el
+  // dominio ni la ruta.
+  const inicio = inicioVideo(segundos);
+  const origen = encodeURIComponent(window.location.origin);
+  return s.bypassSecurityTrustResourceUrl(
+    `${ORIGEN_YOUTUBE}/embed/${v.id}?rel=0&enablejsapi=1&origin=${origen}${inicio ? `&start=${inicio}` : ''}`,
+  );
 }

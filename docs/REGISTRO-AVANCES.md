@@ -3,14 +3,14 @@
 Registro vivo del proyecto. Cada fase del plan termina actualizando esta tabla.
 Estados: **pendiente**, **en curso**, **hecho**. Fechas en AAAA-MM-DD.
 
-Última revisión: 2026-12-24, rama `claude/crescendo-fase-3` (sale de `develop`, commit `d23eb6c`).
+Última revisión: 2026-12-24, rama `claude/crescendo-fase-4` (sale de `claude/crescendo-fase-3`, que sale de `develop` en `d23eb6c`).
 
 ## Stack real del repo
 
 - **Frontend:** Angular 21 standalone, signals, rutas en diferido, Tailwind 4, GSAP. Carpeta `frontend/`.
 - **Backend:** Spring Boot 4.2 (Java 24), Spring Security 7, JWT + cookie de renovación, Flyway. Carpeta `backend/`.
-- **Base de datos:** PostgreSQL con migraciones V1 a V11 (catálogo, cuentas, cursos editables, archivos de material,
-  límite de subidas, índices del panel, plan de estudio, planes y suscripciones, datos de demostración).
+- **Base de datos:** PostgreSQL con migraciones V1 a V12 (catálogo, cuentas, cursos editables, archivos de material,
+  límite de subidas, índices del panel, plan de estudio, planes y suscripciones, datos de demostración, posición del video).
 - **Clases:** plan de estudio por unidades con texto, objetivos, materiales y video opcional (YouTube sin cookies).
   **Archivos:** PDF, PNG, JPG y MP3 en disco o en S3 (Cloudflare R2, Supabase Storage), con límite de subidas.
 
@@ -30,8 +30,8 @@ se adaptan a ese stack.
 | Público: catálogo, instrumento y clase | hecho | 2026-12-11 | La primera clase de cada curso es pública; las demás piden sesión (401) |
 | Público: precios | hecho | 2026-12-24 | Página Planes con los planes de la base. El precio se edita en /admin/planes; mientras vale 0 sale «[precio por definir]» |
 | Estudiante: inicio y mis cursos | hecho | 2026-12-11 | "Continuar donde lo dejaste", % por curso, estado vacío |
-| Estudiante: reproductor de clases | hecho | 2026-12-13 | Plan de estudio por unidades, texto, objetivos, materiales y video opcional; marcar como vista |
-| Estudiante: progreso y cuenta | en curso | 2026-12-11 | % por curso y cambio de contraseña hechos; falta una pantalla de progreso con más detalle (racha, historial) |
+| Estudiante: reproductor de clases | hecho | 2026-12-24 | Plan de estudio por unidades, texto, objetivos, materiales y video opcional; el video sigue donde lo dejó el estudiante |
+| Estudiante: progreso y cuenta | hecho | 2026-12-24 | `/estudiante/progreso`: racha, mejor racha, días con práctica en 30 días, total y últimas 30 clases por día; cambio de contraseña |
 | Profesor: cursos y editor | hecho | 2026-12-13 | Crear, editar, publicar y armar el plan de estudio por unidades con reunión semanal |
 | Profesor: subir material | hecho | 2026-12-13 | Enlace https o archivo PDF, PNG, JPG o MP3 de hasta 20 MB. El tipo se comprueba por el contenido, no por el nombre. La descarga sigue los mismos permisos que la clase. Video propio queda fuera (sigue YouTube) |
 | Profesor: alumnos | hecho | 2026-12-13 | `/profesor/cursos/:id/alumnos`: nombre, clases vistas, % de avance y última vista; no muestra correos |
@@ -116,9 +116,30 @@ Rama `claude/crescendo-fase-3`, sin unir a `develop`.
   - El estudiante y el profesor recibieron 403, y un precio negativo, 400 con el mensaje en español.
   - Al final se dejó el precio en 0 otra vez.
 
+## Fase 4 del 2026-12-24: video que se retoma y progreso detallado
+
+Rama `claude/crescendo-fase-4`, encima de la fase 3 (conviene unir primero la fase 3).
+
+- **Migración V12:** tabla `posicion_video` (cuenta, clase, segundos).
+- **API:**
+  - `GET` y `PUT /api/progreso/{claseId}/posicion` (con sesión y solo en clases que la cuenta puede ver).
+  - `GET /api/mi-progreso?zona=` con racha, mejor racha, días activos en 30 días, total e historial.
+- **Frontend:**
+  - La clase pide dónde se quedó el estudiante y abre el video 3 s antes, con un aviso del minuto.
+  - Mientras mira, guarda la posición cada 15 s, al cambiar de clase y al salir. La lee de los mensajes del
+    reproductor de YouTube, sin cargar scripts de YouTube y solo desde youtube-nocookie.com.
+  - Página nueva `/estudiante/progreso` con enlace «Mi progreso» en el menú.
+- **Pruebas:** dos pruebas de API nuevas (posición y permisos; racha, días activos e historial) y una de Vitest.
+- **Probado con la app levantada:**
+  - Como estudiante, se guardó la posición 142 en la primera clase de guitarra y se leyó de vuelta.
+  - Al marcar la clase como vista, `/api/mi-progreso` devolvió la racha y el historial.
+  - `/estudiante/progreso` y la clase responden en `ng serve`.
+- **Pendiente de comprobar en un navegador:** que YouTube mande la posición al reproducir. Aquí no hay navegador,
+  así que no se vio el video retomarse en pantalla.
+
 ## Próximos pasos sugeridos
 
-1. Retomar el video donde quedó y una pantalla de progreso más completa para el estudiante.
+1. Probar en el navegador que el video se retoma.
 2. Definir el precio y el periodo del programa (decisión de ustedes) y ponerlos en /admin/planes.
 3. Elegir la plataforma de cobro y conectarla en modo de pruebas (fase 7).
 4. Desplegar siguiendo `docs/despliegue.md`.

@@ -38,6 +38,11 @@ export const RUTAS_ESTUDIANTE: Routes = rutasDeModulo('estudiante', [
     loadComponent: () => import('../paginas/clase/clase').then((m) => m.ClasePagina),
   },
   {
+    path: 'progreso',
+    title: 'Mi progreso · Mi aprendizaje · Da Capo',
+    loadComponent: () => import('../paginas/mi-progreso/mi-progreso').then((m) => m.MiProgreso),
+  },
+  {
     path: 'cuenta',
     title: 'Mi cuenta · Mi aprendizaje · Da Capo',
     loadComponent: () => import('../paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta),

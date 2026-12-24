@@ -161,6 +161,9 @@ describe('Lanzamiento solo con piano', () => {
       expect(texto(uno(f, '.cada'))).toBe('al año');
       expect(textos(f, 'dd')[0]).toBe('15 %');
       expect(textos(f, 'dd')[1]).toContain('5,00');
+      const b = boton<HTMLButtonElement>(f, 'Suscribirme');
+      expect(b.disabled).toBe(false);
+      expect(texto(document.getElementById(b.getAttribute('aria-describedby')!))).toContain('PayPal');
     });
 
     it('una periodicidad que la página no conoce no la rompe', async () => {

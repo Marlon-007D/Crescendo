@@ -118,10 +118,14 @@ dacapo:
       max-subidas: ${DACAPO_SUBIDAS_MAX:30}      # por cuenta y ventana
       ventana: ${DACAPO_SUBIDAS_VENTANA:1h}
       cuota-profesor: ${DACAPO_CUOTA_PROFESOR:500MB}   # espacio total de los archivos de sus cursos
-  pagos:                                         # pasarela de pago (Merchant of Record): todavía sin conectar
-    webhook:                                     # POST /api/pagos/eventos; desactivado responde 404
+  pagos:                                         # Paddle Billing (Merchant of Record); sin claves, sin cobro en línea
+    paddle:
+      api-key: ${DACAPO_PADDLE_API_KEY:}          # solo por variable de entorno o backend/.env
+      token-cliente: ${DACAPO_PADDLE_TOKEN_CLIENTE:}   # para Paddle.js en el navegador (público)
+      entorno: ${DACAPO_PADDLE_ENTORNO:sandbox}   # sandbox (pruebas) o live
+    webhook:                                     # POST /api/pagos/eventos (eventos de Paddle); desactivado responde 404
       activo: ${DACAPO_PAGOS_WEBHOOK_ACTIVO:false}
-      secreto: ${DACAPO_PAGOS_WEBHOOK_SECRETO:}  # firma HMAC-SHA256; solo por variable de entorno o backend/.env
+      secreto: ${DACAPO_PAGOS_WEBHOOK_SECRETO:}  # secreto del destino del webhook en Paddle; solo por variable de entorno o .env
       tolerancia: ${DACAPO_PAGOS_WEBHOOK_TOLERANCIA:5m}
   google:                                        # sin las dos credenciales, el ingreso con Google está desactivado
     client-id: ${DACAPO_GOOGLE_CLIENT_ID:}

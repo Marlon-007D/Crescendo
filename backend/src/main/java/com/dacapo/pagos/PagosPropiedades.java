@@ -10,7 +10,35 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * (DACAPO_PAGOS_WEBHOOK_SECRETO, solo por variable de entorno o backend/.env; ver docs/despliegue.md).
  */
 @ConfigurationProperties("dacapo.pagos")
-public record PagosPropiedades(Webhook webhook) {
+public record PagosPropiedades(Webhook webhook, Paddle paddle) {
+
+    /**
+     * Paddle Billing (Merchant of Record): cobra con tarjeta de crédito o débito, PayPal, Apple Pay y Google Pay.
+     *
+     * @param apiKey      clave de la API (solo en el servidor; vacía = pagos en línea desactivados)
+     * @param tokenCliente token de cliente para Paddle.js (público por diseño)
+     * @param entorno     sandbox (pruebas, por defecto) o live
+     * @param apiUrl      base de la API; vacía = la de ese entorno (las pruebas ponen un servidor local)
+     */
+    public record Paddle(String apiKey, String tokenCliente, String entorno, String apiUrl) {
+
+        public Paddle {
+            apiKey = apiKey == null ? "" : apiKey.strip();
+            tokenCliente = tokenCliente == null ? "" : tokenCliente.strip();
+            entorno = entorno == null || entorno.isBlank() ? "sandbox" : entorno.strip();
+            if (!entorno.equals("sandbox") && !entorno.equals("live")) {
+                throw new IllegalStateException("DACAPO_PADDLE_ENTORNO tiene que ser sandbox o live.");
+            }
+            apiUrl = apiUrl == null || apiUrl.isBlank()
+                    ? (entorno.equals("live") ? "https://api.paddle.com" : "https://sandbox-api.paddle.com")
+                    : apiUrl.strip();
+        }
+
+        /** Hay clave y token: se puede abrir el cobro. */
+        public boolean activo() {
+            return !apiKey.isEmpty() && !tokenCliente.isEmpty();
+        }
+    }
 
     /**
      * @param activo     si se aceptan eventos en POST /api/pagos/eventos (si no, 404)
@@ -41,5 +69,6 @@ public record PagosPropiedades(Webhook webhook) {
 
     public PagosPropiedades {
         webhook = webhook == null ? new Webhook(false, "", null) : webhook;
+        paddle = paddle == null ? new Paddle("", "", null, null) : paddle;
     }
 }

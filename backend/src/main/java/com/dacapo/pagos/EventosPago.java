@@ -20,4 +20,9 @@ class EventosPago {
                 ON CONFLICT (id_externo) DO NOTHING
                 """).params(idExterno, tipo, huellaCarga).update() == 1;
     }
+
+    void marcarProcesado(String idExterno) {
+        db.sql("UPDATE evento_pago SET procesado = TRUE, procesado_en = now() WHERE id_externo = ? AND NOT procesado")
+                .param(idExterno).update();
+    }
 }

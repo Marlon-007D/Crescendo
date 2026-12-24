@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { DESTINO_CTA } from '../../contenido';
 import { Plan, SuscripcionApi, precio } from '../../datos/suscripcion-api';
 import { disponible } from '../../lanzamiento';
+import { Pagos } from '../../datos/pagos';
+import { Sesion } from '../../sesion/sesion';
+import { leerProblema } from '../cuenta/formulario';
 import { PLANES } from './contenido-sitio';
 
 /**
@@ -58,10 +61,20 @@ import { PLANES } from './contenido-sitio';
                     <dd>{{ p.inscripcionCentavos ? precio(p.inscripcionCentavos, p.moneda) : '[por definir]' }}</dd>
                   </div>
                 </dl>
-                <button type="button" class="suscribirme" disabled [attr.aria-describedby]="'pronto-' + p.id">
-                  Suscribirme
-                </button>
-                <p class="pronto" [id]="'pronto-' + p.id">Próximamente: el pago en línea todavía no está abierto.</p>
+                @if (p.precioCentavos) {
+                  <button type="button" class="suscribirme" [attr.aria-describedby]="'pago-' + p.id"
+                          [attr.aria-disabled]="pagando() === p.id" (click)="pagar(p)">
+                    {{ pagando() === p.id ? 'Abriendo el pago…' : 'Suscribirme' }}
+                  </button>
+                  <p class="pronto" [id]="'pago-' + p.id" role="status">
+                    {{ mensajes()[p.id] ?? 'Con tarjeta de crédito o débito, PayPal, Apple Pay o Google Pay.' }}
+                  </p>
+                } @else {
+                  <button type="button" class="suscribirme" disabled [attr.aria-describedby]="'pronto-' + p.id">
+                    Suscribirme
+                  </button>
+                  <p class="pronto" [id]="'pronto-' + p.id">Próximamente: el pago en línea todavía no está abierto.</p>
+                }
               </li>
             }
           </ul>
@@ -289,12 +302,48 @@ export class Planes implements OnInit {
   protected readonly planes = PLANES;
   protected readonly destino = DESTINO_CTA;
   protected readonly precio = precio;
+  private readonly pagos = inject(Pagos);
+  private readonly sesion = inject(Sesion);
+  private readonly router = inject(Router);
+  /** id del plan cuyo pago se está abriendo */
+  protected readonly pagando = signal<string | null>(null);
+  /** aviso por plan (error o pago recibido) */
+  protected readonly mensajes = signal<Partial<Record<string, string>>>({});
   /** null mientras carga */
   protected readonly lista = signal<Plan[] | null>(null);
   protected readonly error = signal(false);
 
   ngOnInit(): void {
     void this.cargar();
+  }
+
+  /** Sin sesión, a ingresar (y vuelve aquí); con sesión, abre el cobro de Paddle con el precio de la base. */
+  protected async pagar(p: Plan): Promise<void> {
+    if (this.pagando()) return;
+    if (this.sesion.estado() !== 'con-sesion') {
+      await this.router.navigate(['/ingresar'], { queryParams: { volver: '/planes' } });
+      return;
+    }
+    this.pagando.set(p.id);
+    this.avisar(p.id, null);
+    try {
+      const cobro = await this.pagos.cobrar(p.id);
+      await this.pagos.abrir(cobro, () =>
+        this.avisar(p.id, 'Pago recibido. Tu acceso se activa en cuanto Paddle lo confirme, normalmente en segundos.'),
+      );
+    } catch (e) {
+      const problema = leerProblema(e);
+      this.avisar(p.id, problema.estado ? problema.mensaje : 'No hemos podido abrir el pago. Inténtalo de nuevo en unos minutos.');
+    } finally {
+      this.pagando.set(null);
+    }
+  }
+
+  private avisar(plan: string, texto: string | null): void {
+    this.mensajes.update((m) => {
+      const { [plan]: _anterior, ...resto } = m;
+      return texto ? { ...resto, [plan]: texto } : resto;
+    });
   }
 
   protected async cargar(): Promise<void> {

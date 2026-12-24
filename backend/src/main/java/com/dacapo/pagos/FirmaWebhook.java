@@ -12,15 +12,15 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Firma de los eventos de la pasarela, genérica hasta elegir una plataforma concreta: la cabecera
- * {@value #CABECERA} vale "t=&lt;segundos Unix&gt;,v1=&lt;HMAC-SHA256 en hexadecimal&gt;", calculado sobre
- * "&lt;t&gt;." seguido del cuerpo exacto. Puede haber varios v1 (cambio de secreto). Se comprueba sin
+ * Firma de los eventos de Paddle (Billing): la cabecera {@value #CABECERA} vale
+ * "ts=&lt;segundos Unix&gt;;h1=&lt;HMAC-SHA256 en hexadecimal&gt;", calculado con el secreto del destino del
+ * webhook sobre "&lt;ts&gt;:" seguido del cuerpo exacto. Puede haber varios h1 (cambio de secreto). Se comprueba sin
  * expresiones regulares y comparando en tiempo constante; la hora evita que un evento capturado se reenvíe
  * más tarde.
  */
 final class FirmaWebhook {
 
-    static final String CABECERA = "X-Firma-Pasarela";
+    static final String CABECERA = "Paddle-Signature";
     private static final String ALGORITMO = "HmacSHA256";
     private static final int MAX_CABECERA = 1024;
 
@@ -32,18 +32,18 @@ final class FirmaWebhook {
         if (cabecera == null || cabecera.isEmpty() || cabecera.length() > MAX_CABECERA) return Resultado.MAL_FORMADA;
         Long t = null;
         List<byte[]> firmas = new ArrayList<>();
-        for (String parte : cabecera.split(",")) {
+        for (String parte : cabecera.split(";")) {
             int igual = parte.indexOf('=');
             if (igual <= 0) return Resultado.MAL_FORMADA;
             String clave = parte.substring(0, igual).strip();
             String valor = parte.substring(igual + 1).strip();
             switch (clave) {
-                case "t" -> {
+                case "ts" -> {
                     if (t != null) return Resultado.MAL_FORMADA;
                     t = segundos(valor);
                     if (t == null) return Resultado.MAL_FORMADA;
                 }
-                case "v1" -> {
+                case "h1" -> {
                     byte[] f = hex(valor);
                     if (f == null) return Resultado.MAL_FORMADA;
                     firmas.add(f);
@@ -63,14 +63,14 @@ final class FirmaWebhook {
     /** La cabecera para ese cuerpo y esa hora (la usan las pruebas; la pasarela calcula la suya). */
     static String firmar(byte[] cuerpo, byte[] secreto, Instant hora) {
         long t = hora.getEpochSecond();
-        return "t=" + t + ",v1=" + HexFormat.of().formatHex(hmac(secreto, t, cuerpo));
+        return "ts=" + t + ";h1=" + HexFormat.of().formatHex(hmac(secreto, t, cuerpo));
     }
 
     private static byte[] hmac(byte[] secreto, long t, byte[] cuerpo) {
         try {
             Mac mac = Mac.getInstance(ALGORITMO);
             mac.init(new SecretKeySpec(secreto, ALGORITMO));
-            mac.update((t + ".").getBytes(StandardCharsets.US_ASCII));
+            mac.update((t + ":").getBytes(StandardCharsets.US_ASCII));
             return mac.doFinal(cuerpo);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HmacSHA256 no disponible", e);

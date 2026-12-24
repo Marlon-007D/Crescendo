@@ -3,7 +3,7 @@
 Registro vivo del proyecto. Cada fase del plan termina actualizando esta tabla.
 Estados: **pendiente**, **en curso**, **hecho**. Fechas en AAAA-MM-DD.
 
-Última revisión: 2026-12-24, rama `claude/crescendo-fase-4` (sale de `claude/crescendo-fase-3`, que sale de `develop` en `d23eb6c`).
+Última revisión: 2026-12-24, rama `claude/crescendo-fase-7-pagos` (encima de las fases 3 y 4, que salen de `develop` en `d23eb6c`).
 
 ## Stack real del repo
 
@@ -37,9 +37,9 @@ se adaptan a ese stack.
 | Profesor: alumnos | hecho | 2026-12-13 | `/profesor/cursos/:id/alumnos`: nombre, clases vistas, % de avance y última vista; no muestra correos |
 | Admin: usuarios y roles | hecho | 2026-12-10 | Buscar, paginar, crear PROFESOR/ADMIN, cambiar rol, activar/desactivar |
 | Admin: cursos | hecho | 2026-12-13 | Quitado del panel por decisión del 13 dic (los cursos los llevan los profesores); el admin conserva despublicar |
-| Admin: planes y pagos | en curso | 2026-12-24 | Precios editables en /admin/planes y suscripciones manuales en /admin/suscripciones; falta conectar la plataforma de cobro |
+| Admin: planes y pagos | hecho | 2026-12-24 | Precios en /admin/planes, suscripciones manuales y las que crea cada pago de Paddle |
 | Admin: reportes | hecho | 2026-12-13 | Panel del negocio: cuentas activas, altas y uso por semana; usuarios de 10 en 10. Los ingresos llegan con los pagos |
-| Pagos en línea | pendiente | | |
+| Pagos en línea | en curso | 2026-12-24 | Paddle (tarjeta de crédito o débito, PayPal, Apple Pay, Google Pay) en modo de pruebas; falta que Marlon cree la cuenta y ponga las claves |
 | Responsive y pulido final | en curso | 2026-12-09 | Responsive desde el inicio (pase revisado de 320 a 1440 px); falta el pulido final |
 | Despliegue | en curso | 2026-12-13 | Guía en `docs/despliegue.md`, perfil de producción endurecido y CSP; falta desplegar |
 
@@ -137,9 +137,35 @@ Rama `claude/crescendo-fase-4`, encima de la fase 3 (conviene unir primero la fa
 - **Pendiente de comprobar en un navegador:** que YouTube mande la posición al reproducir. Aquí no hay navegador,
   así que no se vio el video retomarse en pantalla.
 
+## Fase 7 del 2026-12-24: pagos en línea con Paddle
+
+Rama `claude/crescendo-fase-7-pagos`, encima de la fase 4.
+
+- **Plataforma:** Paddle Billing (Merchant of Record). Lemon Squeezy quedó descartada porque su documentación dice
+  que ya no acepta cuentas nuevas y que cierra el 31 de marzo de 2027. Polar no deja claro que acepte PayPal.
+  Paddle cobra con tarjeta de crédito o débito, PayPal, Apple Pay y Google Pay, y acepta vendedores de cualquier
+  país salvo una lista corta. Hay que confirmar con Paddle que aprueba un negocio de cursos de música.
+- **API:**
+  - `POST /api/pagos/cobro` crea la transacción en Paddle con el precio de la base.
+  - `POST /api/pagos/eventos` usa ahora la firma de Paddle (`Paddle-Signature`).
+  - `transaction.completed` crea la suscripción del periodo pagado, una vez por transacción. Si ya hay una
+    vigente, la nueva empieza al acabar aquella.
+  - Un reembolso aprobado cancela la suscripción de ese pago.
+- **Frontend:** «Suscribirme» en `/planes` abre el cobro de Paddle encima de la página. Las cabeceras de la web
+  permiten Paddle.js, su ventana de pago y la de PayPal.
+- **Pruebas:** firma de Paddle, pago completado, pago repetido, renovación, reembolso aprobado o pendiente y pago
+  sin cuenta válida. También abrir el cobro contra un servidor local que hace de Paddle: precio, `custom_data`,
+  sin sesión, sin precio, plan retirado y fallo de Paddle.
+- **Probado con la app levantada** contra un servidor local que hacía de Paddle (nada salió a internet):
+  - Con precio 29,99, el estudiante abrió el cobro y a «Paddle» le llegó el precio y su cuenta.
+  - Un evento firmado `transaction.completed` le activó la suscripción mensual, y una firma mala recibió 401.
+- **Lo que falta y es de Marlon:** crear la cuenta de Paddle (primero sandbox), la clave de API, el token de
+  cliente y el destino del webhook, y poner las variables. Los pasos están en `docs/despliegue.md`, sección
+  «Pagos con Paddle».
+
 ## Próximos pasos sugeridos
 
 1. Probar en el navegador que el video se retoma.
 2. Definir el precio y el periodo del programa (decisión de ustedes) y ponerlos en /admin/planes.
-3. Elegir la plataforma de cobro y conectarla en modo de pruebas (fase 7).
-4. Desplegar siguiendo `docs/despliegue.md`.
+3. Crear la cuenta de Paddle en sandbox, poner las claves y comprar un plan con una tarjeta de prueba.
+4. Desplegar siguiendo `docs/despliegue.md` y pedir a Paddle la aprobación del dominio para cobrar de verdad.

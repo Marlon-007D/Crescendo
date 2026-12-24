@@ -55,8 +55,11 @@ Si falta una obligatoria, el backend no arranca y dice cuál falta y para qué s
 | `DACAPO_ADMIN_CLAVE` | Primer arranque | Su contraseña. Quítala tras el primer arranque |
 | `DACAPO_GOOGLE_CLIENT_ID` | No | Ingreso con Google (sin las dos, el botón avisa de que no está disponible) |
 | `DACAPO_GOOGLE_CLIENT_SECRET` | No | Ídem |
-| `DACAPO_PAGOS_WEBHOOK_ACTIVO` | No (`false`) | Recepción de eventos de la pasarela de pago en `POST /api/pagos/eventos`. Desactivada responde 404. No la actives hasta conectar una plataforma (ver «Pagos») |
-| `DACAPO_PAGOS_WEBHOOK_SECRETO` | Si la anterior es `true` | Secreto compartido con la pasarela para firmar los eventos (HMAC-SHA256), de al menos 32 caracteres. Solo como variable del servicio o en `backend/.env`; nunca en git |
+| `DACAPO_PAGOS_WEBHOOK_ACTIVO` | No (`false`) | Recepción de eventos de Paddle en `POST /api/pagos/eventos`. Desactivada responde 404 (ver «Pagos con Paddle») |
+| `DACAPO_PAGOS_WEBHOOK_SECRETO` | Si la anterior es `true` | Secreto del destino del webhook en Paddle (HMAC-SHA256), de al menos 32 caracteres. Solo como variable del servicio o en `backend/.env`; nunca en git |
+| `DACAPO_PADDLE_API_KEY` | Para cobrar | Clave de la API de Paddle. Solo como variable del servicio o en `backend/.env` |
+| `DACAPO_PADDLE_TOKEN_CLIENTE` | Para cobrar | Token de cliente de Paddle para Paddle.js (público) |
+| `DACAPO_PADDLE_ENTORNO` | No (`sandbox`) | `sandbox` o `live` |
 | `DACAPO_PAGOS_WEBHOOK_TOLERANCIA` | No (`5m`) | Diferencia máxima entre la hora de la firma y la del servidor (de 1 s a 30 min) |
 | `DACAPO_SUBIDAS_MAX` | No (30) | Subidas de archivos por cuenta y ventana |
 | `DACAPO_SUBIDAS_VENTANA` | No (`1h`) | Ventana del límite anterior |
@@ -145,32 +148,57 @@ marcadores sin sustituir: no lo publiques.
       `chunk-*.js` con caché de un año.
 - [ ] `DACAPO_ADMIN_CLAVE` ya no está definida y la copia de seguridad de la base está activa.
 
-## Pagos (todavía sin cobro)
+## Pagos con Paddle
 
-Se vende una suscripción al plan de piano (mensual, trimestral o anual). Los planes están en la tabla
-`plan` (migración V10) con el precio en centavos y la moneda (USD por defecto); todos empiezan en 0, sin
-precios inventados, y la web muestra «[precio por definir]» mientras valgan 0. Se cambian en la base:
+DaCapo cobra con **Paddle Billing**, que actúa como vendedor (Merchant of Record): cobra al estudiante con
+tarjeta de crédito o débito, PayPal, Apple Pay o Google Pay, se encarga de los impuestos y paga a DaCapo.
+Cada compra paga un periodo del plan (cobro único, sin renovación automática); volver a comprar renueva desde
+que acaba el periodo vigente.
 
-```sql
-UPDATE plan SET precio_centavos = 0, inscripcion_centavos = 0, descuento_porcentaje = NULL WHERE id = 'piano-mensual';
-```
+**Precios.** Se ponen en `/admin/planes` (tabla `plan`, en centavos). El backend manda a Paddle el precio de la
+base al abrir cada cobro, así que no hace falta crear productos ni precios en Paddle. Con precio 0, el botón
+«Suscribirme» sale desactivado y la web dice «[precio por definir]».
 
-Hasta conectar la pasarela, un ADMIN activa o cancela suscripciones MANUALES desde /admin («Suscripciones»):
-pruebas, regalos o pagos fuera de la plataforma. Queda quién lo hizo y cuándo.
+**Cómo funciona.**
+1. El estudiante pulsa «Suscribirme» en `/planes` (si no tiene sesión, primero ingresa).
+2. `POST /api/pagos/cobro` crea la transacción en Paddle con la cuenta y el plan en `custom_data`, y devuelve
+   solo su id y el token de cliente.
+3. La web carga Paddle.js y abre el cobro encima de la página.
+4. Paddle avisa a `POST /api/pagos/eventos`. Con `transaction.completed`, el backend crea la suscripción
+   (origen `PASARELA`, con el id de la transacción). Un reembolso aprobado (`adjustment.created` o
+   `adjustment.updated`) la cancela. El navegador nunca da el acceso por su cuenta.
+5. Cada evento se guarda una sola vez por su `event_id`, solo con su huella SHA-256: ningún dato de tarjeta.
 
-El cobro irá por una plataforma externa (Merchant of Record) que avisa por webhook. El receptor ya está
-preparado y desactivado:
+**Lo que tienes que hacer tú (una vez):**
+1. Crear la cuenta de pruebas en el entorno *sandbox* de Paddle y, cuando todo funcione, la cuenta real (Paddle
+   revisa el negocio y el dominio antes de cobrar de verdad).
+2. En Paddle, crear una clave de API (permiso para escribir transacciones) y un token de cliente.
+3. En Paddle, crear el destino de webhook (*notification destination*) con la URL
+   `https://<tu-api>/api/pagos/eventos` y los eventos `transaction.completed`, `adjustment.created` y
+   `adjustment.updated`. Paddle te da el secreto de ese destino.
+4. Poner estas variables en el servicio del backend (nunca en git):
 
-- `POST /api/pagos/eventos`, sin sesión; responde 404 mientras `DACAPO_PAGOS_WEBHOOK_ACTIVO` no sea `true`.
-- Firma en la cabecera `X-Firma-Pasarela: t=<segundos Unix>,v1=<HMAC-SHA256 en hexadecimal>`, calculada
-  sobre `<t>.` seguido del cuerpo exacto con `DACAPO_PAGOS_WEBHOOK_SECRETO`. Sin firma válida o fuera de
-  hora: 401. Cuerpo de 64 KB como mucho (413).
-- El cuerpo es JSON con `id` (id del evento en la pasarela) y `tipo`. Cada `id` se guarda una vez en
-  `evento_pago`: si la pasarela lo reenvía, responde 200 con `"duplicado": true` y no hace nada más.
-- No se guarda la carga, solo su huella SHA-256: ningún número de tarjeta ni dato de pago.
+| Variable | Valor |
+|---|---|
+| `DACAPO_PADDLE_API_KEY` | la clave de API |
+| `DACAPO_PADDLE_TOKEN_CLIENTE` | el token de cliente |
+| `DACAPO_PADDLE_ENTORNO` | `sandbox` para pruebas, `live` para cobrar de verdad |
+| `DACAPO_PAGOS_WEBHOOK_ACTIVO` | `true` |
+| `DACAPO_PAGOS_WEBHOOK_SECRETO` | el secreto del destino del webhook |
 
-Al elegir la plataforma habrá que adaptar la cabecera y el formato de firma a los suyos y crear o
-actualizar la suscripción (origen `PASARELA`, con su id en `referencia_externa`) al recibir cada evento.
+5. Poner precios en `/admin/planes` y comprar un plan con una tarjeta de prueba de Paddle en sandbox.
+
+Sin la clave y el token, `POST /api/pagos/cobro` responde 503 con un aviso, y un ADMIN puede seguir activando
+suscripciones MANUALES desde `/admin/suscripciones` (pruebas, regalos o pagos fuera de la plataforma).
+
+**Firma de los eventos:** cabecera `Paddle-Signature: ts=<segundos Unix>;h1=<HMAC-SHA256 en hexadecimal>`,
+calculada con el secreto del destino sobre `<ts>:` seguido del cuerpo exacto. Sin firma válida o fuera de hora
+(5 minutos por defecto, `DACAPO_PAGOS_WEBHOOK_TOLERANCIA`): 401. Cuerpo de 64 KB como mucho (413).
+
+**Cabeceras de la web.** `frontend/public/_headers` deja cargar Paddle.js (`cdn.paddle.com`), abrir su ventana
+de pago (`buy.paddle.com` y `sandbox-buy.paddle.com`), llamar a `*.paddle.com` y abrir la ventana de PayPal
+(`Cross-Origin-Opener-Policy: same-origin-allow-popups`). Al activar los pagos, comprueba en la documentación de
+Paddle que esos dominios siguen siendo los suyos.
 
 ## Cómo volver atrás
 

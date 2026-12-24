@@ -120,6 +120,28 @@ public class Suscripciones {
                 """).params(usuario, plan, sql(inicio), sql(fin), sql(inicio), admin).query(UUID.class).single();
     }
 
+    /** Una suscripción de la pasarela; vacío si esa referencia ya existía (el mismo pago otra vez). */
+    Optional<UUID> crearPasarela(UUID usuario, String plan, Instant inicio, Instant fin, String referencia, Instant ahora) {
+        return db.sql("""
+                INSERT INTO suscripcion (usuario_id, plan_id, estado, inicio, fin, origen, referencia_externa, creada_en)
+                VALUES (?, ?, 'ACTIVA', ?, ?, 'PASARELA', ?, ?)
+                ON CONFLICT (origen, referencia_externa) WHERE referencia_externa IS NOT NULL DO NOTHING
+                RETURNING id
+                """).params(usuario, plan, sql(inicio), sql(fin), referencia, sql(ahora)).query(UUID.class).optional();
+    }
+
+    /** Cancela la suscripción de la pasarela con esa referencia (reembolso); true si cambió algo. */
+    boolean cancelarPasarela(String referencia, Instant ahora) {
+        return db.sql("""
+                UPDATE suscripcion SET estado = 'CANCELADA', cancelada_en = ?
+                WHERE origen = 'PASARELA' AND referencia_externa = ? AND estado <> 'CANCELADA'
+                """).params(sql(ahora), referencia).update() > 0;
+    }
+
+    boolean cuentaExiste(UUID usuario) {
+        return db.sql("SELECT count(*) FROM usuario WHERE id = ?").param(usuario).query(Long.class).single() > 0;
+    }
+
     Optional<ParaCancelar> paraCancelar(UUID id) {
         return db.sql("SELECT id, estado, origen, fin FROM suscripcion WHERE id = ? FOR UPDATE").param(id)
                 .query((rs, n) -> new ParaCancelar(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
